@@ -85,7 +85,18 @@ TRUCKS = [
      "A big yellow rig for cars, steel and chemicals."),
     ("Titan XL", 4, 85000, 125, 11.5, 260, 6.0, (0.15, 0.60, 0.25),
      "A huge green heavy-haul tractor for oversized loads."),
+    ("Chevy Camaro", 1, 12000, 145, 13.0, 75, 9.0, (0.85, 0.15, 0.15),
+     "A classic Chevy V8 muscle car for fast Class 1 courier runs."),
+    ("Ford F-150", 1, 16000, 135, 11.5, 95, 8.5, (0.15, 0.40, 0.85),
+     "A rugged Ford pickup built for quick Class 1 deliveries."),
+    ("Corvette Stingray", 1, 32000, 175, 16.0, 70, 10.0, (0.95, 0.80, 0.05),
+     "An iconic American V8 sports car for blistering Class 1 express runs."),
 ]
+
+
+def vehicle_sound_kind(idx):
+    """Return 'truck', 'chevy', 'ford', or 'corvette' for vehicle index idx."""
+    return {4: "chevy", 5: "ford", 6: "corvette"}.get(idx, "truck")
 
 SCHOOL_LESSONS = [
     {"id": "l1", "title": "Lesson 1: Speed, Gears, and Air Brakes", "kind": "drive", "km": 1.6, "reward": 250,
@@ -258,6 +269,8 @@ class Sound:
         self._eng_pts = 0
         self._eng_idle = None
         self._eng_rev = None
+        self._eng_banks = {}
+        self._eng_kind = "truck"
         self._eng_sr = 22050
         self._eng_uses_wav = False
         self.eng = None
@@ -277,6 +290,13 @@ class Sound:
         if "engine_idle" in self._samples and "engine_rev" in self._samples:
             self._eng_sr, self._eng_idle, _ = self._samples["engine_idle"]
             _, self._eng_rev, _ = self._samples["engine_rev"]
+            self._eng_banks["truck"] = (self._eng_idle, self._eng_rev)
+            for bank_key, wav_key in (("car", "engine_car"), ("sport", "engine_sport"),
+                                      ("chevy", "engine_chevy"), ("ford", "engine_ford"),
+                                      ("corvette", "engine_corvette")):
+                if wav_key in self._samples:
+                    arr = self._samples[wav_key][1]
+                    self._eng_banks[bank_key] = (arr, arr)
             self._eng_uses_wav = True
         try:
             if self._eng_uses_wav:
@@ -319,8 +339,7 @@ class Sound:
             if not active:
                 data = b"\x00" * (n * 2)
             else:
-                idle = self._eng_idle
-                rev = self._eng_rev
+                idle, rev = self._eng_banks.get(self._eng_kind, (self._eng_idle, self._eng_rev))
                 li = len(idle)
                 lr = len(rev)
                 out = array.array("h", [0] * n)
@@ -351,7 +370,7 @@ class Sound:
         buf.duration = dur
         src.emit("push-buffer", buf)
 
-    def engine(self, speed_kmh, throttle, enabled):
+    def engine(self, speed_kmh, throttle, enabled, kind="truck"):
         if not self.ok:
             return
         vol = 0.0
@@ -367,6 +386,7 @@ class Sound:
             cutoff = min(2200.0, 440.0 + throttle * 850.0 + speed_kmh * 5.0)
             with self._eng_lock:
                 self._eng_active = bool(enabled)
+                self._eng_kind = kind if kind in self._eng_banks else "truck"
                 self._eng_rate = rate
                 self._eng_mix = mix
             flt = self._el(self.eng, "flt")
@@ -441,7 +461,10 @@ class Sound:
         self.fx_off_id = 0
         return False
 
-    def horn(self):
+    def horn(self, kind="truck"):
+        if kind != "truck":
+            if self._play_wav("car_horn", 0.72):
+                return
         if not self._play_wav("horn", 0.72):
             self.effect("square", 311, 450, 0.25)
 
@@ -512,8 +535,9 @@ class Sound:
         if not self._play_wav("air_brake", 0.72):
             self.effect("pink-noise", 100, 700, 0.35)
 
-    def engine_start(self):
-        if not self._play_wav("engine_start", 0.78):
+    def engine_start(self, kind="truck"):
+        name = "engine_start_car" if kind != "truck" else "engine_start"
+        if not self._play_wav(name, 0.78):
             for i, f in enumerate((30, 45, 38, 60, 50)):
                 self.later(i * 140, lambda f=f: self.effect("saw", f, 130, 0.5))
 
@@ -1242,20 +1266,24 @@ class RoadView(Gtk.DrawingArea):
             if -60 < y < h + 60:
                 x = rx + c.lane * lane_w + lane_w * 0.2
                 self.vehicle(cr, x, y, lane_w * 0.6, c.length * k, c.colour, night)
-        # your truck: cab then trailer
+        # your vehicle: car/pickup or cab + trailer
         tx = rx + trip.lane_anim * lane_w + lane_w * 0.14
         tw = lane_w * 0.72
         colour = self.win.truck_def()[7]
-        cr.set_source_rgb(*colour)
-        self.rounded(cr, tx, truck_y, tw, 5 * k, 6)
-        cr.fill()
-        cr.set_source_rgb(0.6, 0.85, 1)
-        cr.rectangle(tx + 5, truck_y + 4, tw - 10, 7)
-        cr.fill()
-        cr.set_source_rgb(0.92, 0.92, 0.92)
-        self.rounded(cr, tx - 2, truck_y + 5 * k + 3, tw + 4, 11 * k, 3)
-        cr.fill()
-        self.label(cr, trip.job["cargo"][:12], tx + 2, truck_y + 5 * k + 22, 11, (0.1, 0.1, 0.1))
+        vkind = vehicle_sound_kind(self.win.data["truck"])
+        if vkind == "truck" or trip.job.get("school"):
+            cr.set_source_rgb(*colour)
+            self.rounded(cr, tx, truck_y, tw, 5 * k, 6)
+            cr.fill()
+            cr.set_source_rgb(0.6, 0.85, 1)
+            cr.rectangle(tx + 5, truck_y + 4, tw - 10, 7)
+            cr.fill()
+            cr.set_source_rgb(0.92, 0.92, 0.92)
+            self.rounded(cr, tx - 2, truck_y + 5 * k + 3, tw + 4, 11 * k, 3)
+            cr.fill()
+            self.label(cr, trip.job["cargo"][:12], tx + 2, truck_y + 5 * k + 22, 11, (0.1, 0.1, 0.1))
+        else:
+            self.vehicle(cr, tx, truck_y, tw, 6 * k, colour, night)
         if getattr(trip, "outside", False):
             wx = tx + tw / 2 + trip.walk_x * (tw * 0.85)
             wy = truck_y + 2.5 * k + trip.walk_y * (4.5 * k)
@@ -1665,7 +1693,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.notebook.set_current_page(0)
         self.road.grab_focus()
         if self.snd():
-            self.sound.engine_start()
+            self.sound.engine_start(vehicle_sound_kind(self.data["truck"]))
         extra = []
         if self.trip.rain:
             extra.append("It is raining, so braking takes longer.")
@@ -1788,7 +1816,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.notebook.set_current_page(0)
         self.road.grab_focus()
         if self.snd():
-            self.sound.engine_start()
+            self.sound.engine_start("truck")
         self.say(f"Starting {item['title']}, {item['km']} km. "
                  f"You are in the right lane of the school yard. Speed limit 50. "
                  f"Press Up arrow to start moving.")
@@ -2229,7 +2257,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             return True
         if k in (Gdk.KEY_h, Gdk.KEY_H):
             if self.snd():
-                self.sound.horn()
+                vkind = "truck" if t.job.get("school") else vehicle_sound_kind(self.data["truck"])
+                self.sound.horn(vkind)
             if t.horn_cool <= 0:
                 gap, c = t.gap_ahead()
                 if c is not None and gap < 60 and c.lane != 0:
@@ -2425,7 +2454,8 @@ class TruckWindow(Gtk.ApplicationWindow):
         if self.trip is None:
             return True
         s = self.data["settings"]
-        self.sound.engine(t.speed, getattr(t, "throttle", 0), s["engine"] and s["sounds"] and not t.outside)
+        vkind = "truck" if t.job.get("school") else vehicle_sound_kind(self.data["truck"])
+        self.sound.engine(t.speed, getattr(t, "throttle", 0), s["engine"] and s["sounds"] and not t.outside, vkind)
         if s["sounds"]:
             self.traffic_sounds(dt)
         self.hud_timer += dt
