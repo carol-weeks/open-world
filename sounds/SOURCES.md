@@ -2,7 +2,9 @@
 
 All sound assets in this directory are mastered from Creative Commons Zero (CC0 1.0) or Public Domain recordings into 22050 Hz, 16-bit mono PCM WAV files.
 
-- `engine_idle.wav`, `engine_rev.wav`: Wikimedia Commons `File:Detroit62.ogg` (6.2L Detroit Diesel engine recording, CC0).
+- `engine_idle.wav`, `engine_rev.wav`, `lorry_beside.wav`: Wikimedia Commons `File:Detroit62.ogg` (6.2L Detroit Diesel engine recording, CC0).
+- `car_beside.wav`: OpenGameArt `racing-car-engine-sound-loops` (`loop_0.wav`, CC0).
+- `car_horn.wav`: Wikimedia Commons `File:Car Horn.wav` (CC0).
 - `engine_start.wav`: OpenGameArt `engine_start_up_01.wav` (CC0) layered with `Detroit62.ogg` diesel idle catch (CC0).
 - `horn.wav`: Wikimedia Commons `File:AirChime K5LA.ogg` (multi-chime air horn recording, CC0).
 - `air_brake.wav`: `free-sfx-library` (`soundkit/sfx/compressed-air-whoosh.wav` and `air-whoosh.wav`, CC0 1.0).

@@ -406,6 +406,16 @@ class Sound:
         if not self._play_wav("horn", 0.72):
             self.effect("square", 311, 450, 0.25)
 
+    def car_horn(self, pan=0.0):
+        if not self._play_wav("car_horn", 0.58, pan):
+            self.tone(440, 180, pan, 0.25)
+
+    def side_vehicle(self, direction, kind="car"):
+        pan = 0.9 * direction
+        name = "lorry_beside" if kind == "lorry" else "car_beside"
+        if not self._play_wav(name, 0.52, pan):
+            self.effect("triangle", 140, 90, 0.35, pan=pan)
+
     def crash(self):
         if not self._play_wav("crash", 0.85):
             self.effect("white-noise", 100, 600, 0.6)
@@ -1918,6 +1928,8 @@ class TruckWindow(Gtk.ApplicationWindow):
                             c.lane = nl
                             self.say(f"Honk! The {c.kind} moved over.", urgent=False)
                             if self.snd():
+                                if c.kind != "lorry":
+                                    self.sound.car_horn(-0.6 if nl < t.lane else 0.6)
                                 self.sound.indicator(-1 if nl < t.lane else 1)
                             break
                 t.horn_cool = 3
@@ -2098,8 +2110,9 @@ class TruckWindow(Gtk.ApplicationWindow):
         if self.side_timer <= 0:
             self.side_timer = 0.8
             for d in (-1, 1):
-                if t.beside(t.lane + d):
-                    self.sound.effect("triangle", 140, 90, 0.35, pan=0.9 * d)
+                c = t.beside(t.lane + d)
+                if c is not None:
+                    self.sound.side_vehicle(d, c.kind)
                     break
 
     def handle_events(self, events):

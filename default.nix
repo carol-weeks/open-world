@@ -2,7 +2,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "open-road-trucker";
-  version = "1.2.0";
+  version = "1.2.1";
   format = "other";
   src = ./.;
 
