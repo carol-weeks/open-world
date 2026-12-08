@@ -177,6 +177,42 @@ STORE_ITEMS = [
      "desc": "Six cold drinks to enjoy at home or while parked outside."},
     {"id": "marriage_license", "name": "Marriage License", "price": 75, "kind": "license",
      "desc": "Official marriage license required to marry a friend playing Open World."},
+    {"id": "phone_flip", "name": "Budget Flip Phone", "price": 95, "kind": "phone", "tier": 1,
+     "desc": "Starter phone for voice calls, SMS texts, and roadside 911."},
+    {"id": "phone_smart", "name": "City Smartphone", "price": 380, "kind": "phone", "tier": 2,
+     "desc": "Smartphone with calls, texts, mobile banking app, and job alerts."},
+    {"id": "phone_pro", "name": "Flagship Pro Phone", "price": 890, "kind": "phone", "tier": 3,
+     "desc": "Top flagship phone with instant mobile bank transfers and priority calls."},
+]
+
+EMPLOYMENT_ROLES = [
+    {"id": "courier", "title": "Local Parcel Courier", "employer": "Maple Ridge Express", "pay": 180,
+     "desc": "Deliver parcels around town for $180 per shift."},
+    {"id": "clerk", "title": "Depot & Store Clerk", "employer": "Sunvale Depot & Mart", "pay": 220,
+     "desc": "Manage store stock and dispatch logs for $220 per shift."},
+    {"id": "freight", "title": "Commercial Route Driver", "employer": "Sonagroop Logistics", "pay": 320,
+     "desc": "Haul freight between cities for $320 per shift with direct deposit."},
+]
+
+PHONE_CONTACTS = [
+    {"id": "landlord", "name": "Landlord Miller", "number": "555-0114",
+     "call": "Landlord Miller answers: 'Rent is $350 a month. Keep your front door locked when you head out!'",
+     "sms": "Landlord Miller: Thanks for keeping your lease current on your Maple Ridge apartment."},
+    {"id": "boss", "name": "Boss at Dispatch", "number": "555-0148",
+     "call": "Your boss picks up: 'Steady work keeps the paycheck coming. Check the Job Board for fresh runs!'",
+     "sms": "Dispatch: Shifts are open anytime today. Stay safe out there."},
+    {"id": "bank", "name": "Municipal Bank Desk", "number": "555-0190",
+     "call": "Bank teller answers: 'Remember, rent an apartment and hold a job before opening a bank account.'",
+     "sms": "Municipal Bank: Statement alert. Direct deposit is active for verified workers."},
+    {"id": "ray", "name": "Uncle Ray", "number": "555-0122",
+     "call": "Uncle Ray chuckles: 'Always buckle up, pass on the left, and stay out of handcuffs!'",
+     "sms": "Uncle Ray: Proud of you holding down a job and your own place."},
+    {"id": "lawyer", "name": "Public Defender", "number": "555-0177",
+     "call": "Attorney answers: 'If police arrest you, ask to be escorted to Courthouse and contest or plead down.'",
+     "sms": "Law Office: Keep your driving record clean to beat charges at trial."},
+    {"id": "911", "name": "911 Roadside & Emergency", "number": "911",
+     "call": "Dispatcher: 'Emergency line connected. Drive safely and obey speed limits and red lights.'",
+     "sms": "911 Alert: Drive safe, lock your doors, and obey local speed zones."},
 ]
 
 DEFAULT_PLAYERS = [
@@ -220,7 +256,7 @@ C: check wanted level and handcuffs.  8: list every key.
 M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
-Alt+D/J/G/L/O/E/F/I/U/M/S/T/H: Drive, Jobs, Garage, Driving School, Home, Store, Friends, Jail, Courthouse, Map, Stats, Settings, Help.
+Alt+D/J/G/L/O/E/F/I/U/B/M/S/T/H: Drive, Jobs, Garage, Driving School, Home, Store, Friends, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
 
 How to drive:
 You set a target speed and the truck speeds up or slows down by itself.
@@ -299,14 +335,23 @@ SOUNDS_DIR = next((p for p in (
 
 
 def _load_wav(path):
-    """Load a mono 16-bit PCM WAV as (rate, array('h'), raw_bytes)."""
+    """Load a mono or stereo 16-bit PCM WAV as (rate, channels, array('h'), raw_bytes)."""
     with wave.open(path, "rb") as w:
-        if w.getnchannels() != 1 or w.getsampwidth() != 2:
+        ch = w.getnchannels()
+        if ch not in (1, 2) or w.getsampwidth() != 2:
             return None
         raw = w.readframes(w.getnframes())
         arr = array.array("h")
         arr.frombytes(raw)
-        return w.getframerate(), arr, raw
+        return w.getframerate(), ch, arr, raw
+
+
+def _bank_frames(sample):
+    """Extract (left_array, right_array) for real-time stereo engine playback."""
+    _sr, ch, arr, _raw = sample
+    if ch == 2:
+        return arr[0::2], arr[1::2]
+    return arr, arr
 
 
 class Sound:
@@ -350,19 +395,22 @@ class Sound:
                     except (OSError, wave.Error):
                         pass
         if "engine_idle" in self._samples and "engine_rev" in self._samples:
-            self._eng_sr, self._eng_idle, _ = self._samples["engine_idle"]
-            _, self._eng_rev, _ = self._samples["engine_rev"]
-            self._eng_banks["truck"] = (self._eng_idle, self._eng_rev)
+            self._eng_sr = self._samples["engine_idle"][0]
+            il, ir = _bank_frames(self._samples["engine_idle"])
+            rl, rr = _bank_frames(self._samples["engine_rev"])
+            self._eng_idle = il
+            self._eng_rev = rl
+            self._eng_banks["truck"] = ((il, ir), (rl, rr))
             for bank_key, wav_key in (("car", "engine_car"), ("sport", "engine_sport"),
                                       ("chevy", "engine_chevy"), ("ford", "engine_ford"),
                                       ("corvette", "engine_corvette")):
                 if wav_key in self._samples:
-                    arr = self._samples[wav_key][1]
-                    self._eng_banks[bank_key] = (arr, arr)
+                    bl, br = _bank_frames(self._samples[wav_key])
+                    self._eng_banks[bank_key] = ((bl, br), (bl, br))
             self._eng_uses_wav = True
         try:
             if self._eng_uses_wav:
-                caps = f"audio/x-raw,format=S16LE,channels=1,rate={self._eng_sr},layout=interleaved"
+                caps = f"audio/x-raw,format=S16LE,channels=2,rate={self._eng_sr},layout=interleaved"
                 self.eng = Gst.parse_launch(
                     f"appsrc name=src is-live=true format=time block=false caps=\"{caps}\" ! "
                     "audiocheblimit name=flt mode=low-pass cutoff=650 ! volume name=vol volume=0 ! autoaudiosink")
@@ -373,10 +421,10 @@ class Sound:
                     "audiocheblimit name=flt mode=low-pass cutoff=500 ! volume name=vol volume=0 ! autoaudiosink")
             self.beep = Gst.parse_launch(
                 "audiotestsrc name=src wave=sine freq=800 is-live=true ! audioconvert ! "
-                "audiopanorama name=pan ! volume name=vol volume=0 ! autoaudiosink")
+                "audiopanorama name=pan method=psychoacoustic ! volume name=vol volume=0 ! autoaudiosink")
             self.fx = Gst.parse_launch(
                 "audiotestsrc name=src wave=square freq=330 is-live=true ! audioconvert ! "
-                "audiopanorama name=pan ! volume name=vol volume=0 ! autoaudiosink")
+                "audiopanorama name=pan method=psychoacoustic ! volume name=vol volume=0 ! autoaudiosink")
             for p in (self.eng, self.beep, self.fx):
                 p.set_state(Gst.State.PLAYING)
             self.ok = True
@@ -399,29 +447,25 @@ class Sound:
             dur = Gst.util_uint64_scale_int(n, Gst.SECOND, self._eng_sr)
             self._eng_pts = pts + dur
             if not active:
-                data = b"\x00" * (n * 2)
+                data = b"\x00" * (n * 4)
             else:
-                idle, rev = self._eng_banks.get(self._eng_kind, (self._eng_idle, self._eng_rev))
-                li = len(idle)
-                lr = len(rev)
-                out = array.array("h", [0] * n)
+                (il, ir), (rl, rr) = self._eng_banks.get(self._eng_kind, self._eng_banks["truck"])
+                li = len(il)
+                lr = len(rl)
+                out = array.array("h", [0] * (n * 2))
                 inv_mix = 1.0 - mix
                 rrate = rate * 0.92
                 for i in range(n):
                     i0 = int(pos) % li
                     i1 = (i0 + 1) % li
                     f = pos - int(pos)
-                    vi = idle[i0] + (idle[i1] - idle[i0]) * f
                     r0 = int(rpos) % lr
                     r1 = (r0 + 1) % lr
                     rf = rpos - int(rpos)
-                    vr = rev[r0] + (rev[r1] - rev[r0]) * rf
-                    v = int(vi * inv_mix + vr * mix)
-                    if v > 32767:
-                        v = 32767
-                    elif v < -32768:
-                        v = -32768
-                    out[i] = v
+                    vl = int((il[i0] + (il[i1] - il[i0]) * f) * inv_mix + (rl[r0] + (rl[r1] - rl[r0]) * rf) * mix)
+                    vr = int((ir[i0] + (ir[i1] - ir[i0]) * f) * inv_mix + (rr[r0] + (rr[r1] - rr[r0]) * rf) * mix)
+                    out[2 * i] = 32767 if vl > 32767 else (-32768 if vl < -32768 else vl)
+                    out[2 * i + 1] = 32767 if vr > 32767 else (-32768 if vr < -32768 else vr)
                     pos = (pos + rate) % li
                     rpos = (rpos + rrate) % lr
                 self._eng_pos = pos
@@ -461,12 +505,12 @@ class Sound:
     def _play_wav(self, name, volume=0.75, pan=0.0):
         if not self.ok or name not in self._samples:
             return False
-        sr, _arr, raw = self._samples[name]
-        caps = f"audio/x-raw,format=S16LE,channels=1,rate={sr},layout=interleaved"
+        sr, ch, _arr, raw = self._samples[name]
+        caps = f"audio/x-raw,format=S16LE,channels={ch},rate={sr},layout=interleaved"
         try:
             pipe = Gst.parse_launch(
                 f"appsrc name=src format=time caps=\"{caps}\" ! "
-                "audioconvert ! audiopanorama name=pan ! volume name=vol ! autoaudiosink")
+                "audioconvert ! audiopanorama name=pan method=psychoacoustic ! volume name=vol ! autoaudiosink")
         except GLib.Error:
             return False
         self._el(pipe, "pan").set_property("panorama", max(-1.0, min(1.0, pan)))
@@ -710,6 +754,42 @@ class Sound:
         if not self._play_wav("pass_whoosh", 0.62, pan):
             self.effect("pink-noise", 220, 240, 0.25, pan)
 
+    def lease_sign(self):
+        if not self._play_wav("lease_sign", 0.78):
+            self.seq([420, 620], gap=100, length=60)
+
+    def job_hired(self):
+        if not self._play_wav("job_hired", 0.78):
+            self.seq([523, 659, 784], gap=110, length=80)
+
+    def bank_open(self):
+        if not self._play_wav("bank_open", 0.80):
+            self.seq([440, 554, 659, 880], gap=100, length=90)
+
+    def bank_denied(self):
+        if not self._play_wav("bank_denied", 0.78):
+            self.seq([240, 180], gap=130, length=110)
+
+    def bank_atm(self):
+        if not self._play_wav("bank_atm", 0.75):
+            self.seq([780, 920], gap=80, length=45)
+
+    def phone_dial(self):
+        if not self._play_wav("phone_dial", 0.72):
+            self.seq([697, 770, 852], gap=75, length=50)
+
+    def phone_ring(self):
+        if not self._play_wav("phone_ring", 0.75):
+            self.seq([440, 480], gap=140, length=240)
+
+    def phone_text(self):
+        if not self._play_wav("phone_text", 0.78):
+            self.seq([880, 1175], gap=75, length=55)
+
+    def phone_hangup(self):
+        if not self._play_wav("phone_hangup", 0.72):
+            self.tone(360, 120, 0, 0.25)
+
     def silence(self):
         for tid in list(self._timers):
             GLib.source_remove(tid)
@@ -794,7 +874,20 @@ def new_save():
                      "engine": True, "large": False, "contrast": False,
                      "autobrake": True, "traffic": 2, "chatty": True},
         "school": {"lessons": [], "written": False, "cdl": False},
-        "home": {"owned": ["apt"], "active": "apt", "inside": True, "locked": True, "room": 0, "furniture": []},
+        "home": {
+            "owned": [], "active": "apt", "inside": False, "locked": True,
+            "room": 0, "furniture": [], "apt_rented": False, "rent_due": 350,
+        },
+        "employment": {
+            "hired": False, "role_id": None, "role_title": "", "employer": "", "pay": 0, "shifts": 0,
+        },
+        "bank": {
+            "opened": False, "account_no": "", "checking": 0, "savings": 0, "direct_deposit": True,
+            "history": [],
+        },
+        "phone": {
+            "model": None, "model_name": "", "tier": 0, "number": "", "messages": [],
+        },
         "inventory": {"smokes": 2, "drinks": 2, "marriage_license": False, "buzz": 0},
         "law": {
             "wanted": 0, "in_jail": False, "handcuffed": False,
@@ -816,7 +909,7 @@ def load_save():
     base = new_save()
     for k, v in base.items():
         data.setdefault(k, v)
-    for sec in ("settings", "stats", "school", "home", "inventory", "law"):
+    for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law"):
         for k, v in base[sec].items():
             data[sec].setdefault(k, v)
     return data
@@ -1720,6 +1813,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             ("home", "H_ome", self.build_home), ("store", "Stor_e", self.build_store),
             ("friends", "_Friends", self.build_friends),
             ("jail", "Ja_il", self.build_jail), ("court", "Co_urthouse", self.build_court),
+            ("bank_phone", "_Bank & Phone", self.build_bank_phone),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
             ("settings", "Se_ttings", self.build_settings), ("help", "_Help", self.build_help)):
             page = builder()
@@ -1793,9 +1887,10 @@ class TruckWindow(Gtk.ApplicationWindow):
             box = dlg.get_content_area()
             box.set_spacing(8)
             box.set_border_width(12)
-            intro = Gtk.Label(label=f"Welcome to {APP_NAME}! You start in your Maple Ridge apartment with "
-                                    f"$1,000 cash and a starter truck. Unlock your apartment door, step out, "
-                                    f"lock your door behind you, and head out on the road!\n\n"
+            intro = Gtk.Label(label=f"Welcome to {APP_NAME}! You arrive in Maple Ridge with "
+                                    f"$1,000 cash and a starter truck. Rent your apartment ($350) in Home (Alt+O), "
+                                    f"apply for a job on the Job Board (Alt+J), open your Bank Account and buy a Phone (Alt+B), "
+                                    f"and lock your front door before heading out on the road!\n\n"
                                     "What is your player name?", wrap=True, xalign=0)
             entry = Gtk.Entry(activates_default=True)
             entry.set_text("Driver")
@@ -1895,6 +1990,24 @@ class TruckWindow(Gtk.ApplicationWindow):
         row.pack_start(big_button("Buy _fuel", "Fill your tank here in town", self.town_refuel),
                        False, False, 0)
         box.pack_start(row, False, False, 0)
+        self.emp_status = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.emp_status, False, False, 0)
+        self.emp_list = Gtk.ListBox()
+        name_widget(self.emp_list, "Career employment openings", "Choose a steady job to get hired (needed before opening a bank account)")
+        for role in EMPLOYMENT_ROLES:
+            r = Gtk.ListBoxRow()
+            txt = f"{role['title']} at {role['employer']} - {money(role['pay'])} per shift. {role['desc']}"
+            r.add(Gtk.Label(label=txt, xalign=0, margin=5, wrap=True))
+            name_widget(r, txt)
+            self.emp_list.add(r)
+        first_e = self.emp_list.get_row_at_index(0)
+        if first_e:
+            self.emp_list.select_row(first_e)
+        box.pack_start(self.emp_list, False, False, 0)
+        emp_row = Gtk.Box(spacing=8)
+        emp_row.pack_start(big_button("Apply & _Get Hired", "Get hired at the selected job", self.apply_career_job), False, False, 0)
+        emp_row.pack_start(big_button("Work _Shift", "Work a paid shift at your job", self.work_career_shift), False, False, 0)
+        box.pack_start(emp_row, False, False, 0)
         return box
 
     def new_jobs(self):
@@ -1932,7 +2045,12 @@ class TruckWindow(Gtk.ApplicationWindow):
                 f"time limit {self.fmt_time(j['deadline'])}{f}.{need}")
 
     def refresh_jobs(self):
+        emp = self.data["employment"]
+        emp_txt = (f"Employment: {emp['role_title']} at {emp['employer']} ({money(emp['pay'])}/shift, {emp['shifts']} shifts)"
+                   if emp.get("hired") else "Employment: Unemployed (apply below to get hired)")
         self.jobs_title.set_text(f"Job board in {self.data['city']}  -  {money(self.data['money'])}")
+        if hasattr(self, "emp_status"):
+            self.emp_status.set_text(emp_txt)
         for child in self.job_list.get_children():
             self.job_list.remove(child)
         for j in self.data["jobs"]:
@@ -1948,6 +2066,54 @@ class TruckWindow(Gtk.ApplicationWindow):
         first = self.job_list.get_row_at_index(0)
         if first:
             self.job_list.select_row(first)
+
+    def apply_career_job(self):
+        if not self.check_not_handcuffed():
+            return False
+        row = self.emp_list.get_selected_row()
+        if row is None:
+            return False
+        role = EMPLOYMENT_ROLES[row.get_index()]
+        emp = self.data["employment"]
+        emp["hired"] = True
+        emp["role_id"] = role["id"]
+        emp["role_title"] = role["title"]
+        emp["employer"] = role["employer"]
+        emp["pay"] = role["pay"]
+        if self.snd():
+            self.sound.job_hired()
+        self.save()
+        self.refresh_all()
+        self.say(f"You're hired as a {role['title']} at {role['employer']} paying {money(role['pay'])} per shift! You can now work shifts and verify employment for a bank account.")
+        return True
+
+    def work_career_shift(self):
+        if not self.check_not_handcuffed():
+            return False
+        emp = self.data["employment"]
+        if not emp.get("hired"):
+            self.say("You are not hired yet! Choose a job opening and press Apply & Get Hired first.")
+            return False
+        pay = int(emp.get("pay", 180))
+        emp["shifts"] = int(emp.get("shifts", 0)) + 1
+        self.data["stats"]["earned"] += pay
+        bank = self.data["bank"]
+        if bank.get("opened") and bank.get("direct_deposit", True):
+            bank["checking"] += pay
+            bank["history"].insert(0, f"Payroll deposit ({emp['employer']}): +{money(pay)}")
+            bank["history"] = bank["history"][:15]
+            if self.snd():
+                self.sound.bank_atm()
+            where = f"deposited directly into Bank Checking ({money(bank['checking'])})"
+        else:
+            self.data["money"] += pay
+            if self.snd():
+                self.sound.cash()
+            where = f"paid in cash ({money(self.data['money'])} cash on hand)"
+        self.save()
+        self.refresh_all()
+        self.say(f"Completed shift as {emp['role_title']}! {money(pay)} {where}.")
+        return True
 
     def paid_new_jobs(self):
         if self.trip:
@@ -2343,8 +2509,10 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.home_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.home_info, False, False, 0)
         door_row = Gtk.Box(spacing=8)
+        self.rent_apt_btn = big_button("_Rent Apartment ($350)", "Sign lease on Starter Apartment for $350", self.rent_apartment)
         self.home_lock_btn = big_button("Un_lock or lock door", "Lock or unlock your front door", self.toggle_home_lock)
         self.home_door_btn = big_button("Step _outside or enter", "Go out of or into your apartment or house", self.toggle_home_inside)
+        door_row.pack_start(self.rent_apt_btn, False, False, 0)
         door_row.pack_start(self.home_lock_btn, False, False, 0)
         door_row.pack_start(self.home_door_btn, False, False, 0)
         door_row.pack_start(big_button("_Walk rooms", "Walk between rooms inside your home", self.walk_home_room), False, False, 0)
@@ -2384,20 +2552,30 @@ class TruckWindow(Gtk.ApplicationWindow):
         h = self.data["home"]
         inv = self.data["inventory"]
         cur = self._active_home()
+        lease_txt = "Apartment lease active" if h.get("apt_rented") else "NO APARTMENT RENTED YET ($350 lease)"
         lock_txt = "Locked" if h.get("locked") else "Unlocked"
-        where = f"Inside ({HOME_ROOMS[h.get('room', 0) % len(HOME_ROOMS)]})" if h.get("inside") else "Outside on the porch"
+        where = f"Inside ({HOME_ROOMS[h.get('room', 0) % len(HOME_ROOMS)]})" if h.get("inside") else "Outside in hallway / porch"
         furn = [it["name"] for it in STORE_ITEMS if it["kind"] == "furniture" and it["id"] in h.get("furniture", [])]
         furn_txt = ", ".join(furn) if furn else "none yet (visit Store)"
         spouse_txt = f" Married to {self.data['spouse']}." if self.data.get("spouse") else ""
         self.home_title.set_text(f"Home: {cur['name']} ({cur['city']})  -  {money(self.data['money'])} cash")
         self.home_info.set_text(
-            f"Location: {where}. Front door: {lock_txt}. Furniture: {furn_txt}. "
+            f"Lease: {lease_txt}. Location: {where}. Front door: {lock_txt}. Furniture: {furn_txt}. "
             f"Smokes left: {inv.get('smokes', 0)}. Drinks left: {inv.get('drinks', 0)}.{spouse_txt}")
+        if hasattr(self, "rent_apt_btn"):
+            self.rent_apt_btn.set_sensitive(not h.get("apt_rented"))
         self.home_lock_btn.set_label("Un_lock door" if h.get("locked") else "_Lock door")
         self.home_door_btn.set_label("Step _outside" if h.get("inside") else "Enter _home")
         for c in self.houses_box.get_children():
             self.houses_box.remove(c)
         for hs in HOMES:
+            if hs["id"] == "apt":
+                lab = "Starter Apartment in Maple Ridge (rented - current lease)" if h.get("apt_rented") else "Rent Starter Apartment in Maple Ridge ($350/mo)"
+                b = big_button(lab, hs["desc"], (lambda _id=None: self.rent_apartment()) if not h.get("apt_rented") else self.buy_or_switch_home, hs["id"])
+                b.set_halign(Gtk.Align.START)
+                b.set_sensitive(not (hs["id"] == cur["id"] and h.get("apt_rented")))
+                self.houses_box.pack_start(b, False, False, 0)
+                continue
             owned = hs["id"] in h.get("owned", [])
             active = hs["id"] == cur["id"]
             if active:
@@ -2412,8 +2590,36 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.houses_box.pack_start(b, False, False, 0)
         self.houses_box.show_all()
 
+    def rent_apartment(self):
+        if not self.check_not_handcuffed():
+            return False
+        h = self.data["home"]
+        if h.get("apt_rented"):
+            self.say("Your Starter Apartment lease is already active in Maple Ridge.")
+            return False
+        rent = int(h.get("rent_due", 350))
+        if self.data["money"] < rent:
+            self.say(f"Renting Starter Apartment costs {money(rent)}, and you have {money(self.data['money'])}.")
+            return False
+        self.data["money"] -= rent
+        h["apt_rented"] = True
+        if "apt" not in h["owned"]:
+            h["owned"].append("apt")
+        h["active"] = "apt"
+        h["inside"] = True
+        h["locked"] = True
+        h["room"] = 0
+        if self.snd():
+            self.sound.lease_sign()
+        self.save()
+        self.refresh_all()
+        self.say(f"Signed apartment lease for {money(rent)} and got your keys! You are inside Starter Apartment with the door locked.")
+        return True
+
     def toggle_home_lock(self):
         h = self.data["home"]
+        if h.get("active") == "apt" and not h.get("apt_rented") and not h.get("owned"):
+            return self.say("Rent the Starter Apartment ($350) first to get keys for your front door.")
         h["locked"] = not h.get("locked", True)
         if self.snd():
             self.sound.door_lock() if h["locked"] else self.sound.door_unlock()
@@ -2426,6 +2632,8 @@ class TruckWindow(Gtk.ApplicationWindow):
 
     def toggle_home_inside(self):
         h = self.data["home"]
+        if h.get("active") == "apt" and not h.get("apt_rented") and not h.get("owned"):
+            return self.say("Rent the Starter Apartment ($350) first before moving in!")
         if h.get("locked", True):
             if self.snd():
                 self.sound.door_lock()
@@ -2562,6 +2770,12 @@ class TruckWindow(Gtk.ApplicationWindow):
                 owned_txt = " (Owned)"
             elif it["kind"] == "license" and inv.get("marriage_license"):
                 owned_txt = " (Owned)"
+            elif it["kind"] == "phone":
+                ph = self.data["phone"]
+                if ph.get("model") == it["id"]:
+                    owned_txt = f" (Your active phone: {ph['number']})"
+                elif ph.get("tier", 0) > it["tier"]:
+                    owned_txt = " (Lower tier than yours)"
             elif it["kind"] == "smoke":
                 owned_txt = f" (You have {inv.get('smokes', 0)})"
             elif it["kind"] == "drink":
@@ -2577,11 +2791,37 @@ class TruckWindow(Gtk.ApplicationWindow):
         if first:
             self.store_list.select_row(first)
 
+    def _purchase_phone(self, it):
+        ph = self.data["phone"]
+        if ph.get("model") == it["id"]:
+            self.say(f"You already own the {it['name']} ({ph['number']}).")
+            return False
+        if it["price"] > self.data["money"]:
+            self.say(f"{it['name']} costs {money(it['price'])}. You have {money(self.data['money'])}.")
+            return False
+        self.data["money"] -= it["price"]
+        ph["model"] = it["id"]
+        ph["model_name"] = it["name"]
+        ph["tier"] = it["tier"]
+        if not ph.get("number"):
+            ph["number"] = f"555-{random.randint(1000, 9999)}"
+        ph.setdefault("messages", []).insert(0, f"Carrier: Activated {it['name']} on number {ph['number']}.")
+        ph["messages"] = ph["messages"][:15]
+        if self.snd():
+            self.sound.cash()
+            self.sound.later(350, self.sound.phone_text)
+        self.save()
+        self.refresh_all()
+        self.say(f"Bought {it['name']}! Your phone number is {ph['number']}. Use Bank & Phone (Alt+B) to call and text.")
+        return True
+
     def buy_store_selected(self):
         row = self.store_list.get_selected_row()
         if row is None:
             return self.say("Choose a store item first.")
         it = STORE_ITEMS[row.get_index()]
+        if it["kind"] == "phone":
+            return self._purchase_phone(it)
         h = self.data["home"]
         inv = self.data["inventory"]
         if it["kind"] == "furniture" and it["id"] in h["furniture"]:
@@ -3080,6 +3320,262 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_all()
         self.say("Courthouse clerk issued your Marriage License for $75! Visit Friends (Alt+F) to get married.")
 
+    # ---- Bank & In-Game Phones page --------------------------------------
+    def has_residence(self):
+        h = self.data["home"]
+        return bool(h.get("apt_rented") or h.get("owned"))
+
+    def has_job(self):
+        return bool(self.data["employment"].get("hired"))
+
+    def build_bank_phone(self):
+        sc_win = Gtk.ScrolledWindow()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        sc_win.add(box)
+        self.bank_title = Gtk.Label(xalign=0)
+        self.bank_title.get_style_context().add_class("title")
+        box.pack_start(self.bank_title, False, False, 0)
+        self.bank_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.bank_info.set_can_focus(True)
+        box.pack_start(self.bank_info, False, False, 0)
+        b_row = Gtk.Box(spacing=8)
+        b_row.pack_start(big_button("_Open Bank Account", "Requires apartment rental and a job", self.open_bank_account), False, False, 0)
+        b_row.pack_start(big_button("_Deposit $100", "Deposit $100 cash into checking", lambda: self.bank_deposit(100)), False, False, 0)
+        b_row.pack_start(big_button("Wit_hdraw $100", "Withdraw $100 cash from checking", lambda: self.bank_withdraw(100)), False, False, 0)
+        b_row.pack_start(big_button("Save $100", "Transfer $100 checking to savings", lambda: self.bank_to_savings(100)), False, False, 0)
+        b_row.pack_start(big_button("Pay _Rent ($350)", "Pay monthly apartment rent", self.bank_pay_rent), False, False, 0)
+        box.pack_start(b_row, False, False, 0)
+
+        box.pack_start(Gtk.Label(label="In-Game Phone Shop & Smartphone Dialer:", xalign=0), False, False, 4)
+        self.phone_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.phone_info, False, False, 0)
+        shop_row = Gtk.Box(spacing=8)
+        for it in STORE_ITEMS:
+            if it["kind"] == "phone":
+                shop_row.pack_start(big_button(f"Buy {it['name']} ({money(it['price'])})", it["desc"], self.buy_phone_by_id, it["id"]), False, False, 0)
+        box.pack_start(shop_row, False, False, 0)
+
+        self.phone_contacts = Gtk.ListBox()
+        name_widget(self.phone_contacts, "Phone contacts", "Select a contact to call or text")
+        for ct in PHONE_CONTACTS:
+            r = Gtk.ListBoxRow()
+            txt = f"{ct['name']} ({ct['number']})"
+            r.add(Gtk.Label(label=txt, xalign=0, margin=5))
+            name_widget(r, txt)
+            self.phone_contacts.add(r)
+        first_c = self.phone_contacts.get_row_at_index(0)
+        if first_c:
+            self.phone_contacts.select_row(first_c)
+        box.pack_start(self.phone_contacts, False, False, 0)
+
+        p_row = Gtk.Box(spacing=8)
+        p_row.pack_start(big_button("_Call Contact", "Dial and call the selected contact", self.phone_call_selected), False, False, 0)
+        p_row.pack_start(big_button("Send Te_xt", "Send an SMS text message", self.phone_text_selected), False, False, 0)
+        p_row.pack_start(big_button("Read _Inbox", "Read recent text messages", self.phone_read_texts), False, False, 0)
+        p_row.pack_start(big_button("Mobile Ban_k App", "Check bank account from smartphone", self.phone_mobile_bank), False, False, 0)
+        p_row.pack_start(big_button("Hang _Up", "End active phone call", self.phone_hang_up), False, False, 0)
+        box.pack_start(p_row, False, False, 0)
+        return sc_win
+
+    def refresh_bank_phone(self):
+        if not hasattr(self, "bank_title"):
+            return
+        bank = self.data["bank"]
+        ph = self.data["phone"]
+        apt_ok = "YES" if self.has_residence() else "NO (rent Starter Apartment in Home, Alt+O)"
+        job_ok = "YES" if self.has_job() else "NO (apply & get hired on Jobs, Alt+J)"
+        if bank.get("opened"):
+            self.bank_title.set_text(
+                f"Municipal Bank #{bank['account_no']}  -  Checking {money(bank['checking'])}, Savings {money(bank['savings'])}, Cash {money(self.data['money'])}"
+            )
+            hist = bank["history"][0] if bank.get("history") else "No recent transactions."
+            self.bank_info.set_text(
+                f"Requirements: Apartment/Residence {apt_ok} | Job {job_ok}. Direct deposit: {'On' if bank.get('direct_deposit') else 'Off'}. Latest: {hist}"
+            )
+        else:
+            self.bank_title.set_text(f"Municipal Bank (Account Closed)  -  Cash {money(self.data['money'])}")
+            self.bank_info.set_text(
+                f"Rule: You must rent an apartment AND get a job before opening a bank account. "
+                f"Apartment rented: {apt_ok} | Job hired: {job_ok}."
+            )
+        if ph.get("model"):
+            latest = ph["messages"][0] if ph.get("messages") else "No texts yet."
+            self.phone_info.set_text(f"Active Phone: {ph['model_name']} (#{ph['number']}, tier {ph['tier']}). Latest SMS: {latest}")
+        else:
+            self.phone_info.set_text("No in-game phone owned yet. Buy a Flip Phone ($95), Smartphone ($380), or Flagship Pro ($890) below or in Store (Alt+E).")
+
+    def open_bank_account(self):
+        bank = self.data["bank"]
+        if bank.get("opened"):
+            self.say(f"Your Municipal Bank account #{bank['account_no']} is already open.")
+            return False
+        res = self.has_residence()
+        job = self.has_job()
+        if not res or not job:
+            if self.snd():
+                self.sound.bank_denied()
+            if not res and not job:
+                self.say("Bank application denied! You must rent an apartment first for proof of address AND get a job before opening a bank account.")
+            elif not res:
+                self.say("Bank application denied! Your job is verified, but you must rent an apartment in Home (Alt+O) before opening a bank account.")
+            else:
+                self.say("Bank application denied! Your apartment lease is verified, but you must get a job on Jobs (Alt+J) before opening a bank account.")
+            return False
+        bank["opened"] = True
+        bank["account_no"] = f"OW-{random.randint(100000, 999999)}"
+        bank["checking"] += 25
+        bank["history"].insert(0, "Account opened (+$25 welcome bonus)")
+        if self.snd():
+            self.sound.bank_open()
+        self.save()
+        self.refresh_all()
+        self.say(f"Congratulations! Bank account #{bank['account_no']} is open with a $25 checking welcome bonus!")
+        return True
+
+    def bank_deposit(self, amt):
+        bank = self.data["bank"]
+        if not bank.get("opened"):
+            if self.snd():
+                self.sound.bank_denied()
+            return self.say("Open your bank account first (requires an apartment lease and a job).")
+        if self.data["money"] < amt:
+            return self.say(f"Need {money(amt)} cash to deposit; you have {money(self.data['money'])}.")
+        self.data["money"] -= amt
+        bank["checking"] += amt
+        bank["history"].insert(0, f"ATM Deposit +{money(amt)}")
+        bank["history"] = bank["history"][:15]
+        if self.snd():
+            self.sound.bank_atm()
+        self.save()
+        self.refresh_all()
+        self.say(f"Deposited {money(amt)}. Checking balance now {money(bank['checking'])}.")
+
+    def bank_withdraw(self, amt):
+        bank = self.data["bank"]
+        if not bank.get("opened"):
+            if self.snd():
+                self.sound.bank_denied()
+            return self.say("Open your bank account first.")
+        if bank["checking"] < amt:
+            return self.say(f"Checking balance is only {money(bank['checking'])}.")
+        bank["checking"] -= amt
+        self.data["money"] += amt
+        bank["history"].insert(0, f"ATM Withdrawal -{money(amt)}")
+        bank["history"] = bank["history"][:15]
+        if self.snd():
+            self.sound.bank_atm()
+        self.save()
+        self.refresh_all()
+        self.say(f"Withdrew {money(amt)} cash. Cash now {money(self.data['money'])}, checking {money(bank['checking'])}.")
+
+    def bank_to_savings(self, amt):
+        bank = self.data["bank"]
+        if not bank.get("opened"):
+            return self.say("Open your bank account first.")
+        if bank["checking"] < amt:
+            return self.say(f"Need {money(amt)} in checking to transfer.")
+        bank["checking"] -= amt
+        bank["savings"] += amt
+        bank["history"].insert(0, f"Savings transfer +{money(amt)}")
+        bank["history"] = bank["history"][:15]
+        if self.snd():
+            self.sound.bank_atm()
+        self.save()
+        self.refresh_all()
+        self.say(f"Transferred {money(amt)} to savings. Savings balance now {money(bank['savings'])}.")
+
+    def bank_pay_rent(self):
+        h = self.data["home"]
+        if not h.get("apt_rented"):
+            return self.rent_apartment()
+        rent = int(h.get("rent_due", 350))
+        bank = self.data["bank"]
+        if bank.get("opened") and bank["checking"] >= rent:
+            bank["checking"] -= rent
+            bank["history"].insert(0, f"Rent paid (-{money(rent)})")
+            if self.snd():
+                self.sound.bank_atm()
+            via = f"checking ({money(bank['checking'])} left)"
+        elif self.data["money"] >= rent:
+            self.data["money"] -= rent
+            if self.snd():
+                self.sound.cash()
+            via = f"cash ({money(self.data['money'])} left)"
+        else:
+            return self.say(f"Rent is {money(rent)}, not enough in cash or checking.")
+        self.save()
+        self.refresh_all()
+        self.say(f"Paid {money(rent)} monthly apartment rent from {via}. Landlord confirmed!")
+
+    def buy_phone_by_id(self, pid):
+        it = next(x for x in STORE_ITEMS if x["id"] == pid)
+        return self._purchase_phone(it)
+
+    def _selected_contact(self):
+        if hasattr(self, "phone_contacts"):
+            r = self.phone_contacts.get_selected_row()
+            if r is not None:
+                return PHONE_CONTACTS[r.get_index()]
+        return PHONE_CONTACTS[0]
+
+    def phone_call_selected(self):
+        ph = self.data["phone"]
+        if not ph.get("model"):
+            self.say("You do not own a phone yet! Buy one first.")
+            return False
+        ct = self._selected_contact()
+        if self.snd():
+            self.sound.phone_dial()
+            self.sound.later(450, self.sound.phone_ring)
+        self.say(f"Calling {ct['name']} on your {ph['model_name']}... {ct['call']}")
+        return True
+
+    def phone_text_selected(self):
+        ph = self.data["phone"]
+        if not ph.get("model"):
+            self.say("You do not own a phone yet! Buy one first.")
+            return False
+        ct = self._selected_contact()
+        ph.setdefault("messages", []).insert(0, ct["sms"])
+        ph["messages"] = ph["messages"][:15]
+        if self.snd():
+            self.sound.phone_text()
+        self.save()
+        self.refresh_bank_phone()
+        self.say(f"Sent text to {ct['name']}. Reply received: {ct['sms']}")
+        return True
+
+    def phone_read_texts(self):
+        ph = self.data["phone"]
+        if not ph.get("model"):
+            return self.say("Buy a phone first to read messages.")
+        if self.snd():
+            self.sound.phone_text()
+        msgs = ph.get("messages", [])
+        if not msgs:
+            return self.say("Your phone inbox is empty.")
+        self.say("Recent texts: " + " | ".join(msgs[:3]))
+
+    def phone_mobile_bank(self):
+        ph = self.data["phone"]
+        if not ph.get("model"):
+            return self.say("You need a phone first.")
+        if ph.get("tier", 0) < 2:
+            return self.say("Your Budget Flip Phone does not support the Mobile Banking App. Upgrade to Smartphone or Flagship Pro!")
+        bank = self.data["bank"]
+        if not bank.get("opened"):
+            if self.snd():
+                self.sound.bank_denied()
+            return self.say("Mobile Banking App: No bank account yet. Rent an apartment, get a job, and open your account first.")
+        if self.snd():
+            self.sound.bank_atm()
+        self.say(f"Mobile Banking App on {ph['model_name']}: Checking {money(bank['checking'])}, Savings {money(bank['savings'])}, Account #{bank['account_no']}.")
+
+    def phone_hang_up(self):
+        if self.snd():
+            self.sound.phone_hangup()
+        self.say("Call ended.")
+
     # ---- Map, stats, settings, help --------------------------------------
     def build_map(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
@@ -3251,6 +3747,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_friends()
         self.refresh_jail()
         self.refresh_court()
+        self.refresh_bank_phone()
         self.refresh_map()
         self.refresh_stats()
         self.update_hud_labels()
@@ -3383,6 +3880,9 @@ class TruckWindow(Gtk.ApplicationWindow):
             return True
         if k in (Gdk.KEY_c, Gdk.KEY_C):
             self.say(self.info_law())
+            return True
+        if k in (Gdk.KEY_n, Gdk.KEY_N):
+            self.phone_read_texts()
             return True
         if k in (Gdk.KEY_r, Gdk.KEY_R):
             self.try_refuel()

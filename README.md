@@ -1,7 +1,7 @@
 # Open World
 
 An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3 (originally Open Road Trucker).
-Start with $1,000 cash in your apartment, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, buy two houses, furnish them from the Store (couch, TV, computer), smoke and drink, make friends, buy a marriage license, and get married to in-game players.
+Start with $1,000 cash, rent your Starter Apartment ($350), get hired at a job on the Job Board before opening a Municipal Bank Account, buy in-game flip phones and smartphones to call/text/use mobile banking, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, buy two houses, furnish them from the Store (couch, TV, computer), smoke and drink, make friends, buy a marriage license, and get married to in-game players.
 
 Made for **blind and sighted players**:
 

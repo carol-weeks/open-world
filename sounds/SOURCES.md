@@ -1,6 +1,6 @@
 # Sound Sources for Open Road Trucker
 
-All sound assets in this directory are mastered from Creative Commons Zero (CC0 1.0) or Public Domain recordings into 22050 Hz, 16-bit mono PCM WAV files.
+All sound assets in this directory are mastered from Creative Commons Zero (CC0 1.0) or Public Domain recordings into 22050 Hz, 16-bit 2-channel 3D spatial stereo PCM WAV files (GTA-5-inspired cockpit, apartment interior, hall/courtroom, street canyon reflections, and Doppler pass width).
 
 - `engine_idle.wav`, `engine_rev.wav`, `lorry_beside.wav`: Wikimedia Commons `File:Detroit62.ogg` (6.2L Detroit Diesel engine recording, CC0).
 - `car_beside.wav`, `engine_car.wav`: OpenGameArt `racing-car-engine-sound-loops` (`loop_0.wav`, CC0).
@@ -44,3 +44,12 @@ All sound assets in this directory are mastered from Creative Commons Zero (CC0 
 - `gavel.wav`: `free-sfx-library` (`100-CC0-wood-metal-SFX/wood_hammer_01.ogg` and `wood_hit_02.ogg`, CC0 1.0).
 - `siren.wav`: Wikimedia Commons `File:American police siren i.ogg` (Public Domain).
 - `pass_whoosh.wav`: `free-sfx-library` (`sfx-kit/whooshes/whoosh-fast-medium.wav`, CC0 1.0).
+- `lease_sign.wav`: `free-sfx-library` (`sfx-kit/writing-and-drawing/writing-pen-write.wav` and `100-CC0-wood-metal-SFX/keys_01.ogg`, CC0 1.0).
+- `job_hired.wav`: `free-sfx-library` (`jinglescript-sfx/book-place.wav` and `sfx-kit/notifications/notification-success-ding-ding.wav`, CC0 1.0).
+- `bank_open.wav`: `free-sfx-library` (`sfx-kit/mechanical/mechanical-lock-heavy.wav` and `sfx-kit/notifications/notification-success-chime.wav`, CC0 1.0).
+- `bank_denied.wav`: `free-sfx-library` (`sfx-kit/notifications/notification-error-clear.wav`, CC0 1.0).
+- `bank_atm.wav`: `free-sfx-library` (`sfx-kit/money/money-card-tap.wav` and `money-notes.wav`, CC0 1.0).
+- `phone_dial.wav`: `free-sfx-library` (`sfx-kit/phone/phone-keypad.wav`, CC0 1.0).
+- `phone_ring.wav`: `free-sfx-library` (`sfx-kit/phone/phone-ring-modern.wav`, CC0 1.0).
+- `phone_text.wav`: `free-sfx-library` (`sfx-kit/notifications/notification-message-in-clear.wav`, CC0 1.0).
+- `phone_hangup.wav`: `free-sfx-library` (`sfx-kit/notifications/notification-message-out-clear.wav`, CC0 1.0).

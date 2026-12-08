@@ -2,7 +2,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "open-road-trucker";
-  version = "2.1.0";
+  version = "2.2.0";
   format = "other";
   src = ./.;
 
@@ -30,7 +30,7 @@ pkgs.python3Packages.buildPythonApplication {
   '';
 
   meta = {
-    description = "Open World: accessible driving, homes, store, friends, jail, courthouse, handcuffs, vehicle theft, and passing";
+    description = "Open World: accessible driving, apartment rent, jobs, bank account, phones, homes, jail, courthouse, and life game";
     license = pkgs.lib.licenses.agpl3Plus;
     mainProgram = "open-road-trucker";
   };
