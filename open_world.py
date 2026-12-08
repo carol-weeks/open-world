@@ -45,9 +45,20 @@ except (ValueError, ImportError):
     Gst = None
 
 APP_NAME = "Open World"
-DATA_DIR = os.path.join(GLib.get_user_data_dir(), "open-road-trucker")
+_LEGACY_DATA_DIR = os.path.join(GLib.get_user_data_dir(), "open-road-trucker")
+DATA_DIR = os.path.join(GLib.get_user_data_dir(), "open-world")
 SAVE_FILE = os.path.join(DATA_DIR, "save.json")
 PLAYERS_FILE = os.path.join(DATA_DIR, "players.json")
+if not os.path.exists(SAVE_FILE) and os.path.isfile(os.path.join(_LEGACY_DATA_DIR, "save.json")):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    for _fn in ("save.json", "players.json"):
+        _src = os.path.join(_LEGACY_DATA_DIR, _fn)
+        _dst = os.path.join(DATA_DIR, _fn)
+        if os.path.isfile(_src) and not os.path.exists(_dst):
+            try:
+                shutil.copy2(_src, _dst)
+            except OSError:
+                pass
 
 # --------------------------------------------------------------------------
 # Game data
@@ -328,7 +339,9 @@ class Speaker:
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 SOUNDS_DIR = next((p for p in (
+    os.environ.get("OPEN_WORLD_SOUNDS", ""),
     os.environ.get("OPEN_ROAD_TRUCKER_SOUNDS", ""),
+    os.path.join(HERE, "..", "share", "open-world", "sounds"),
     os.path.join(HERE, "..", "share", "open-road-trucker", "sounds"),
     os.path.join(HERE, "sounds"),
 ) if p and os.path.isdir(p)), None)
@@ -4312,7 +4325,7 @@ class TruckWindow(Gtk.ApplicationWindow):
 
 class TruckApp(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="io.github.carolweeks.OpenRoadTrucker")
+        super().__init__(application_id="io.github.sonagroop.OpenWorld")
 
     def do_activate(self):
         win = self.get_active_window() or TruckWindow(self)

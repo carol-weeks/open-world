@@ -50,44 +50,17 @@ Made for **blind and sighted players**:
 ## Build and run on NixOS
 
 ```sh
-nix-build              # builds ./result/bin/open-road-trucker
-./result/bin/open-road-trucker
+nix-build              # builds ./result/bin/open-world
+./result/bin/open-world
 ```
 
-Or for development: `nix-shell --run "python3 open_road_trucker.py"`.
+Or for development: `nix-shell --run "python3 open_world.py"`.
 
-Your saved game is in `~/.local/share/open-road-trucker/save.json`.
+Your saved game is in `~/.local/share/open-world/save.json` (and existing `~/.local/share/open-road-trucker/save.json` saves are imported automatically on first run).
 
 ## Android phone app
 
-The `mobile` folder has the game for Android phones:
-
-- `mobile/www`: the game in HTML and JavaScript (rules in `logic.js`, sounds in `sounds.js`, screens in `game.js`).
-- `mobile/android`: a small Android app that shows the game. It uses the phone's own
-  text-to-speech voice, sends messages to **TalkBack**, keeps the screen on while you drive,
-  and lets the Back button pause the game.
-
-On the phone you drive with big buttons that never move, laid out like a keypad:
-
-| | | |
-|---|---|---|
-| Left lane | Faster | Right lane |
-| Horn | Brake | Fuel stop |
-| Ahead? | Slower | Traffic? |
-
-Below them are Speed, Fuel, Distance, Time, Damage and money, Pause and Abandon buttons.
-Sighted players can also swipe on the road. The phone vibrates for crashes, very close
-traffic, lane changes and warnings. A Bluetooth keyboard uses the same keys as the desktop game.
-
-Build the APK (the first build downloads the Android SDK):
-
-```sh
-cd mobile/android && nix-shell sdk.nix --run ./build.sh   # makes build/OpenRoadTrucker.apk
-```
-
-The signing key `release.keystore` is made on the first build and is not in git. Keep it safe,
-because phones only accept updates signed with the same key. Ready-made APKs are on the
-GitHub Releases page.
+For the Android version, see [open-world-android](https://github.com/sona-groop/open-world-android).
 
 ## License
 
