@@ -87,6 +87,44 @@ TRUCKS = [
      "A huge green heavy-haul tractor for oversized loads."),
 ]
 
+SCHOOL_LESSONS = [
+    {"id": "l1", "title": "Lesson 1: Speed, Gears, and Air Brakes", "kind": "drive", "km": 1.6, "reward": 250,
+     "desc": "Empty practice road. Use Up and Page Up to shift through gears, obey the 70 km/h highway zone, "
+             "and press Space for air brakes near the yard."},
+    {"id": "l2", "title": "Lesson 2: Lane Changes and Passing Traffic", "kind": "drive", "km": 2.4, "reward": 350,
+     "desc": "Multi-lane traffic practice. Listen for parking-sensor beeps and real passing cars beside you, "
+             "change lanes with Left and Right arrows, and honk with H to clear slow cars."},
+    {"id": "l3", "title": "Lesson 3: Fuel Stops, Cameras, and Roadworks", "kind": "drive", "km": 3.0, "reward": 450,
+     "desc": "Watch for a speed camera and a closed left-lane roadworks zone. Pull into the right lane at "
+             "40 km/h or less and press R at the fuel station."},
+    {"id": "written", "title": "CDL Written Exam (6 questions)", "kind": "written", "reward": 500,
+     "desc": "Answer at least 5 of 6 commercial driving safety questions correctly to pass."},
+    {"id": "cdl", "title": "CDL Road Test", "kind": "drive", "km": 4.2, "reward": 1500,
+     "desc": "Full graded check-ride with speed zones, traffic, roadworks, speed cameras, and a fuel stop. "
+             "Finish with zero crashes and zero speeding fines to earn your CDL Certificate and $1,500 bonus."},
+]
+
+CDL_QUESTIONS = [
+    ("Which lane and speed do you need to refuel at a highway fuel station?",
+     ["Right lane at 40 km/h or less, then press R", "Left lane at 80 km/h", "Middle lane at full speed"], 0,
+     "Move into the right lane, slow to 40 km/h or less, and press R when told the station is here."),
+    ("What does a low knock or passing-car sound on the left or right speaker mean?",
+     ["A vehicle is beside you in that lane", "Your fuel tank is full", "You reached the depot"], 0,
+     "A sound on the left or right means a vehicle is beside you, so that lane is blocked."),
+    ("When roadworks appear ahead, which lane is closed and what is the top safe limit?",
+     ["Left lane closed, limit 60 km/h", "Right lane closed, limit 90 km/h", "All lanes open, no speed limit"], 0,
+     "Roadworks close the left lane and drop the speed limit to 60 km/h."),
+    ("What happens if you press Space to use the air brakes at high speed while carrying fragile cargo?",
+     ["Hard braking can damage fragile cargo", "It repairs the truck", "It doubles your pay"], 0,
+     "Hard air braking above 60 km/h shakes fragile cargo; ease speed down with Down or Page Down first."),
+    ("When you hear faster and higher parking-sensor beeps while driving, what does that mean?",
+     ["You are getting closer to a vehicle ahead in your lane", "A speed camera took your picture", "Your turn signal is on"], 0,
+     "Parking-sensor beeps speed up and rise in pitch as you close in on traffic ahead."),
+    ("When you pass a speed camera above the posted limit, what happens?",
+     ["You get a speeding fine deducted from your pay", "Nothing happens", "You gain extra time"], 0,
+     "Speed cameras fine you if you pass faster than the current limit."),
+]
+
 UPGRADES = {
     "engine": ("Engine tune", "Faster acceleration and plus 5 km/h top speed per level.", 3000),
     "tank": ("Bigger fuel tank", "Plus 40 litres of fuel per level.", 2000),
@@ -583,6 +621,7 @@ def new_save():
         "settings": {"speech": not screen_reader_running(), "rate": 175, "sounds": True,
                      "engine": True, "large": False, "contrast": False,
                      "autobrake": True, "traffic": 2, "chatty": True},
+        "school": {"lessons": [], "written": False, "cdl": False},
         "jobs": [], "day": 1,
     }
 
@@ -600,6 +639,8 @@ def load_save():
         data["settings"].setdefault(k, v)
     for k, v in base["stats"].items():
         data["stats"].setdefault(k, v)
+    for k, v in base["school"].items():
+        data["school"].setdefault(k, v)
     return data
 
 
@@ -666,6 +707,33 @@ class Trip:
         self.roadworks = []  # (start, end) left lane closed
         self.cameras = []   # positions
         self.stations = []  # positions of fuel stations
+        school = self.job.get("school")
+        if school:
+            sid = school["id"]
+            self.rain = False
+            self.night = False
+            if sid == "l1":
+                self.zones = [(0, 450, 50, "school yard"), (450, L - 400, 70, "practice track"),
+                              (L - 400, L + 2000, 50, "school yard")]
+            elif sid == "l2":
+                self.zones = [(0, 500, 50, "town"), (500, L - 500, 80, "highway"),
+                              (L - 500, L + 2000, 50, "school yard")]
+            elif sid == "l3":
+                self.zones = [(0, 500, 50, "town"), (500, L - 600, 80, "highway"),
+                              (L - 600, L + 2000, 50, "school yard")]
+                self.roadworks = [(1100, 1550)]
+                self.cameras = [850, L - 350]
+                self.stations = [1950]
+            else:
+                self.zones = [(0, 600, 50, "town"), (600, 2100, 90, "highway"),
+                              (2100, 2700, 60, "village"), (2700, L - 600, 90, "highway"),
+                              (L - 600, L + 2000, 50, "school yard")]
+                self.roadworks = [(1300, 1750)]
+                self.cameras = [950, 2400, L - 350]
+                self.stations = [3000]
+            self.announced = set()
+            self.passed_cameras = set()
+            return
         cursor = 0.0
         # leave town
         self.zones.append((0, 700, 50, "town"))
@@ -740,6 +808,9 @@ class Trip:
 
     # ---- traffic ---------------------------------------------------------
     def spawn_traffic(self):
+        school = self.job.get("school")
+        if school and school["id"] == "l1":
+            return
         density = (4, 7, 11)[self.settings.get("traffic", 2) - 1]
         ahead = [c for c in self.cars if c.pos > self.pos + 60]
         if len(ahead) < density and random.random() < 0.08:
@@ -1274,9 +1345,9 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.pages = {}
         for key, title, builder in (
             ("drive", "_Drive", self.build_drive), ("jobs", "_Jobs", self.build_jobs),
-            ("garage", "_Garage", self.build_garage), ("map", "_Map", self.build_map),
-            ("stats", "_Stats", self.build_stats), ("settings", "Se_ttings", self.build_settings),
-            ("help", "_Help", self.build_help)):
+            ("garage", "_Garage", self.build_garage), ("school", "Driving Schoo_l", self.build_school),
+            ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
+            ("settings", "Se_ttings", self.build_settings), ("help", "_Help", self.build_help)):
             page = builder()
             lab = Gtk.Label.new_with_mnemonic(title)
             self.notebook.append_page(page, lab)
@@ -1552,6 +1623,13 @@ class TruckWindow(Gtk.ApplicationWindow):
     def abandon(self):
         if not self.trip:
             return self.say("You have no delivery to abandon.")
+        if self.trip.job.get("school"):
+            title = self.trip.job["cargo"]
+            self.trip = None
+            self.sound.silence()
+            self.save()
+            self.refresh_all()
+            return self.say(f"Ended {title}. Back at the driving school.")
         fee = int(self.trip.job["pay"] * 0.2)
         self.data["money"] -= fee
         self.data["fuel"] = self.trip.fuel
@@ -1561,6 +1639,159 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.save()
         self.refresh_all()
         self.say(f"Job abandoned. You paid a {money(fee)} fee and drove back to {self.data['city']}.")
+
+    # ---- Driving School page ---------------------------------------------
+    def build_school(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        self.school_title = Gtk.Label(xalign=0)
+        self.school_title.get_style_context().add_class("title")
+        box.pack_start(self.school_title, False, False, 0)
+        self.school_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.school_info, False, False, 0)
+        self.school_list = Gtk.ListBox()
+        name_widget(self.school_list, "Driving school lessons",
+                    "Use the arrow keys to choose a lesson or exam, then press Enter or Start")
+        self.school_list.connect("row-activated", lambda _l, _r: self.start_school_selected())
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc.add(self.school_list)
+        box.pack_start(sc, True, True, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(big_button("_Start selected", "Begin the chosen driving lesson or exam",
+                                  self.start_school_selected), False, False, 0)
+        box.pack_start(row, False, False, 0)
+        return box
+
+    def school_row_text(self, item):
+        sc = self.data["school"]
+        if item["kind"] == "written":
+            done = sc.get("written", False)
+        elif item["id"] == "cdl":
+            done = sc.get("cdl", False)
+        else:
+            done = item["id"] in sc.get("lessons", [])
+        status = "Passed" if done else f"First-pass bonus {money(item['reward'])}"
+        return f"{item['title']} ({status}). {item['desc']}"
+
+    def refresh_school(self):
+        sc = self.data["school"]
+        cdl_txt = "CDL earned" if sc.get("cdl") else "No CDL yet"
+        self.school_title.set_text(f"Driving School  -  {cdl_txt}  -  {money(self.data['money'])}")
+        done_n = len(sc.get("lessons", []))
+        wr_txt = "passed" if sc.get("written") else "not taken"
+        self.school_info.set_text(
+            f"Practice in the school truck with no repair bills or cargo fees. "
+            f"Driving lessons completed: {done_n} of 3. CDL written exam: {wr_txt}. "
+            f"CDL road test: {'passed' if sc.get('cdl') else 'not passed yet'}.")
+        for c in self.school_list.get_children():
+            self.school_list.remove(c)
+        for item in SCHOOL_LESSONS:
+            text = self.school_row_text(item)
+            lab = Gtk.Label(label=text, xalign=0, wrap=True, margin=8)
+            row = Gtk.ListBoxRow()
+            row.add(lab)
+            name_widget(row, text)
+            self.school_list.add(row)
+        self.school_list.show_all()
+        first = self.school_list.get_row_at_index(0)
+        if first:
+            self.school_list.select_row(first)
+
+    def start_school_selected(self):
+        if self.trip:
+            return self.say("Finish or end your current drive first.")
+        row = self.school_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a lesson or exam first.")
+        item = SCHOOL_LESSONS[row.get_index()]
+        if item["kind"] == "written":
+            self.run_written_exam(item)
+        else:
+            self.start_school_drive(item)
+
+    def start_school_drive(self, item):
+        school_stats = dict(self.truck_stats(), tank=160)
+        fuel = 95.0 if item["id"] == "l3" else 160.0
+        job = {
+            "to": "Driving School Yard",
+            "km": item["km"],
+            "cargo": item["title"],
+            "class": 1,
+            "pay": item["reward"],
+            "weight": 0.10,
+            "fragile": False,
+            "hazard": False,
+            "deadline": 600,
+            "school": item,
+        }
+        self.trip = Trip(job, school_stats, self.data["settings"], fuel)
+        self.paused = False
+        self.notebook.set_current_page(0)
+        self.road.grab_focus()
+        if self.snd():
+            self.sound.engine_start()
+        self.say(f"Starting {item['title']}, {item['km']} km. "
+                 f"You are in the right lane of the school yard. Speed limit 50. "
+                 f"Press Up arrow to start moving.")
+        self.refresh_all()
+
+    def run_written_exam(self, item):
+        score = 0
+        for idx, (q, choices, correct, why) in enumerate(CDL_QUESTIONS, start=1):
+            dlg = Gtk.Dialog(title=f"CDL Written Exam - Question {idx} of {len(CDL_QUESTIONS)}",
+                             transient_for=self, modal=True)
+            dlg.add_button("_Submit answer", Gtk.ResponseType.OK)
+            dlg.add_button("_Cancel exam", Gtk.ResponseType.CANCEL)
+            box = dlg.get_content_area()
+            box.set_spacing(8)
+            box.set_border_width(12)
+            qlab = Gtk.Label(label=f"Question {idx} of {len(CDL_QUESTIONS)}: {q}", xalign=0, wrap=True)
+            qlab.set_can_focus(True)
+            box.pack_start(qlab, False, False, 0)
+            radios = []
+            first_r = None
+            for choice in choices:
+                r = Gtk.RadioButton.new_with_label_from_widget(first_r, choice)
+                if first_r is None:
+                    first_r = r
+                name_widget(r, choice)
+                box.pack_start(r, False, False, 0)
+                radios.append(r)
+            dlg.set_default_response(Gtk.ResponseType.OK)
+            dlg.show_all()
+            self.say(f"Question {idx} of {len(CDL_QUESTIONS)}. {q}")
+            resp = dlg.run()
+            picked = next((i for i, r in enumerate(radios) if r.get_active()), 0)
+            dlg.destroy()
+            if resp != Gtk.ResponseType.OK:
+                return self.say("CDL written exam cancelled.")
+            if picked == correct:
+                score += 1
+                if self.snd():
+                    self.sound.chime()
+                self.say(f"Correct! {why}")
+            else:
+                if self.snd():
+                    self.sound.warning()
+                self.say(f"Not quite. {why}")
+        passed = score >= 5
+        msg = f"CDL Written Exam finished: {score} of {len(CDL_QUESTIONS)} correct."
+        if passed:
+            if not self.data["school"].get("written"):
+                self.data["school"]["written"] = True
+                self.data["money"] += item["reward"]
+                msg += f" You passed and earned a {money(item['reward'])} study bonus!"
+            else:
+                msg += " You passed again!"
+            if self.snd():
+                self.sound.fanfare()
+                self.sound.later(1000, self.sound.cash)
+        else:
+            msg += " You need 5 correct to pass. Try again anytime."
+            if self.snd():
+                self.sound.warning()
+        self.save()
+        self.refresh_all()
+        self.say(msg)
 
     # ---- Garage page -----------------------------------------------------
     def build_garage(self):
@@ -1837,6 +2068,7 @@ class TruckWindow(Gtk.ApplicationWindow):
     def refresh_all(self):
         self.refresh_jobs()
         self.refresh_garage()
+        self.refresh_school()
         self.refresh_map()
         self.refresh_stats()
         self.update_hud_labels()
@@ -1854,7 +2086,7 @@ class TruckWindow(Gtk.ApplicationWindow):
     def on_key(self, _w, ev):
         k = ev.keyval
         if k == Gdk.KEY_F1:
-            self.notebook.set_current_page(6)
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["help"]))
             self.say(HELP_TEXT.split("\n\n")[0].replace("\n", " "))
             return True
         if k == Gdk.KEY_F6 and self.trip:
@@ -2170,6 +2402,41 @@ class TruckWindow(Gtk.ApplicationWindow):
     def finish_trip(self):
         t = self.trip
         job = t.job
+        if job.get("school"):
+            sc = self.data["school"]
+            item = job["school"]
+            passed = (t.crashes == 0 and t.fines == 0)
+            lines = [f"Finished {item['title']}."]
+            if t.crashes:
+                lines.append(f"You had {t.crashes} crash{'es' if t.crashes != 1 else ''}.")
+            if t.fines:
+                lines.append(f"You got {money(t.fines)} in speeding fines.")
+            self.trip = None
+            self.sound.silence()
+            if passed:
+                already = sc.get("cdl", False) if item["id"] == "cdl" else (item["id"] in sc.get("lessons", []))
+                if item["id"] == "cdl":
+                    sc["cdl"] = True
+                    lines.append("You passed the CDL Road Test and earned your CDL Certificate!")
+                else:
+                    if item["id"] not in sc["lessons"]:
+                        sc["lessons"].append(item["id"])
+                    lines.append("Lesson passed!")
+                if not already:
+                    self.data["money"] += item["reward"]
+                    lines.append(f"Earned {money(item['reward'])} training bonus.")
+                if self.data["settings"]["sounds"]:
+                    self.sound.air_brake()
+                    self.sound.later(800, self.sound.fanfare)
+                    self.sound.later(1800, self.sound.cash)
+            else:
+                lines.append("Finish with zero crashes and zero fines to pass. Try again from Driving School, Alt+L.")
+                if self.data["settings"]["sounds"]:
+                    self.sound.air_brake()
+                    self.sound.later(800, self.sound.warning)
+            self.save()
+            self.refresh_all()
+            return self.say(" ".join(lines))
         pay = job["pay"]
         lines = [f"Delivered {job['cargo']} to {job['to']}!"]
         late = t.elapsed - job["deadline"]
@@ -2218,9 +2485,10 @@ class TruckWindow(Gtk.ApplicationWindow):
 
     def on_destroy(self, *_):
         if self.trip:
-            # keep the fuel you have; the job goes back on the board
-            self.data["jobs"].insert(0, self.trip.job)
-            self.data["fuel"] = self.trip.fuel
+            if not self.trip.job.get("school"):
+                # keep the fuel you have; the job goes back on the board
+                self.data["jobs"].insert(0, self.trip.job)
+                self.data["fuel"] = self.trip.fuel
         write_save(self.data)
         self.speaker.stop()
         self.sound.shutdown()

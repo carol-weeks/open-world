@@ -42,7 +42,7 @@ Made for **blind and sighted players**:
 | S | save |
 | P or Esc | pause |
 | F1 | help, F6 focus the road |
-| Alt+D/J/G/M/S/T/H | Drive, Jobs, Garage, Map, Stats, Settings, Help tabs |
+| Alt+D/J/G/L/M/S/T/H | Drive, Jobs, Garage, Driving School, Map, Stats, Settings, Help tabs |
 
 ## Build and run on NixOS
 
