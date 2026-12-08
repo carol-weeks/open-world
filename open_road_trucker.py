@@ -44,9 +44,10 @@ try:
 except (ValueError, ImportError):
     Gst = None
 
-APP_NAME = "Open Road Trucker"
+APP_NAME = "Open World"
 DATA_DIR = os.path.join(GLib.get_user_data_dir(), "open-road-trucker")
 SAVE_FILE = os.path.join(DATA_DIR, "save.json")
+PLAYERS_FILE = os.path.join(DATA_DIR, "players.json")
 
 # --------------------------------------------------------------------------
 # Game data
@@ -147,18 +148,59 @@ REPAIR_PRICE = 45       # dollars per percent of damage
 LANES = 3               # lanes in your direction, 0 = left, 2 = right
 SIDE_NAMES = {0: "left lane", 1: "middle lane", 2: "right lane"}
 
-HELP_TEXT = """Driving keys (click the road or press F6 to put the focus on it):
+HOMES = [
+    {"id": "apt", "name": "Starter Apartment", "city": "Maple Ridge", "price": 0,
+     "desc": "Your starter apartment in Maple Ridge. Remember to unlock to step out and lock before leaving."},
+    {"id": "house1", "name": "Lakeside Cottage", "city": "Lakeshore", "price": 6500,
+     "desc": "House 1: A cozy 2-bedroom lakeside house with a front porch and driveway."},
+    {"id": "house2", "name": "Sunvale Estate", "city": "Sunvale", "price": 18000,
+     "desc": "House 2: A spacious modern house with a large living room and big garage."},
+]
+
+HOME_ROOMS = [
+    "Front Door Hallway",
+    "Living Room",
+    "Desk Corner",
+    "Kitchen",
+]
+
+STORE_ITEMS = [
+    {"id": "couch", "name": "Leather Couch", "price": 450, "kind": "furniture",
+     "desc": "A comfortable leather couch for your apartment or house."},
+    {"id": "tv", "name": "4K Smart TV", "price": 600, "kind": "furniture",
+     "desc": "A 4K television for your living room to watch news and weather."},
+    {"id": "computer", "name": "Home Computer", "price": 850, "kind": "furniture",
+     "desc": "A desktop computer for your desk to check routes and play online."},
+    {"id": "smokes", "name": "Pack of Cigarettes (10)", "price": 15, "kind": "smoke", "qty": 10,
+     "desc": "Ten cigarettes with a classic Zippo lighter."},
+    {"id": "drinks", "name": "Six-Pack Cold Drinks (6)", "price": 18, "kind": "drink", "qty": 6,
+     "desc": "Six cold drinks to enjoy at home or while parked outside."},
+    {"id": "marriage_license", "name": "Marriage License", "price": 75, "kind": "license",
+     "desc": "Official marriage license required to marry a friend playing Open World."},
+]
+
+DEFAULT_PLAYERS = [
+    {"name": "Carol", "city": "Cedar Falls", "vehicle": "Road Hauler", "status": "Hauling timber online"},
+    {"name": "Chase", "city": "Ironport", "vehicle": "Corvette Stingray", "status": "Cruising the highway"},
+    {"name": "Ray", "city": "Maple Ridge", "vehicle": "Highway King", "status": "At the truck yard"},
+    {"name": "Maya", "city": "Sunvale", "vehicle": "Ford F-150", "status": "Shopping at the store"},
+    {"name": "Alex", "city": "Lakeshore", "vehicle": "Chevy Camaro", "status": "Taking a break at home"},
+    {"name": "Sam", "city": "Westbrook", "vehicle": "Titan XL", "status": "In Driving School"},
+]
+
+HELP_TEXT = """Driving and Open World keys (click the road or press F6 to put the focus on it):
 Up arrow: go 5 km/h faster.  Down arrow: go 5 km/h slower.
 Page Up or Page Down: change your speed by 20 km/h.
 Space: brake to a stop.   Left and Right arrows: change lanes.
 H: horn.   R: pull in for fuel at a fuel station.
 O: get in or out of the cab when stopped (Arrow keys walk around outside).
+K: have a smoke (when stopped or at home).  B: have a cold drink (when stopped or at home).
 1: speed.  2: fuel.  3: distance to the depot.  4: traffic around you.
 5: time left.  6: the next road sign or stop.  7: damage and money.
 8: list every key.  M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
-Alt+D, J, G, M, S, T, H: go to the Drive, Jobs, Garage, Map, Stats, Settings or Help tab.
+Alt+D/J/G/L/O/E/F/M/S/T/H: Drive, Jobs, Garage, Driving School, Home, Store, Friends, Map, Stats, Settings, Help.
 
 How to drive:
 You set a target speed and the truck speeds up or slows down by itself.
@@ -575,6 +617,43 @@ class Sound:
         if not self._play_wav("menu_click", 0.45):
             self.tone(1500, 25, 0, 0.15)
 
+    def door_lock(self):
+        if not self._play_wav("door_lock", 0.72):
+            self.tone(240, 60, 0, 0.3)
+
+    def door_unlock(self):
+        if not self._play_wav("door_unlock", 0.72):
+            self.tone(420, 60, 0, 0.3)
+
+    def indoor_step(self):
+        if not self._play_wav("indoor_step", 0.58):
+            self.tone(220, 35, 0, 0.2)
+
+    def couch_sit(self):
+        if not self._play_wav("couch_sit", 0.65):
+            self.tone(180, 90, 0, 0.25)
+
+    def tv_on(self):
+        if not self._play_wav("tv_on", 0.68):
+            self.tone(720, 120, 0, 0.25)
+
+    def computer_on(self):
+        if not self._play_wav("computer_on", 0.68):
+            self.seq([520, 780], gap=100, length=80)
+
+    def smoke(self):
+        if not self._play_wav("smoke", 0.75):
+            self.effect("pink-noise", 100, 350, 0.3)
+
+    def drink(self):
+        if not self._play_wav("drink_open", 0.68):
+            self.tone(600, 40, 0, 0.2)
+        self.later(420, lambda: self._play_wav("drink", 0.75) or self.tone(320, 150, 0, 0.25))
+
+    def wedding_bells(self):
+        if not self._play_wav("wedding_bells", 0.78):
+            self.seq([523, 659, 784, 1047], gap=180, length=160)
+
     def silence(self):
         for tid in list(self._timers):
             GLib.source_remove(tid)
@@ -651,7 +730,7 @@ row:selected, row:focus { background-color: #0000aa; }
 # --------------------------------------------------------------------------
 def new_save():
     return {
-        "driver": "", "money": 2000, "city": "Maple Ridge", "owned": [0], "truck": 0,
+        "driver": "", "money": 1000, "city": "Maple Ridge", "owned": [0], "truck": 0,
         "fuel": TRUCKS[0][5], "damage": 0.0,
         "upgrades": {"0": {"engine": 0, "tank": 0, "eco": 0}},
         "stats": {"deliveries": 0, "km": 0.0, "earned": 0, "fines": 0, "crashes": 0, "on_time": 0},
@@ -659,6 +738,9 @@ def new_save():
                      "engine": True, "large": False, "contrast": False,
                      "autobrake": True, "traffic": 2, "chatty": True},
         "school": {"lessons": [], "written": False, "cdl": False},
+        "home": {"owned": ["apt"], "active": "apt", "inside": True, "locked": True, "room": 0, "furniture": []},
+        "inventory": {"smokes": 2, "drinks": 2, "marriage_license": False, "buzz": 0},
+        "friends": [], "spouse": None,
         "jobs": [], "day": 1,
     }
 
@@ -678,7 +760,38 @@ def load_save():
         data["stats"].setdefault(k, v)
     for k, v in base["school"].items():
         data["school"].setdefault(k, v)
+    for k, v in base["home"].items():
+        data["home"].setdefault(k, v)
+    for k, v in base["inventory"].items():
+        data["inventory"].setdefault(k, v)
     return data
+
+
+def load_players(driver_name, city, truck_name):
+    """Load shared Open World player roster and register this player."""
+    roster = []
+    try:
+        with open(PLAYERS_FILE) as f:
+            roster = json.load(f)
+    except (OSError, ValueError):
+        roster = []
+    by_name = {p["name"]: p for p in DEFAULT_PLAYERS if isinstance(p, dict) and p.get("name")}
+    for p in roster:
+        if isinstance(p, dict) and p.get("name"):
+            by_name[p["name"]] = p
+    if driver_name:
+        by_name[driver_name] = {
+            "name": driver_name, "city": city, "vehicle": truck_name,
+            "status": "Playing Open World right now",
+        }
+        os.makedirs(DATA_DIR, exist_ok=True)
+        try:
+            with open(PLAYERS_FILE + ".tmp", "w") as f:
+                json.dump(list(by_name.values()), f, indent=1)
+            os.replace(PLAYERS_FILE + ".tmp", PLAYERS_FILE)
+        except OSError:
+            pass
+    return [p for p in by_name.values() if p["name"] != driver_name]
 
 
 def write_save(data):
@@ -747,6 +860,7 @@ class Trip:
         self.roadworks = []  # (start, end) left lane closed
         self.cameras = []   # positions
         self.stations = []  # positions of fuel stations
+        self.lights = []    # traffic stop lights
         school = self.job.get("school")
         if school:
             sid = school["id"]
@@ -764,6 +878,7 @@ class Trip:
                 self.roadworks = [(1100, 1550)]
                 self.cameras = [850, L - 350]
                 self.stations = [1950]
+                self.lights = [self._make_light(420, "red"), self._make_light(L - 450)]
             else:
                 self.zones = [(0, 600, 50, "town"), (600, 2100, 90, "highway"),
                               (2100, 2700, 60, "village"), (2700, L - 600, 90, "highway"),
@@ -771,12 +886,14 @@ class Trip:
                 self.roadworks = [(1300, 1750)]
                 self.cameras = [950, 2400, L - 350]
                 self.stations = [3000]
+                self.lights = [self._make_light(480, "red"), self._make_light(2320), self._make_light(L - 450)]
             self.announced = set()
             self.passed_cameras = set()
             return
         cursor = 0.0
         # leave town
         self.zones.append((0, 700, 50, "town"))
+        self.lights.append(self._make_light(480))
         cursor = 700
         while cursor < L - 1200:
             seg = random.uniform(1200, 2600)
@@ -790,9 +907,11 @@ class Trip:
             cursor = end
             if cursor < L - 1800 and random.random() < 0.35:
                 self.zones.append((cursor, cursor + 600, 60, "village"))
-                self.cameras.append(cursor + 300)
+                self.lights.append(self._make_light(cursor + 220))
+                self.cameras.append(cursor + 420)
                 cursor += 600
         self.zones.append((cursor, L + 2000, 50, "town"))
+        self.lights.append(self._make_light(max(cursor + 120, L - 420)))
         self.cameras.append(cursor + 250)
         # fuel stations every few km
         p = random.uniform(1500, 2500)
@@ -804,6 +923,12 @@ class Trip:
         self.cameras.sort()
         self.announced = set()
         self.passed_cameras = set()
+
+    @staticmethod
+    def _make_light(pos, state=None):
+        st = state or random.choice(["red", "green"])
+        return {"pos": pos, "state": st, "timer": random.uniform(8.0, 13.0),
+                "stopped_for": 0.0, "warned": False, "done": False}
 
     def limit_at(self, pos):
         limit = 90
@@ -839,6 +964,9 @@ class Trip:
         for c in self.cameras:
             if c > p:
                 out.append((c - p, "camera", "Speed camera"))
+        for lt in self.lights:
+            if not lt["done"] and lt["pos"] > p:
+                out.append((lt["pos"] - p, "light", f"Traffic light, {lt['state']}"))
         for st in self.stations:
             if st > p - 30:
                 out.append((max(0, st - p), "fuel", "Fuel station on the right"))
@@ -913,6 +1041,10 @@ class Trip:
                 lead_speed = front.speed if front else want
             if gap is not None and gap < 45:
                 want = min(want, lead_speed - (8 if gap < 15 else 0))
+            for lt in self.lights:
+                if lt["state"] in ("red", "yellow") and 0 < lt["pos"] - c.pos < 45:
+                    want = 0
+                    break
             if c.speed < want:
                 c.speed = min(want, c.speed + 10 * dt)
             else:
@@ -1028,8 +1160,54 @@ class Trip:
 
         self.move_traffic(dt)
         self.spawn_traffic()
+        self.update_lights(dt, events)
         self.check_collisions(events)
         self.check_road(events)
+
+    def update_lights(self, dt, events):
+        p = self.pos
+        for lt in self.lights:
+            if lt["done"]:
+                continue
+            d = lt["pos"] - p
+            near = -15 <= d <= 300
+            waiting = -8 <= d <= 85 and self.speed < 2.5
+            lt["timer"] -= dt
+            if lt["state"] == "red" and waiting:
+                lt["stopped_for"] += dt
+                if lt["stopped_for"] >= 2.8:
+                    lt["state"] = "green"
+                    lt["timer"] = 12.0
+                    lt["warned"] = False
+                    events.append(("light_green", "The stop light turned green. Go ahead."))
+                    continue
+            if lt["timer"] <= 0:
+                if lt["state"] == "green":
+                    lt["state"] = "yellow"
+                    lt["timer"] = 3.0
+                    if near:
+                        events.append(("light_warn", "Traffic light turns yellow!"))
+                elif lt["state"] == "yellow":
+                    lt["state"] = "red"
+                    lt["timer"] = 11.0
+                    lt["stopped_for"] = 0.0
+                    lt["warned"] = False
+                    if near:
+                        events.append(("light_warn", "Traffic light is red. Stop before the line."))
+                elif not waiting:
+                    lt["state"] = "green"
+                    lt["timer"] = 12.0
+                    lt["warned"] = False
+                    if near:
+                        events.append(("light_green", "The stop light turned green. Go ahead."))
+            if lt["state"] == "red" and 10 <= d <= 95 and self.speed > 14 and not lt["warned"]:
+                lt["warned"] = True
+                events.append(("light_warn", "Red stop light ahead! Brake now."))
+            if d < -12:
+                lt["done"] = True
+                if lt["state"] == "red":
+                    self.fines += 150
+                    events.append(("light_fine", "Red light violation! $150 fine."))
 
     def check_collisions(self, events):
         if self.crash_cool > 0:
@@ -1240,6 +1418,22 @@ class RoadView(Gtk.DrawingArea):
                 cr.set_source_rgb(0, 0, 0)
                 cr.arc(rx - 32, y - 7, 6, 0, 2 * math.pi)
                 cr.fill()
+        # traffic stop lights
+        for lt in trip.lights:
+            lp = lt["pos"]
+            if bottom_pos < lp < top_pos:
+                y = y_of(lp)
+                cr.set_source_rgba(1, 1, 1, 0.7)
+                cr.rectangle(rx, y - 2, road_w, 4)
+                cr.fill()
+                cr.set_source_rgb(0.12, 0.12, 0.14)
+                self.rounded(cr, rx + road_w + 16, y - 48, 28, 66, 6)
+                cr.fill()
+                col = {"red": (1.0, 0.15, 0.15), "yellow": (1.0, 0.85, 0.1), "green": (0.15, 0.95, 0.3)}[lt["state"]]
+                dy = {"red": -34, "yellow": -15, "green": 4}[lt["state"]]
+                cr.set_source_rgb(*col)
+                cr.arc(rx + road_w + 30, y + dy, 8, 0, math.tau)
+                cr.fill()
         # speed limit signs at zone starts
         for s, _e, lim, _lab in trip.zones:
             if bottom_pos < s < top_pos and s > 0:
@@ -1431,6 +1625,8 @@ class TruckWindow(Gtk.ApplicationWindow):
         for key, title, builder in (
             ("drive", "_Drive", self.build_drive), ("jobs", "_Jobs", self.build_jobs),
             ("garage", "_Garage", self.build_garage), ("school", "Driving Schoo_l", self.build_school),
+            ("home", "H_ome", self.build_home), ("store", "Stor_e", self.build_store),
+            ("friends", "_Friends", self.build_friends),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
             ("settings", "Se_ttings", self.build_settings), ("help", "_Help", self.build_help)):
             page = builder()
@@ -1490,9 +1686,10 @@ class TruckWindow(Gtk.ApplicationWindow):
             box = dlg.get_content_area()
             box.set_spacing(8)
             box.set_border_width(12)
-            intro = Gtk.Label(label=f"Welcome to {APP_NAME}! You start in Maple Ridge with a small truck "
-                                    "and $2,000. Take jobs, deliver cargo, and grow your trucking company.\n\n"
-                                    "What is your driver name?", wrap=True, xalign=0)
+            intro = Gtk.Label(label=f"Welcome to {APP_NAME}! You start in your Maple Ridge apartment with "
+                                    f"$1,000 cash and a starter truck. Unlock your apartment door, step out, "
+                                    f"lock your door behind you, and head out on the road!\n\n"
+                                    "What is your player name?", wrap=True, xalign=0)
             entry = Gtk.Entry(activates_default=True)
             entry.set_text("Driver")
             name_widget(entry, "Driver name")
@@ -1674,9 +1871,25 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.say(f"Bought {litres:.0f} litres for {money(cost)}. Tank {self.data['fuel']:.0f} "
                  f"of {self.tank_size()} litres.")
 
+    def check_home_door(self):
+        h = self.data["home"]
+        if h.get("inside"):
+            if self.snd():
+                self.sound.door_lock()
+            self.say("You are still inside your home! Go to Home (Alt+O), unlock your door, step outside, and lock it before leaving.")
+            return False
+        if not h.get("locked"):
+            if self.snd():
+                self.sound.warning()
+            self.say("Your apartment or house door is unlocked! Go to Home (Alt+O) and lock your door before leaving.")
+            return False
+        return True
+
     def accept_job(self):
         if self.trip:
             return self.say("You already have a delivery. Finish it or abandon it first.")
+        if not self.check_home_door():
+            return
         row = self.job_list.get_selected_row()
         if row is None:
             return self.say("Choose a job first.")
@@ -1994,6 +2207,356 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_all()
         self.say(msg + f"You are now driving the {tr[0]}. The job board has new jobs for it.")
 
+    # ---- Home, Store, Friends pages --------------------------------------
+    def _active_home(self):
+        hid = self.data["home"].get("active", "apt")
+        return next((h for h in HOMES if h["id"] == hid), HOMES[0])
+
+    def build_home(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        self.home_title = Gtk.Label(xalign=0)
+        self.home_title.get_style_context().add_class("title")
+        box.pack_start(self.home_title, False, False, 0)
+        self.home_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.home_info, False, False, 0)
+        door_row = Gtk.Box(spacing=8)
+        self.home_lock_btn = big_button("Un_lock or lock door", "Lock or unlock your front door", self.toggle_home_lock)
+        self.home_door_btn = big_button("Step _outside or enter", "Go out of or into your apartment or house", self.toggle_home_inside)
+        door_row.pack_start(self.home_lock_btn, False, False, 0)
+        door_row.pack_start(self.home_door_btn, False, False, 0)
+        door_row.pack_start(big_button("_Walk rooms", "Walk between rooms inside your home", self.walk_home_room), False, False, 0)
+        box.pack_start(door_row, False, False, 0)
+        item_row = Gtk.Box(spacing=8)
+        self.couch_btn = big_button("Sit on Cou_ch", "Relax on your couch", lambda: self.use_furniture("couch"))
+        self.tv_btn = big_button("Watch T_V", "Turn on your 4K Smart TV", lambda: self.use_furniture("tv"))
+        self.pc_btn = big_button("Use Com_puter", "Use your home computer", lambda: self.use_furniture("computer"))
+        self.smoke_btn = big_button("Have a Smo_ke", "Light a cigarette (K)", self.do_smoke)
+        self.drink_btn = big_button("Have a Drin_k", "Open and drink a cold beverage (B)", self.do_drink)
+        for b in (self.couch_btn, self.tv_btn, self.pc_btn, self.smoke_btn, self.drink_btn):
+            item_row.pack_start(b, False, False, 0)
+        box.pack_start(item_row, False, False, 0)
+        box.pack_start(Gtk.Label(label="Real estate: your apartment and two houses you can buy:", xalign=0), False, False, 0)
+        self.houses_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.pack_start(self.houses_box, False, False, 0)
+        return box
+
+    def refresh_home(self):
+        h = self.data["home"]
+        inv = self.data["inventory"]
+        cur = self._active_home()
+        lock_txt = "Locked" if h.get("locked") else "Unlocked"
+        where = f"Inside ({HOME_ROOMS[h.get('room', 0) % len(HOME_ROOMS)]})" if h.get("inside") else "Outside on the porch"
+        furn = [it["name"] for it in STORE_ITEMS if it["kind"] == "furniture" and it["id"] in h.get("furniture", [])]
+        furn_txt = ", ".join(furn) if furn else "none yet (visit Store)"
+        spouse_txt = f" Married to {self.data['spouse']}." if self.data.get("spouse") else ""
+        self.home_title.set_text(f"Home: {cur['name']} ({cur['city']})  -  {money(self.data['money'])} cash")
+        self.home_info.set_text(
+            f"Location: {where}. Front door: {lock_txt}. Furniture: {furn_txt}. "
+            f"Smokes left: {inv.get('smokes', 0)}. Drinks left: {inv.get('drinks', 0)}.{spouse_txt}")
+        self.home_lock_btn.set_label("Un_lock door" if h.get("locked") else "_Lock door")
+        self.home_door_btn.set_label("Step _outside" if h.get("inside") else "Enter _home")
+        for c in self.houses_box.get_children():
+            self.houses_box.remove(c)
+        for hs in HOMES:
+            owned = hs["id"] in h.get("owned", [])
+            active = hs["id"] == cur["id"]
+            if active:
+                lab = f"{hs['name']} in {hs['city']} (current home)"
+            elif owned:
+                lab = f"Move to {hs['name']} in {hs['city']}"
+            else:
+                lab = f"Buy {hs['name']} in {hs['city']} for {money(hs['price'])}"
+            b = big_button(lab, hs["desc"], self.buy_or_switch_home, hs["id"])
+            b.set_halign(Gtk.Align.START)
+            b.set_sensitive(not active)
+            self.houses_box.pack_start(b, False, False, 0)
+        self.houses_box.show_all()
+
+    def toggle_home_lock(self):
+        h = self.data["home"]
+        h["locked"] = not h.get("locked", True)
+        if self.snd():
+            self.sound.door_lock() if h["locked"] else self.sound.door_unlock()
+        self.save()
+        self.refresh_home()
+        if h["locked"]:
+            self.say("Door locked." + (" Ready to head out and drive!" if not h.get("inside") else ""))
+        else:
+            self.say("Door unlocked." + (" You can now step outside." if h.get("inside") else ""))
+
+    def toggle_home_inside(self):
+        h = self.data["home"]
+        if h.get("locked", True):
+            if self.snd():
+                self.sound.door_lock()
+            return self.say("The door is locked! Unlock the door first.")
+        h["inside"] = not h.get("inside", True)
+        if self.snd():
+            self.sound.door_open()
+            self.sound.later(420, self.sound.indoor_step)
+            self.sound.later(760, self.sound.door_close)
+        self.save()
+        self.refresh_home()
+        if h["inside"]:
+            h["room"] = 0
+            self.say(f"You step inside {self._active_home()['name']} and close the door.")
+        else:
+            self.say("You step outside onto the porch. Lock your door before leaving to drive!")
+
+    def walk_home_room(self):
+        h = self.data["home"]
+        if not h.get("inside"):
+            return self.say("Unlock and enter your home first to walk through the rooms.")
+        h["room"] = (h.get("room", 0) + 1) % len(HOME_ROOMS)
+        if self.snd():
+            self.sound.indoor_step()
+        room = HOME_ROOMS[h["room"]]
+        self.save()
+        self.refresh_home()
+        self.say(f"Walked into the {room}.")
+
+    def use_furniture(self, fid):
+        h = self.data["home"]
+        if not h.get("inside"):
+            return self.say("Go inside your apartment or house first.")
+        if fid not in h.get("furniture", []):
+            name = next(x["name"] for x in STORE_ITEMS if x["id"] == fid)
+            return self.say(f"You do not own a {name} yet. Buy one at the Store (Alt+E)!")
+        if fid == "couch":
+            if self.snd():
+                self.sound.couch_sit()
+            self.data["inventory"]["buzz"] = 0
+            self.save()
+            return self.say("You sit down on your Leather Couch and relax. Feeling refreshed!")
+        if fid == "tv":
+            if self.snd():
+                self.sound.tv_on()
+            return self.say("You switch on your 4K Smart TV and watch the Open World news and weather.")
+        if fid == "computer":
+            if self.snd():
+                self.sound.computer_on()
+            return self.say(f"You sit at your Home Computer, check jobs in {self.data['city']}, and message friends.")
+
+    def buy_or_switch_home(self, hid):
+        if self.trip:
+            return self.say("Finish your drive before moving houses.")
+        hs = next(x for x in HOMES if x["id"] == hid)
+        h = self.data["home"]
+        if hid not in h["owned"]:
+            if hs["price"] > self.data["money"]:
+                return self.say(f"{hs['name']} costs {money(hs['price'])}. You have {money(self.data['money'])}.")
+            self.data["money"] -= hs["price"]
+            h["owned"].append(hid)
+            if self.snd():
+                self.sound.cash()
+            msg = f"Congratulations! You bought {hs['name']} in {hs['city']}! "
+        else:
+            msg = ""
+        h["active"] = hid
+        h["inside"] = True
+        h["locked"] = True
+        h["room"] = 0
+        self.data["city"] = hs["city"]
+        self.new_jobs()
+        self.save()
+        self.refresh_all()
+        self.say(msg + f"You are now inside {hs['name']} with the front door locked.")
+
+    def do_smoke(self):
+        if self.trip and not self.trip.outside and self.trip.speed >= 1.0:
+            return self.say("Stop and step out of the cab before smoking.")
+        inv = self.data["inventory"]
+        if inv.get("smokes", 0) <= 0:
+            return self.say("Out of cigarettes. Buy another pack at the Store (Alt+E).")
+        inv["smokes"] -= 1
+        if self.snd():
+            self.sound.smoke()
+        self.save()
+        self.refresh_home()
+        self.say(f"You flick your lighter and have a smoke. {inv['smokes']} left.")
+
+    def do_drink(self):
+        if self.trip and not self.trip.outside and self.trip.speed >= 1.0:
+            return self.say("Stop and step outside before having a drink.")
+        inv = self.data["inventory"]
+        if inv.get("drinks", 0) <= 0:
+            return self.say("No drinks left. Buy a six-pack at the Store (Alt+E).")
+        inv["drinks"] -= 1
+        inv["buzz"] = inv.get("buzz", 0) + 1
+        if self.snd():
+            self.sound.drink()
+        self.save()
+        self.refresh_home()
+        warn = " Take a rest on your couch before driving!" if inv["buzz"] >= 2 else ""
+        self.say(f"You pop open a cold drink and take a sip. {inv['drinks']} left.{warn}")
+
+    # ---- Store page ------------------------------------------------------
+    def build_store(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        self.store_title = Gtk.Label(xalign=0)
+        self.store_title.get_style_context().add_class("title")
+        box.pack_start(self.store_title, False, False, 0)
+        box.pack_start(Gtk.Label(label="Buy furniture for your house, a marriage license, smokes, and drinks.", xalign=0, wrap=True), False, False, 0)
+        self.store_list = Gtk.ListBox()
+        name_widget(self.store_list, "Open World Store", "Select an item and press Enter or Buy selected")
+        self.store_list.connect("row-activated", lambda _l, _r: self.buy_store_selected())
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc.add(self.store_list)
+        box.pack_start(sc, True, True, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(big_button("_Buy selected", "Purchase the selected item", self.buy_store_selected), False, False, 0)
+        box.pack_start(row, False, False, 0)
+        return box
+
+    def refresh_store(self):
+        h = self.data["home"]
+        inv = self.data["inventory"]
+        self.store_title.set_text(f"Open World Store  -  {money(self.data['money'])} cash")
+        for c in self.store_list.get_children():
+            self.store_list.remove(c)
+        for it in STORE_ITEMS:
+            owned_txt = ""
+            if it["kind"] == "furniture" and it["id"] in h.get("furniture", []):
+                owned_txt = " (Owned)"
+            elif it["kind"] == "license" and inv.get("marriage_license"):
+                owned_txt = " (Owned)"
+            elif it["kind"] == "smoke":
+                owned_txt = f" (You have {inv.get('smokes', 0)})"
+            elif it["kind"] == "drink":
+                owned_txt = f" (You have {inv.get('drinks', 0)})"
+            text = f"{it['name']} - {money(it['price'])}{owned_txt}. {it['desc']}"
+            lab = Gtk.Label(label=text, xalign=0, wrap=True, margin=8)
+            row = Gtk.ListBoxRow()
+            row.add(lab)
+            name_widget(row, text)
+            self.store_list.add(row)
+        self.store_list.show_all()
+        first = self.store_list.get_row_at_index(0)
+        if first:
+            self.store_list.select_row(first)
+
+    def buy_store_selected(self):
+        row = self.store_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a store item first.")
+        it = STORE_ITEMS[row.get_index()]
+        h = self.data["home"]
+        inv = self.data["inventory"]
+        if it["kind"] == "furniture" and it["id"] in h["furniture"]:
+            return self.say(f"You already own the {it['name']} in your home.")
+        if it["kind"] == "license" and inv.get("marriage_license"):
+            return self.say("You already have your Marriage License!")
+        if it["price"] > self.data["money"]:
+            return self.say(f"{it['name']} costs {money(it['price'])}. You have {money(self.data['money'])}.")
+        self.data["money"] -= it["price"]
+        if it["kind"] == "furniture":
+            h["furniture"].append(it["id"])
+        elif it["kind"] == "license":
+            inv["marriage_license"] = True
+        elif it["kind"] == "smoke":
+            inv["smokes"] = inv.get("smokes", 0) + it["qty"]
+        elif it["kind"] == "drink":
+            inv["drinks"] = inv.get("drinks", 0) + it["qty"]
+        if self.snd():
+            self.sound.cash()
+        self.save()
+        self.refresh_all()
+        self.say(f"Bought {it['name']} for {money(it['price'])}. You have {money(self.data['money'])} cash left.")
+
+    # ---- Friends & Marriage page -----------------------------------------
+    def build_friends(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        self.friends_title = Gtk.Label(xalign=0)
+        self.friends_title.get_style_context().add_class("title")
+        box.pack_start(self.friends_title, False, False, 0)
+        self.friends_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.friends_info, False, False, 0)
+        self.friends_list = Gtk.ListBox()
+        name_widget(self.friends_list, "Open World players", "Select a player to add as a friend, wave, or marry")
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc.add(self.friends_list)
+        box.pack_start(sc, True, True, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(big_button("_Add friend", "Become friends with the selected player", self.add_friend_selected), False, False, 0)
+        row.pack_start(big_button("_Wave / Chat", "Say hello to the selected player", self.chat_friend_selected), False, False, 0)
+        row.pack_start(big_button("_Marry player", "Propose marriage (needs Marriage License and friendship)", self.marry_selected), False, False, 0)
+        box.pack_start(row, False, False, 0)
+        return box
+
+    def _roster(self):
+        return load_players(self.data.get("driver", ""), self.data.get("city", "Maple Ridge"), self.truck_def()[0])
+
+    def refresh_friends(self):
+        friends = self.data.get("friends", [])
+        spouse = self.data.get("spouse")
+        lic = self.data["inventory"].get("marriage_license", False)
+        self.friends_title.set_text(f"Friends ({len(friends)})  -  " + (f"Married to {spouse}" if spouse else "Single"))
+        self.friends_info.set_text(
+            f"Other people playing Open World. Marriage License: {'Owned' if lic else 'Not owned ($75 at Store)'}.")
+        roster = self._roster()
+        for c in self.friends_list.get_children():
+            self.friends_list.remove(c)
+        for p in roster:
+            name = p["name"]
+            rel = "Spouse" if name == spouse else ("Friend" if name in friends else "Online player")
+            text = f"{name} ({rel}) - in {p['city']}, driving {p['vehicle']}. {p['status']}."
+            lab = Gtk.Label(label=text, xalign=0, wrap=True, margin=8)
+            row = Gtk.ListBoxRow()
+            row.add(lab)
+            name_widget(row, text)
+            self.friends_list.add(row)
+        self.friends_list.show_all()
+        first = self.friends_list.get_row_at_index(0)
+        if first:
+            self.friends_list.select_row(first)
+
+    def _selected_player(self):
+        row = self.friends_list.get_selected_row()
+        if row is None:
+            return None
+        roster = self._roster()
+        idx = row.get_index()
+        return roster[idx] if 0 <= idx < len(roster) else None
+
+    def add_friend_selected(self):
+        p = self._selected_player()
+        if not p:
+            return self.say("Select a player first.")
+        if p["name"] in self.data["friends"]:
+            return self.say(f"You and {p['name']} are already friends!")
+        self.data["friends"].append(p["name"])
+        if self.snd():
+            self.sound.chime()
+        self.save()
+        self.refresh_friends()
+        self.say(f"You and {p['name']} are now Open World friends!")
+
+    def chat_friend_selected(self):
+        p = self._selected_player()
+        if not p:
+            return self.say("Select a player first.")
+        if self.snd():
+            self.sound.ding()
+        self.say(f"{p['name']} waves from {p['city']} in their {p['vehicle']}: 'See you on the open road!'")
+
+    def marry_selected(self):
+        p = self._selected_player()
+        if not p:
+            return self.say("Select a player first.")
+        if self.data.get("spouse"):
+            return self.say(f"You are already married to {self.data['spouse']}.")
+        if p["name"] not in self.data["friends"]:
+            return self.say(f"Become friends with {p['name']} first before proposing!")
+        if not self.data["inventory"].get("marriage_license"):
+            return self.say("You need a Marriage License first! Buy one for $75 in the Store (Alt+E).")
+        self.data["spouse"] = p["name"]
+        if self.snd():
+            self.sound.wedding_bells()
+            self.sound.later(1200, self.sound.fanfare)
+        self.save()
+        self.refresh_all()
+        self.say(f"Congratulations! You and {p['name']} are now married in Open World!")
+
     # ---- Map, stats, settings, help --------------------------------------
     def build_map(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
@@ -2157,6 +2720,9 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_jobs()
         self.refresh_garage()
         self.refresh_school()
+        self.refresh_home()
+        self.refresh_store()
+        self.refresh_friends()
         self.refresh_map()
         self.refresh_stats()
         self.update_hud_labels()
@@ -2278,6 +2844,12 @@ class TruckWindow(Gtk.ApplicationWindow):
             return True
         if k in (Gdk.KEY_r, Gdk.KEY_R):
             self.try_refuel()
+            return True
+        if k in (Gdk.KEY_k, Gdk.KEY_K):
+            self.do_smoke()
+            return True
+        if k in (Gdk.KEY_b, Gdk.KEY_B):
+            self.do_drink()
             return True
         toggles = {Gdk.KEY_m: ("sounds", "Sound effects"), Gdk.KEY_e: ("engine", "Engine sound"),
                    Gdk.KEY_v: ("speech", "Built-in voice")}
@@ -2503,6 +3075,18 @@ class TruckWindow(Gtk.ApplicationWindow):
                 if s["sounds"]:
                     self.sound.flash()
                 self.say(text)
+            elif kind == "light_warn":
+                if s["sounds"]:
+                    self.sound.warning()
+                self.say(text, urgent=True)
+            elif kind == "light_green":
+                if s["sounds"]:
+                    self.sound.chime()
+                self.say(text, urgent=False)
+            elif kind == "light_fine":
+                if s["sounds"]:
+                    self.sound.flash()
+                self.say(text, urgent=True)
             elif kind == "camera_ok":
                 if s["chatty"]:
                     self.say(text, urgent=False)

@@ -2,7 +2,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "open-road-trucker";
-  version = "1.5.0";
+  version = "2.0.0";
   format = "other";
   src = ./.;
 
@@ -20,6 +20,7 @@ pkgs.python3Packages.buildPythonApplication {
   installPhase = ''
     install -Dm644 app_voices.py $out/${pkgs.python3.sitePackages}/app_voices.py
     install -Dm755 open_road_trucker.py $out/bin/open-road-trucker
+    ln -s open-road-trucker $out/bin/open-world
     install -Dm644 open-road-trucker.desktop $out/share/applications/open-road-trucker.desktop
     mkdir -p $out/share/open-road-trucker/sounds
     cp -r sounds/. $out/share/open-road-trucker/sounds/
@@ -29,7 +30,7 @@ pkgs.python3Packages.buildPythonApplication {
   '';
 
   meta = {
-    description = "Accessible truck driving game for blind and sighted players";
+    description = "Open World: accessible driving, homes, store, friends, and life game for blind and sighted players";
     license = pkgs.lib.licenses.agpl3Plus;
     mainProgram = "open-road-trucker";
   };

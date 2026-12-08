@@ -1,8 +1,7 @@
-# Open Road Trucker
+# Open World
 
-An accessible truck driving game for Linux (NixOS) written in Python and GTK3.
-Take cargo jobs, drive between towns, mind the speed limits, traffic and fuel,
-deliver on time, and save up for bigger trucks.
+An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3 (originally Open Road Trucker).
+Start with $1,000 cash in your apartment, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, haul cargo between ten towns, buy two houses, furnish them from the Store (couch, TV, computer), smoke and drink, make friends, buy a marriage license, and get married to in-game players.
 
 Made for **blind and sighted players**:
 

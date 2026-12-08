@@ -27,3 +27,11 @@ All sound assets in this directory are mastered from Creative Commons Zero (CC0 
 - `menu_click.wav`: `free-sfx-library` (`soundkit/sfx/soft-ui-button-click.wav`, CC0 1.0).
 - `footstep.wav`: `free-sfx-library` (`jinglescript-sfx/footstep-concrete.wav`, CC0 1.0).
 - `door_open.wav`, `door_close.wav`: `free-sfx-library` (`plinkfx/mechanic/door-open-1.wav` and `door-close-1.wav`, CC0 1.0).
+- `door_lock.wav`, `door_unlock.wav`: `free-sfx-library` (`80-CC0-RPG-SFX/lock_01.ogg` and `100-CC0-wood-metal-SFX/lock_open_01.ogg`, CC0 1.0).
+- `indoor_step.wav`: `free-sfx-library` (`jinglescript-sfx/footstep-wood-1.wav`, CC0 1.0).
+- `couch_sit.wav`: `free-sfx-library` (`jinglescript-sfx/cloth-1.wav`, CC0 1.0).
+- `tv_on.wav`: `free-sfx-library` (`kenney-interface-sounds/switch_001.wav`, CC0 1.0) and Wikimedia Commons `File:Bauchamp - noise and tv.ogg` (CC0).
+- `computer_on.wav`: `free-sfx-library` (`switch_001.wav`, `NazdyNate - Computer Monitor 1.wav`, and `fs-447909-keyboard-typing.ogg`, CC0 1.0).
+- `smoke.wav`: Wikimedia Commons `File:Son d'ouverture, d'allumage et de fermeture d'un briquet Zippo.ogg` (CC BY-SA 3.0) and `free-sfx-library` (`soundkit/sfx/breath-whoosh.wav`, CC0 1.0).
+- `drink_open.wav`, `drink.wav`: `free-sfx-library` (`fs-447910-plop.ogg`, `potion-drink-1.wav`, CC0 1.0).
+- `wedding_bells.wav`: Wikimedia Commons `File:Samariter Church Bell I (Es).ogg` (CC BY-SA 4.0).
