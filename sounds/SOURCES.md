@@ -35,3 +35,12 @@ All sound assets in this directory are mastered from Creative Commons Zero (CC0 
 - `smoke.wav`: Wikimedia Commons `File:Son d'ouverture, d'allumage et de fermeture d'un briquet Zippo.ogg` (CC BY-SA 3.0) and `free-sfx-library` (`soundkit/sfx/breath-whoosh.wav`, CC0 1.0).
 - `drink_open.wav`, `drink.wav`: `free-sfx-library` (`fs-447910-plop.ogg`, `potion-drink-1.wav`, CC0 1.0).
 - `wedding_bells.wav`: Wikimedia Commons `File:Samariter Church Bell I (Es).ogg` (CC BY-SA 4.0).
+- `handcuffs.wav`: `free-sfx-library` (`bb - Smol Mechanisms (May 2021)/Ratchet Harsh 1.wav` and `Ratchet Muted 1.wav`, CC0 1.0).
+- `handcuff_unlock.wav`: `free-sfx-library` (`100-CC0-wood-metal-SFX/keys_01.ogg` and `lock_open_01.ogg`, CC0 1.0).
+- `car_breakin.wav`: `free-sfx-library` (`100-CC0-wood-metal-SFX/metal_open_01.ogg`, `sfx-kit/mechanical/mechanical-latch-heavy.wav`, and `75-cc0-breaking-falling-hit-sfx/bfh1_glass_hit_01.ogg`, CC0 1.0).
+- `hotwire.wav`: `free-sfx-library` (`sfx-kit/digital/digital-static.wav` and `plinkfx/vehicle/engine-start-1.wav`, CC0 1.0).
+- `car_alarm.wav`: `free-sfx-library` (`plinkfx/alert/alarm-1.wav`, CC0 1.0).
+- `jail_door.wav`: `free-sfx-library` (`100-CC0-wood-metal-SFX/metal_slam_01.ogg`, `jinglescript-sfx/metal-clang.wav`, and `sfx-kit/mechanical/mechanical-lock-heavy.wav`, CC0 1.0).
+- `gavel.wav`: `free-sfx-library` (`100-CC0-wood-metal-SFX/wood_hammer_01.ogg` and `wood_hit_02.ogg`, CC0 1.0).
+- `siren.wav`: Wikimedia Commons `File:American police siren i.ogg` (Public Domain).
+- `pass_whoosh.wav`: `free-sfx-library` (`sfx-kit/whooshes/whoosh-fast-medium.wav`, CC0 1.0).

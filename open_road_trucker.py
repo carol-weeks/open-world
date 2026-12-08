@@ -188,19 +188,39 @@ DEFAULT_PLAYERS = [
     {"name": "Sam", "city": "Westbrook", "vehicle": "Titan XL", "status": "In Driving School"},
 ]
 
+STREET_VEHICLES = [
+    {"id": "sedan", "name": "Parked City Sedan", "sound": "car", "top": 130, "accel": 10.5,
+     "tank": 65, "lpk": 8.0, "colour": (0.25, 0.45, 0.70), "value": 9000, "alarm_risk": 0.25,
+     "desc": "A silver sedan parked along the curb. Easy door lock to pry."},
+    {"id": "ford_street", "name": "Parked Ford Pickup", "sound": "ford", "top": 135, "accel": 11.5,
+     "tank": 90, "lpk": 8.5, "colour": (0.15, 0.40, 0.85), "value": 16000, "alarm_risk": 0.35,
+     "desc": "A parked Ford F-150 pickup with heavy ignition wiring."},
+    {"id": "chevy_street", "name": "Street Chevy Camaro", "sound": "chevy", "top": 148, "accel": 13.5,
+     "tank": 75, "lpk": 9.0, "colour": (0.85, 0.15, 0.15), "value": 18000, "alarm_risk": 0.45,
+     "desc": "A parked red Chevy V8 muscle car. Sensitive car alarm."},
+    {"id": "cargo_van", "name": "Unattended Cargo Van", "sound": "truck", "top": 110, "accel": 8.5,
+     "tank": 130, "lpk": 7.5, "colour": (0.85, 0.85, 0.85), "value": 20000, "alarm_risk": 0.35,
+     "desc": "A commercial van parked near the loading dock."},
+    {"id": "corvette_street", "name": "Parked Corvette Stingray", "sound": "corvette", "top": 175, "accel": 16.0,
+     "tank": 70, "lpk": 10.0, "colour": (0.95, 0.80, 0.05), "value": 32000, "alarm_risk": 0.55,
+     "desc": "An exotic parked Corvette. High security alarm and heavy police heat."},
+]
+
 HELP_TEXT = """Driving and Open World keys (click the road or press F6 to put the focus on it):
 Up arrow: go 5 km/h faster.  Down arrow: go 5 km/h slower.
 Page Up or Page Down: change your speed by 20 km/h.
 Space: brake to a stop.   Left and Right arrows: change lanes.
-H: horn.   R: pull in for fuel at a fuel station.
+X: pass the slow vehicle ahead cleanly.  H: horn.   R: pull in for fuel at a fuel station.
 O: get in or out of the cab when stopped (Arrow keys walk around outside).
+G: break into a parked street car outside.  T: hotwire and steal the broken-in car.
 K: have a smoke (when stopped or at home).  B: have a cold drink (when stopped or at home).
 1: speed.  2: fuel.  3: distance to the depot.  4: traffic around you.
 5: time left.  6: the next road sign or stop.  7: damage and money.
-8: list every key.  M: sound on or off.  E: engine sound on or off.
+C: check wanted level and handcuffs.  8: list every key.
+M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
-Alt+D/J/G/L/O/E/F/M/S/T/H: Drive, Jobs, Garage, Driving School, Home, Store, Friends, Map, Stats, Settings, Help.
+Alt+D/J/G/L/O/E/F/I/U/M/S/T/H: Drive, Jobs, Garage, Driving School, Home, Store, Friends, Jail, Courthouse, Map, Stats, Settings, Help.
 
 How to drive:
 You set a target speed and the truck speeds up or slows down by itself.
@@ -654,6 +674,42 @@ class Sound:
         if not self._play_wav("wedding_bells", 0.78):
             self.seq([523, 659, 784, 1047], gap=180, length=160)
 
+    def handcuffs(self):
+        if not self._play_wav("handcuffs", 0.80):
+            self.seq([920, 1280, 960], gap=70, length=45)
+
+    def handcuff_unlock(self):
+        if not self._play_wav("handcuff_unlock", 0.78):
+            self.seq([620, 880], gap=90, length=55)
+
+    def car_breakin(self):
+        if not self._play_wav("car_breakin", 0.78):
+            self.seq([360, 520], gap=110, length=65)
+
+    def hotwire(self):
+        if not self._play_wav("hotwire", 0.80):
+            self.seq([240, 480, 180], gap=120, length=90)
+
+    def car_alarm(self):
+        if not self._play_wav("car_alarm", 0.75):
+            self.seq([760, 620, 760, 620], gap=120, length=90)
+
+    def jail_door(self):
+        if not self._play_wav("jail_door", 0.82):
+            self.tone(135, 220, 0, 0.35)
+
+    def gavel(self):
+        if not self._play_wav("gavel", 0.82):
+            self.seq([280, 260, 290], gap=180, length=75)
+
+    def siren(self):
+        if not self._play_wav("siren", 0.72):
+            self.seq([680, 940, 680, 940], gap=180, length=160)
+
+    def pass_whoosh(self, pan=0.0):
+        if not self._play_wav("pass_whoosh", 0.62, pan):
+            self.effect("pink-noise", 220, 240, 0.25, pan)
+
     def silence(self):
         for tid in list(self._timers):
             GLib.source_remove(tid)
@@ -740,6 +796,12 @@ def new_save():
         "school": {"lessons": [], "written": False, "cdl": False},
         "home": {"owned": ["apt"], "active": "apt", "inside": True, "locked": True, "room": 0, "furniture": []},
         "inventory": {"smokes": 2, "drinks": 2, "marriage_license": False, "buzz": 0},
+        "law": {
+            "wanted": 0, "in_jail": False, "handcuffed": False,
+            "jail_seconds": 0, "bail": 0, "charges": [],
+            "arrests": 0, "stolen": 0, "passed": 0, "tickets": 0,
+        },
+        "stolen_vehicle": None,
         "friends": [], "spouse": None,
         "jobs": [], "day": 1,
     }
@@ -754,16 +816,9 @@ def load_save():
     base = new_save()
     for k, v in base.items():
         data.setdefault(k, v)
-    for k, v in base["settings"].items():
-        data["settings"].setdefault(k, v)
-    for k, v in base["stats"].items():
-        data["stats"].setdefault(k, v)
-    for k, v in base["school"].items():
-        data["school"].setdefault(k, v)
-    for k, v in base["home"].items():
-        data["home"].setdefault(k, v)
-    for k, v in base["inventory"].items():
-        data["inventory"].setdefault(k, v)
+    for sec in ("settings", "stats", "school", "home", "inventory", "law"):
+        for k, v in base[sec].items():
+            data[sec].setdefault(k, v)
     return data
 
 
@@ -817,6 +872,8 @@ class Car:
         self.kind = kind        # car, van, lorry
         self.length = {"car": 4.5, "van": 6.0, "lorry": 12.0}[kind]
         self.colour = random.choice(self.COLOURS)
+        self.seen_ahead = False
+        self.passed = False
 
 
 class Trip:
@@ -851,6 +908,7 @@ class Trip:
         self.outside = False
         self.walk_x = -1
         self.walk_y = 0
+        self.passed_count = 0
         self.build_road()
 
     # ---- the road --------------------------------------------------------
@@ -1162,6 +1220,7 @@ class Trip:
         self.spawn_traffic()
         self.update_lights(dt, events)
         self.check_collisions(events)
+        self.check_passing(events)
         self.check_road(events)
 
     def update_lights(self, dt, events):
@@ -1208,6 +1267,36 @@ class Trip:
                 if lt["state"] == "red":
                     self.fines += 150
                     events.append(("light_fine", "Red light violation! $150 fine."))
+
+    def pass_ahead_lane(self):
+        """Return (lane_delta, ok, message) to move into an adjacent passing lane."""
+        if self.speed < 5:
+            return 0, False, "Get moving before trying to pass."
+        gap, front = self.gap_ahead()
+        if front is None or gap > 120:
+            return 0, False, "No slower vehicle ahead right now to pass."
+        for d in (-1, 1):
+            nl = self.lane + d
+            if 0 <= nl < LANES and not self.lane_closed(nl, self.pos) and not self.lane_closed(nl, self.pos + 40):
+                if self.beside(nl) is None:
+                    self.lane = nl
+                    self.target = min(self.top_speed(), max(self.target, front.speed + 15))
+                    return d, True, f"Moving to {SIDE_NAMES[nl]} to pass the {front.kind}."
+        return 0, False, "Passing lane is blocked right now. Slow down or wait."
+
+    def check_passing(self, events):
+        for c in self.cars:
+            if c.pos > self.pos - 4:
+                c.seen_ahead = True
+            elif c.seen_ahead and not c.passed and c.lane != self.lane and self.pos - self.TRUCK_LEN > c.pos and self.speed > c.speed + 3:
+                c.passed = True
+                self.passed_count += 1
+                pan = 0.65 if c.lane > self.lane else -0.65
+                lim = self.limit_at(self.pos)
+                if self.speed > lim + 18:
+                    events.append(("pass_reckless", (pan, f"Reckless high-speed pass on the {c.kind}! Police spotted you.")))
+                else:
+                    events.append(("passed", (pan, f"Passed the {c.kind}. Total passed {self.passed_count}.")))
 
     def check_collisions(self, events):
         if self.crash_cool > 0:
@@ -1599,6 +1688,9 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.side_timer = 0.0
         self.last_tick = time.monotonic()
         self.hud_timer = 0.0
+        self.jail_tick_acc = 0.0
+        self.broken_in_targets = set()
+        self.roadside_idx = 0
 
         self.css = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), self.css,
@@ -1627,6 +1719,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             ("garage", "_Garage", self.build_garage), ("school", "Driving Schoo_l", self.build_school),
             ("home", "H_ome", self.build_home), ("store", "Stor_e", self.build_store),
             ("friends", "_Friends", self.build_friends),
+            ("jail", "Ja_il", self.build_jail), ("court", "Co_urthouse", self.build_court),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
             ("settings", "Se_ttings", self.build_settings), ("help", "_Help", self.build_help)):
             page = builder()
@@ -1664,17 +1757,31 @@ class TruckWindow(Gtk.ApplicationWindow):
         write_save(self.data)
 
     def truck_def(self):
+        sv = self.data.get("stolen_vehicle")
+        if sv:
+            return (f"{sv['name']} (Stolen)", 2, 0, sv["top"], sv["accel"], sv["tank"], sv["lpk"],
+                    tuple(sv["colour"]), sv["desc"])
         return TRUCKS[self.data["truck"]]
+
+    def active_sound_kind(self):
+        sv = self.data.get("stolen_vehicle")
+        if sv:
+            return sv.get("sound", "car")
+        return vehicle_sound_kind(self.data["truck"])
 
     def upgrades(self, idx=None):
         idx = self.data["truck"] if idx is None else idx
         return self.data["upgrades"].setdefault(str(idx), {"engine": 0, "tank": 0, "eco": 0})
 
     def tank_size(self):
+        if self.data.get("stolen_vehicle"):
+            return self.truck_def()[5]
         return self.truck_def()[5] + 40 * self.upgrades()["tank"]
 
     def truck_stats(self):
         t = self.truck_def()
+        if self.data.get("stolen_vehicle"):
+            return {"top": t[3], "accel": t[4], "lpk": t[6], "tank": self.tank_size()}
         u = self.upgrades()
         return {"top": t[3] + 5 * u["engine"], "accel": t[4] * (1 + 0.12 * u["engine"]),
                 "lpk": t[6] * (1 - 0.08 * u["eco"]), "tank": self.tank_size()}
@@ -1871,6 +1978,15 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.say(f"Bought {litres:.0f} litres for {money(cost)}. Tank {self.data['fuel']:.0f} "
                  f"of {self.tank_size()} litres.")
 
+    def check_not_handcuffed(self):
+        law = self.data["law"]
+        if law.get("in_jail") or law.get("handcuffed"):
+            if self.snd():
+                self.sound.handcuffs()
+            self.say("You are in handcuffs! Settle your charges in Jail (Alt+I) or Courthouse (Alt+U) first.")
+            return False
+        return True
+
     def check_home_door(self):
         h = self.data["home"]
         if h.get("inside"):
@@ -1888,6 +2004,8 @@ class TruckWindow(Gtk.ApplicationWindow):
     def accept_job(self):
         if self.trip:
             return self.say("You already have a delivery. Finish it or abandon it first.")
+        if not self.check_not_handcuffed():
+            return
         if not self.check_home_door():
             return
         row = self.job_list.get_selected_row()
@@ -1906,7 +2024,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.notebook.set_current_page(0)
         self.road.grab_focus()
         if self.snd():
-            self.sound.engine_start(vehicle_sound_kind(self.data["truck"]))
+            self.sound.engine_start(self.active_sound_kind())
         extra = []
         if self.trip.rain:
             extra.append("It is raining, so braking takes longer.")
@@ -2010,6 +2128,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.start_school_drive(item)
 
     def start_school_drive(self, item):
+        if not self.check_not_handcuffed():
+            return
         school_stats = dict(self.truck_stats(), tank=160)
         fuel = 95.0 if item["id"] == "l3" else 160.0
         job = {
@@ -2201,6 +2321,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         else:
             msg = ""
         self.data["truck"] = i
+        self.data["stolen_vehicle"] = None
         self.data["fuel"] = min(self.data["fuel"], self.tank_size()) if msg == "" else self.tank_size()
         self.new_jobs()
         self.save()
@@ -2213,7 +2334,9 @@ class TruckWindow(Gtk.ApplicationWindow):
         return next((h for h in HOMES if h["id"] == hid), HOMES[0])
 
     def build_home(self):
+        sc_win = Gtk.ScrolledWindow()
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        sc_win.add(box)
         self.home_title = Gtk.Label(xalign=0)
         self.home_title.get_style_context().add_class("title")
         box.pack_start(self.home_title, False, False, 0)
@@ -2235,10 +2358,27 @@ class TruckWindow(Gtk.ApplicationWindow):
         for b in (self.couch_btn, self.tv_btn, self.pc_btn, self.smoke_btn, self.drink_btn):
             item_row.pack_start(b, False, False, 0)
         box.pack_start(item_row, False, False, 0)
+        box.pack_start(Gtk.Label(label="Street vehicles parked outside (unlock front door, step outside, break in, then hotwire):", xalign=0), False, False, 0)
+        self.street_list = Gtk.ListBox()
+        name_widget(self.street_list, "Street vehicles", "Select a parked vehicle outside to break into or hotwire and steal")
+        for sv in STREET_VEHICLES:
+            row = Gtk.ListBoxRow()
+            lab = Gtk.Label(label=f"{sv['name']} (top {sv['top']} km/h) - {sv['desc']}", xalign=0, margin=5, wrap=True)
+            row.add(lab)
+            name_widget(row, sv["name"])
+            self.street_list.add(row)
+        first_sv = self.street_list.get_row_at_index(0)
+        if first_sv:
+            self.street_list.select_row(first_sv)
+        box.pack_start(self.street_list, False, False, 0)
+        theft_row = Gtk.Box(spacing=8)
+        theft_row.pack_start(big_button("_Break into vehicle", "Pry open the selected parked vehicle", self.breakin_selected), False, False, 0)
+        theft_row.pack_start(big_button("Hot_wire and steal", "Hotwire the broken-in vehicle and steal it", self.hotwire_selected), False, False, 0)
+        box.pack_start(theft_row, False, False, 0)
         box.pack_start(Gtk.Label(label="Real estate: your apartment and two houses you can buy:", xalign=0), False, False, 0)
         self.houses_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.pack_start(self.houses_box, False, False, 0)
-        return box
+        return sc_win
 
     def refresh_home(self):
         h = self.data["home"]
@@ -2340,6 +2480,8 @@ class TruckWindow(Gtk.ApplicationWindow):
     def buy_or_switch_home(self, hid):
         if self.trip:
             return self.say("Finish your drive before moving houses.")
+        if not self.check_not_handcuffed():
+            return
         hs = next(x for x in HOMES if x["id"] == hid)
         h = self.data["home"]
         if hid not in h["owned"]:
@@ -2557,6 +2699,387 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_all()
         self.say(f"Congratulations! You and {p['name']} are now married in Open World!")
 
+    # ---- Vehicle Theft, Police, Handcuffs, Jail & Courthouse -------------
+    def _street_target(self, sv=None):
+        if sv is not None:
+            return sv
+        if hasattr(self, "street_list"):
+            row = self.street_list.get_selected_row()
+            if row is not None:
+                idx = row.get_index()
+                if 0 <= idx < len(STREET_VEHICLES):
+                    return STREET_VEHICLES[idx]
+        return STREET_VEHICLES[self.roadside_idx % len(STREET_VEHICLES)]
+
+    def _clear_custody(self):
+        law = self.data["law"]
+        law["in_jail"] = False
+        law["handcuffed"] = False
+        law["jail_seconds"] = 0
+        law["bail"] = 0
+        law["charges"] = []
+        law["wanted"] = 0
+
+    def arrest_player(self, reason, charge_name, fine, jail_sec):
+        if self.trip:
+            self.trip = None
+            self.sound.silence()
+        self.data["stolen_vehicle"] = None
+        law = self.data["law"]
+        law["charges"].append({"charge": charge_name, "fine": int(fine), "jail": int(jail_sec)})
+        law["handcuffed"] = True
+        law["in_jail"] = True
+        law["wanted"] = min(3, max(1, law.get("wanted", 0)))
+        law["jail_seconds"] = int(law.get("jail_seconds", 0)) + int(jail_sec)
+        law["bail"] = int(law.get("bail", 0)) + int(fine)
+        law["arrests"] = int(law.get("arrests", 0)) + 1
+        if self.snd():
+            self.sound.siren()
+            self.sound.later(450, self.sound.handcuffs)
+            self.sound.later(950, self.sound.jail_door)
+        self.save()
+        self.refresh_all()
+        if "jail" in self.pages:
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["jail"]))
+        self.say(
+            f"You are under arrest for {reason}! Officers snapped handcuffs on your wrists "
+            f"and locked you in Jail. Sentence {law['jail_seconds']} seconds, bail {money(law['bail'])}."
+        )
+
+    def raise_heat(self, stars, reason, charge_name, fine, jail_sec, arrest_now=False):
+        law = self.data["law"]
+        law["wanted"] = min(3, int(law.get("wanted", 0)) + int(stars))
+        law["tickets"] = int(law.get("tickets", 0)) + int(fine)
+        if self.snd():
+            self.sound.siren()
+        if arrest_now or law["wanted"] >= 3:
+            self.arrest_player(reason, charge_name, fine, jail_sec)
+            return True
+        self.save()
+        self.refresh_all()
+        return False
+
+    def breakin_selected(self):
+        return self.breakin_vehicle(None)
+
+    def breakin_vehicle(self, sv=None, rng_val=None):
+        if not self.check_not_handcuffed():
+            return False
+        if self.trip and not self.trip.outside:
+            self.say("Stop and step out of your cab (press O) before breaking into another vehicle.")
+            return False
+        if not self.trip and self.data["home"].get("inside"):
+            self.say("Unlock your front door and step outside first to reach parked street vehicles.")
+            return False
+        target = self._street_target(sv)
+        if self.snd():
+            self.sound.car_breakin()
+        self.broken_in_targets.add(target["id"])
+        roll = random.random() if rng_val is None else rng_val
+        if roll < target["alarm_risk"]:
+            if self.snd():
+                self.sound.later(250, self.sound.car_alarm)
+            arrested = self.raise_heat(
+                1, f"breaking into {target['name']}",
+                f"Breaking and Entering ({target['name']})", 350, 20
+            )
+            if arrested:
+                return False
+            self.say(
+                f"Door pried open on the {target['name']}, but the car alarm went off! "
+                f"Wanted level {self.data['law']['wanted']} of 3. Hotwire it quickly before police catch you!"
+            )
+            return True
+        self.save()
+        self.refresh_all()
+        self.say(f"Clean break-in! You jimmied the door open on the {target['name']}. Press Hotwire to bypass the ignition.")
+        return True
+
+    def hotwire_selected(self):
+        return self.hotwire_and_steal(None)
+
+    def hotwire_and_steal(self, sv=None, rng_val=None):
+        if not self.check_not_handcuffed():
+            return False
+        if self.trip and not self.trip.outside:
+            self.say("Stop and step out of the cab first.")
+            return False
+        if not self.trip and self.data["home"].get("inside"):
+            self.say("Unlock your front door and step outside first.")
+            return False
+        target = self._street_target(sv)
+        if target["id"] not in self.broken_in_targets:
+            if self.snd():
+                self.sound.door_lock()
+            self.say(f"The {target['name']} is locked! Break into the vehicle first before hotwiring.")
+            return False
+        if self.snd():
+            self.sound.hotwire()
+        self.broken_in_targets.discard(target["id"])
+        law = self.data["law"]
+        roll = random.random() if rng_val is None else rng_val
+        bust_chance = 0.25 + 0.35 * law.get("wanted", 0)
+        if roll < bust_chance:
+            self.arrest_player(
+                f"hotwiring and stealing {target['name']}",
+                f"Grand Theft Auto ({target['name']})", 900, 35
+            )
+            return False
+        law["stolen"] = int(law.get("stolen", 0)) + 1
+        law["wanted"] = min(2, int(law.get("wanted", 0)) + 1)
+        self.data["stolen_vehicle"] = dict(target)
+        self.data["fuel"] = target["tank"]
+        if self.snd():
+            self.sound.later(600, lambda s=target["sound"]: self.sound.engine_start(s))
+        if self.trip:
+            self.trip.outside = False
+            self.trip.stats = self.truck_stats()
+            self.trip.fuel = float(target["tank"])
+        self.new_jobs()
+        self.save()
+        self.refresh_all()
+        self.say(
+            f"Sparks jumped and the {target['name']} roared to life! You hotwired and stole it. "
+            f"Wanted level {law['wanted']} of 3. Watch out for police!"
+        )
+        return True
+
+    def build_jail(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        self.jail_title = Gtk.Label(xalign=0)
+        self.jail_title.get_style_context().add_class("title")
+        box.pack_start(self.jail_title, False, False, 0)
+        self.jail_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.jail_info.set_can_focus(True)
+        box.pack_start(self.jail_info, False, False, 0)
+        self.jail_list = Gtk.ListBox()
+        name_widget(self.jail_list, "Pending charges and jail status")
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc.add(self.jail_list)
+        box.pack_start(sc, True, True, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(big_button("_Serve 10s in cell", "Wait out 10 seconds of your jail sentence", self.serve_jail_step), False, False, 0)
+        row.pack_start(big_button("Pay _bail", "Pay bail to leave jail and unlock handcuffs", self.pay_bail), False, False, 0)
+        row.pack_start(big_button("Escort to _Courthouse", "Walk in handcuffs to Courthouse for trial (Alt+U)", self.escort_to_court), False, False, 0)
+        box.pack_start(row, False, False, 0)
+        return box
+
+    def refresh_jail(self):
+        if not hasattr(self, "jail_title"):
+            return
+        law = self.data["law"]
+        cuff_txt = "HANDCUFFS LOCKED" if law.get("handcuffed") else "No handcuffs"
+        state_txt = "LOCKED IN JAIL" if law.get("in_jail") else "Free"
+        self.jail_title.set_text(
+            f"City Jail  -  {state_txt}  -  {cuff_txt}  -  Cash {money(self.data['money'])}"
+        )
+        self.jail_info.set_text(
+            f"Wanted stars: {law.get('wanted', 0)} of 3. Jail time left: {law.get('jail_seconds', 0)} seconds. "
+            f"Bail amount: {money(law.get('bail', 0))}. Unpaid tickets: {money(law.get('tickets', 0))}. "
+            f"Total arrests: {law.get('arrests', 0)}."
+        )
+        for c in self.jail_list.get_children():
+            self.jail_list.remove(c)
+        charges = law.get("charges", [])
+        if not charges:
+            r = Gtk.ListBoxRow()
+            r.add(Gtk.Label(label="No active charges on file. Stay out of trouble!", xalign=0, margin=6))
+            self.jail_list.add(r)
+        else:
+            for ch in charges:
+                r = Gtk.ListBoxRow()
+                txt = f"{ch['charge']}  -  Fine {money(ch['fine'])}, Sentence {ch['jail']}s"
+                r.add(Gtk.Label(label=txt, xalign=0, margin=6, wrap=True))
+                name_widget(r, txt)
+                self.jail_list.add(r)
+        self.jail_list.show_all()
+
+    def serve_jail_step(self, seconds=10):
+        law = self.data["law"]
+        if not law.get("in_jail"):
+            return self.say("You are not in a jail cell right now.")
+        law["jail_seconds"] = max(0, int(law.get("jail_seconds", 0)) - int(seconds))
+        if law["jail_seconds"] <= 0:
+            self._clear_custody()
+            if self.snd():
+                self.sound.handcuff_unlock()
+                self.sound.later(350, self.sound.jail_door)
+            self.save()
+            self.refresh_all()
+            self.say("Time served! The guard opened your jail cell door and unlocked your handcuffs. You are free.")
+            return True
+        if self.snd():
+            self.sound.jail_door()
+        self.save()
+        self.refresh_jail()
+        self.say(f"Served {seconds} seconds in your cell. {law['jail_seconds']} seconds left, or go to Courthouse (Alt+U).")
+        return False
+
+    def pay_bail(self):
+        law = self.data["law"]
+        if not law.get("in_jail") and not law.get("handcuffed"):
+            return self.say("You do not owe any bail right now.")
+        bail = int(law.get("bail", 0))
+        if self.data["money"] < bail:
+            return self.say(f"Bail costs {money(bail)}, and you only have {money(self.data['money'])}. Serve time or go to Courthouse!")
+        self.data["money"] -= bail
+        self._clear_custody()
+        if self.snd():
+            self.sound.cash()
+            self.sound.later(300, self.sound.handcuff_unlock)
+            self.sound.later(700, self.sound.jail_door)
+        self.save()
+        self.refresh_all()
+        self.say(f"Paid {money(bail)} bail! Handcuffs unlocked and you walked out of Jail.")
+
+    def escort_to_court(self):
+        if self.snd():
+            self.sound.handcuffs()
+        self.notebook.set_current_page(self.notebook.page_num(self.pages["court"]))
+        if self.data["law"].get("handcuffed"):
+            self.say("Officers escorted you in handcuffs to the Courthouse. Plead guilty or contest your charges.")
+        else:
+            self.say("Entered the Courthouse.")
+
+    def build_court(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        self.court_title = Gtk.Label(xalign=0)
+        self.court_title.get_style_context().add_class("title")
+        box.pack_start(self.court_title, False, False, 0)
+        self.court_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.court_info.set_can_focus(True)
+        box.pack_start(self.court_info, False, False, 0)
+        self.court_list = Gtk.ListBox()
+        name_widget(self.court_list, "Courthouse docket")
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc.add(self.court_list)
+        box.pack_start(sc, True, True, 0)
+        row1 = Gtk.Box(spacing=8)
+        row1.pack_start(big_button("Plead _Guilty (25% off fine)", "Admit guilt for a reduced fine and release", self.plead_guilty), False, False, 0)
+        row1.pack_start(big_button("Co_ntest Charges (Trial)", "Let the judge decide your verdict", lambda: self.contest_charges()), False, False, 0)
+        row1.pack_start(big_button("Pay _Tickets", "Pay unpaid traffic and heat tickets", self.pay_court_tickets), False, False, 0)
+        box.pack_start(row1, False, False, 0)
+        row2 = Gtk.Box(spacing=8)
+        row2.pack_start(big_button("Buy Marriage _License ($75)", "Issue official marriage license at Courthouse", self.court_buy_license), False, False, 0)
+        box.pack_start(row2, False, False, 0)
+        return box
+
+    def refresh_court(self):
+        if not hasattr(self, "court_title"):
+            return
+        law = self.data["law"]
+        cuff_txt = "Handcuffs LOCKED" if law.get("handcuffed") else "Free"
+        self.court_title.set_text(
+            f"Municipal Courthouse  -  {cuff_txt}  -  Cash {money(self.data['money'])}"
+        )
+        lic = "Issued" if self.data["inventory"].get("marriage_license") else "Not issued ($75)"
+        sp = self.data.get("spouse") or "Single"
+        self.court_info.set_text(
+            f"Pending charges: {len(law.get('charges', []))}. Total bail/fines: {money(law.get('bail', 0))}. "
+            f"Unpaid tickets: {money(law.get('tickets', 0))}. Arrests: {law.get('arrests', 0)}, "
+            f"Vehicles stolen: {law.get('stolen', 0)}, Vehicles passed: {law.get('passed', 0)}. "
+            f"Marriage license: {lic}. Spouse: {sp}."
+        )
+        for c in self.court_list.get_children():
+            self.court_list.remove(c)
+        charges = law.get("charges", [])
+        if not charges:
+            r = Gtk.ListBoxRow()
+            r.add(Gtk.Label(label="Court docket clear. No active criminal charges.", xalign=0, margin=6))
+            self.court_list.add(r)
+        else:
+            for ch in charges:
+                r = Gtk.ListBoxRow()
+                txt = f"Docket: {ch['charge']} (Statutory fine {money(ch['fine'])})"
+                r.add(Gtk.Label(label=txt, xalign=0, margin=6, wrap=True))
+                name_widget(r, txt)
+                self.court_list.add(r)
+        self.court_list.show_all()
+
+    def plead_guilty(self):
+        law = self.data["law"]
+        if not law.get("charges") and not law.get("handcuffed"):
+            return self.say("Your docket is empty. No charges to plead on.")
+        reduced = int(sum(ch["fine"] for ch in law.get("charges", [])) * 0.75)
+        paid = min(self.data["money"], reduced)
+        self.data["money"] -= paid
+        self._clear_custody()
+        if self.snd():
+            self.sound.gavel()
+            self.sound.later(450, self.sound.handcuff_unlock)
+        self.save()
+        self.refresh_all()
+        if paid < reduced:
+            self.say(
+                f"Judge bangs the gavel: Guilty plea accepted! Paid {money(paid)} toward {money(reduced)} reduced fine "
+                f"(balance waived for time served). Handcuffs unlocked!"
+            )
+        else:
+            self.say(
+                f"Judge bangs the gavel: Guilty plea accepted with a 25% discount! Paid {money(paid)}. "
+                f"Bailiff unlocked your handcuffs."
+            )
+
+    def contest_charges(self, rng_val=None):
+        law = self.data["law"]
+        if not law.get("charges") and not law.get("handcuffed"):
+            return self.say("No pending criminal charges to contest.")
+        if self.snd():
+            self.sound.gavel()
+        chance = 0.50 if law.get("arrests", 0) <= 2 else 0.35
+        roll = random.random() if rng_val is None else rng_val
+        if roll < chance:
+            self._clear_custody()
+            if self.snd():
+                self.sound.later(420, self.sound.handcuff_unlock)
+                self.sound.later(820, self.sound.fanfare)
+            self.save()
+            self.refresh_all()
+            self.say("Not guilty! The judge dismissed all charges and ordered your handcuffs unlocked!")
+            return True
+        full_fine = int(sum(ch["fine"] for ch in law.get("charges", [])))
+        paid = min(self.data["money"], full_fine)
+        self.data["money"] -= paid
+        self._clear_custody()
+        if self.snd():
+            self.sound.later(420, self.sound.handcuff_unlock)
+        self.save()
+        self.refresh_all()
+        self.say(f"Found guilty at trial! Fined {money(full_fine)} (paid {money(paid)}). Bailiff unlocked your handcuffs.")
+        return False
+
+    def pay_court_tickets(self):
+        law = self.data["law"]
+        due = int(law.get("tickets", 0))
+        if due <= 0:
+            return self.say("You have no unpaid traffic tickets.")
+        if self.data["money"] < due:
+            return self.say(f"Tickets cost {money(due)}. You have {money(self.data['money'])}.")
+        self.data["money"] -= due
+        law["tickets"] = 0
+        law["wanted"] = 0
+        if self.snd():
+            self.sound.gavel()
+            self.sound.later(350, self.sound.cash)
+        self.save()
+        self.refresh_all()
+        self.say(f"Paid {money(due)} in tickets. Wanted level cleared!")
+
+    def court_buy_license(self):
+        inv = self.data["inventory"]
+        if inv.get("marriage_license"):
+            return self.say("You already hold a valid Marriage License.")
+        if self.data["money"] < 75:
+            return self.say(f"A Marriage License costs $75. You have {money(self.data['money'])}.")
+        self.data["money"] -= 75
+        inv["marriage_license"] = True
+        if self.snd():
+            self.sound.gavel()
+            self.sound.later(350, self.sound.cash)
+        self.save()
+        self.refresh_all()
+        self.say("Courthouse clerk issued your Marriage License for $75! Visit Friends (Alt+F) to get married.")
+
     # ---- Map, stats, settings, help --------------------------------------
     def build_map(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
@@ -2628,6 +3151,7 @@ class TruckWindow(Gtk.ApplicationWindow):
 
     def refresh_stats(self):
         s = self.data["stats"]
+        law = self.data["law"]
         rank = ["Rookie", "Driver", "Road Pro", "Highway Legend", "Trucking Tycoon"][
             min(4, s["deliveries"] // 8)]
         self.stats_label.set_text(
@@ -2635,6 +3159,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             f"Deliveries {s['deliveries']}, on time {s['on_time']}. "
             f"Distance driven {s['km']:.1f} km. Total earned {money(s['earned'])}. "
             f"Speeding fines {money(s['fines'])}. Crashes {s['crashes']}. "
+            f"Vehicles passed {law.get('passed', 0)}, stolen {law.get('stolen', 0)}, arrests {law.get('arrests', 0)}. "
+            f"Handcuffs: {'LOCKED' if law.get('handcuffed') else 'off'}. "
             f"Trucks owned: {', '.join(TRUCKS[i][0] for i in self.data['owned'])}.")
 
     def build_settings(self):
@@ -2723,6 +3249,8 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_home()
         self.refresh_store()
         self.refresh_friends()
+        self.refresh_jail()
+        self.refresh_court()
         self.refresh_map()
         self.refresh_stats()
         self.update_hud_labels()
@@ -2786,8 +3314,16 @@ class TruckWindow(Gtk.ApplicationWindow):
                 self.say(msg)
                 self.road.queue_draw()
                 return True
+            if k in (Gdk.KEY_g, Gdk.KEY_G):
+                self.roadside_idx = int(t.pos // 150) % len(STREET_VEHICLES)
+                self.breakin_vehicle(STREET_VEHICLES[self.roadside_idx])
+                return True
+            if k in (Gdk.KEY_t, Gdk.KEY_T):
+                self.roadside_idx = int(t.pos // 150) % len(STREET_VEHICLES)
+                self.hotwire_and_steal(STREET_VEHICLES[self.roadside_idx])
+                return True
             if k in (Gdk.KEY_Page_Up, Gdk.KEY_Page_Down, Gdk.KEY_space, Gdk.KEY_h, Gdk.KEY_H):
-                self.say("You are outside the truck. Use Arrow keys to walk around, or press O to get back in.")
+                self.say("You are outside the vehicle. Arrow keys walk around, G breaks into a parked car, T hotwires it, or O gets back in.")
                 return True
         top = t.top_speed()
         if k in (Gdk.KEY_Up, Gdk.KEY_Page_Up, Gdk.KEY_Down, Gdk.KEY_Page_Down):
@@ -2823,7 +3359,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             return True
         if k in (Gdk.KEY_h, Gdk.KEY_H):
             if self.snd():
-                vkind = "truck" if t.job.get("school") else vehicle_sound_kind(self.data["truck"])
+                vkind = "truck" if t.job.get("school") else self.active_sound_kind()
                 self.sound.horn(vkind)
             if t.horn_cool <= 0:
                 gap, c = t.gap_ahead()
@@ -2841,6 +3377,12 @@ class TruckWindow(Gtk.ApplicationWindow):
                                 self.sound.indicator(-1 if nl < t.lane else 1)
                             break
                 t.horn_cool = 3
+            return True
+        if k in (Gdk.KEY_x, Gdk.KEY_X):
+            self.try_pass_vehicle()
+            return True
+        if k in (Gdk.KEY_c, Gdk.KEY_C):
+            self.say(self.info_law())
             return True
         if k in (Gdk.KEY_r, Gdk.KEY_R):
             self.try_refuel()
@@ -2874,9 +3416,10 @@ class TruckWindow(Gtk.ApplicationWindow):
             return True
         if k == Gdk.KEY_8:
             self.say("Keys: Up and Down for speed, Page Up and Page Down for 20, Space to stop, "
-                     "Left and Right for lanes, O get in or out of cab, Arrow keys outside to walk around, "
+                     "Left and Right for lanes, X pass car ahead, O get in or out of cab, "
+                     "Arrow keys outside walk, G break into car, T hotwire and steal, K smoke, B drink, "
                      "H horn, R refuel, 1 speed, 2 fuel, 3 distance, 4 traffic, 5 time, 6 next sign, "
-                     "7 damage and money, F destination, M sounds, E engine, V voice, S save, P pause, F1 help.")
+                     "7 damage and money, C wanted and handcuffs, F destination, M sounds, E engine, V voice, S save, P pause, F1 help.")
             return True
         info = {Gdk.KEY_1: self.info_speed, Gdk.KEY_2: self.info_fuel, Gdk.KEY_3: self.info_left,
                 Gdk.KEY_4: self.info_traffic, Gdk.KEY_5: self.info_time, Gdk.KEY_6: self.info_next,
@@ -2990,6 +3533,23 @@ class TruckWindow(Gtk.ApplicationWindow):
                 f"{t.damage_cargo:.0f} percent. Fines this trip {money(t.fines)}. "
                 f"Job pays {money(t.job['pay'])}. You have {money(self.data['money'])}.")
 
+    def info_law(self):
+        law = self.data["law"]
+        cuff = "Handcuffs locked on wrists" if law.get("handcuffed") else "No handcuffs"
+        return (
+            f"Wanted level {law.get('wanted', 0)} of 3. {cuff}. "
+            f"Tickets due {money(law.get('tickets', 0))}. "
+            f"Vehicles passed {law.get('passed', 0)}, stolen {law.get('stolen', 0)}."
+        )
+
+    def try_pass_vehicle(self):
+        if not self.trip:
+            return
+        d, ok, msg = self.trip.pass_ahead_lane()
+        if self.snd():
+            self.sound.indicator(d) if ok else self.sound.rumble(-0.5)
+        self.say(msg)
+
     # ---- on the road -----------------------------------------------------
     def try_refuel(self):
         t = self.trip
@@ -3017,6 +3577,23 @@ class TruckWindow(Gtk.ApplicationWindow):
         dt = min(0.1, now - self.last_tick)
         self.last_tick = now
         self.speaker.pump()
+        law = self.data["law"]
+        if law.get("in_jail") and law.get("jail_seconds", 0) > 0:
+            self.jail_tick_acc += dt
+            if self.jail_tick_acc >= 1.0:
+                secs = int(self.jail_tick_acc)
+                self.jail_tick_acc -= secs
+                law["jail_seconds"] = max(0, int(law["jail_seconds"]) - secs)
+                if law["jail_seconds"] == 0:
+                    self._clear_custody()
+                    if self.snd():
+                        self.sound.handcuff_unlock()
+                        self.sound.later(350, self.sound.jail_door)
+                    self.save()
+                    self.refresh_all()
+                    self.say("Jail sentence completed! Guard unlocked your cell door and handcuffs.")
+                else:
+                    self.refresh_jail()
         t = self.trip
         if t is None or self.paused:
             return True
@@ -3026,7 +3603,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         if self.trip is None:
             return True
         s = self.data["settings"]
-        vkind = "truck" if t.job.get("school") else vehicle_sound_kind(self.data["truck"])
+        vkind = "truck" if t.job.get("school") else self.active_sound_kind()
         self.sound.engine(t.speed, getattr(t, "throttle", 0), s["engine"] and s["sounds"] and not t.outside, vkind)
         if s["sounds"]:
             self.traffic_sounds(dt)
@@ -3075,6 +3652,23 @@ class TruckWindow(Gtk.ApplicationWindow):
                 if s["sounds"]:
                     self.sound.flash()
                 self.say(text)
+                if t.speed > t.limit_at(t.pos) + 25:
+                    if self.raise_heat(1, "excessive speeding", "Reckless Speeding", 300, 20):
+                        return
+            elif kind == "passed":
+                pan, msg = text
+                self.data["law"]["passed"] = int(self.data["law"].get("passed", 0)) + 1
+                if s["sounds"]:
+                    self.sound.pass_whoosh(pan)
+                self.say(msg, urgent=False)
+            elif kind == "pass_reckless":
+                pan, msg = text
+                self.data["law"]["passed"] = int(self.data["law"].get("passed", 0)) + 1
+                if s["sounds"]:
+                    self.sound.pass_whoosh(pan)
+                self.say(msg, urgent=True)
+                if self.raise_heat(1, "reckless passing", "Reckless Passing", 250, 15):
+                    return
             elif kind == "light_warn":
                 if s["sounds"]:
                     self.sound.warning()
@@ -3087,6 +3681,8 @@ class TruckWindow(Gtk.ApplicationWindow):
                 if s["sounds"]:
                     self.sound.flash()
                 self.say(text, urgent=True)
+                if self.raise_heat(1, "running a red light", "Red Light Violation", 200, 15):
+                    return
             elif kind == "camera_ok":
                 if s["chatty"]:
                     self.say(text, urgent=False)

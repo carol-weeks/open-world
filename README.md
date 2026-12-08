@@ -1,7 +1,7 @@
 # Open World
 
 An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3 (originally Open Road Trucker).
-Start with $1,000 cash in your apartment, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, haul cargo between ten towns, buy two houses, furnish them from the Store (couch, TV, computer), smoke and drink, make friends, buy a marriage license, and get married to in-game players.
+Start with $1,000 cash in your apartment, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, buy two houses, furnish them from the Store (couch, TV, computer), smoke and drink, make friends, buy a marriage license, and get married to in-game players.
 
 Made for **blind and sighted players**:
 
@@ -34,6 +34,9 @@ Made for **blind and sighted players**:
 | Left / Right | change lane |
 | H | horn (slow cars may move over) |
 | O | get in or out of the cab when stopped (Arrow keys outside walk around the truck) |
+| X | pass slow vehicle ahead cleanly |
+| G / T | outside: break into parked vehicle / hotwire and steal it |
+| K / B / C | smoke / drink / check wanted level and handcuffs |
 | R | refuel at a fuel station (right lane, 40 km/h or less) |
 | 1–7 | speed, fuel, distance, traffic around you, time left, next sign, damage and money |
 | 8 | list all keys |
@@ -42,7 +45,7 @@ Made for **blind and sighted players**:
 | S | save |
 | P or Esc | pause |
 | F1 | help, F6 focus the road |
-| Alt+D/J/G/L/M/S/T/H | Drive, Jobs, Garage, Driving School, Map, Stats, Settings, Help tabs |
+| Alt+D/J/G/L/O/E/F/I/U/M/S/T/H | Drive, Jobs, Garage, School, Home, Store, Friends, Jail, Courthouse, Map, Stats, Settings, Help |
 
 ## Build and run on NixOS
 
