@@ -2,7 +2,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "open-road-trucker";
-  version = "1.1.0";
+  version = "1.2.0";
   format = "other";
   src = ./.;
 
@@ -21,6 +21,8 @@ pkgs.python3Packages.buildPythonApplication {
     install -Dm644 app_voices.py $out/${pkgs.python3.sitePackages}/app_voices.py
     install -Dm755 open_road_trucker.py $out/bin/open-road-trucker
     install -Dm644 open-road-trucker.desktop $out/share/applications/open-road-trucker.desktop
+    mkdir -p $out/share/open-road-trucker/sounds
+    cp -r sounds/. $out/share/open-road-trucker/sounds/
   '';
   preFixup = ''
     makeWrapperArgs+=("''${gappsWrapperArgs[@]}" --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.espeak-ng pkgs.procps ]})

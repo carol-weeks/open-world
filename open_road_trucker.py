@@ -16,14 +16,18 @@ Built for blind and sighted players:
 Copyright (C) 2026 carol. Licensed under the GNU AGPL version 3 or later.
 """
 
+import array
 import json
 import math
 import os
 import random
 import shutil
+import struct
 import subprocess
 import sys
+import threading
 import time
+import wave
 
 import gi
 
@@ -174,20 +178,78 @@ class Speaker:
         self.proc = None
 
 
+HERE = os.path.dirname(os.path.realpath(__file__))
+SOUNDS_DIR = next((p for p in (
+    os.environ.get("OPEN_ROAD_TRUCKER_SOUNDS", ""),
+    os.path.join(HERE, "..", "share", "open-road-trucker", "sounds"),
+    os.path.join(HERE, "sounds"),
+) if p and os.path.isdir(p)), None)
+
+
+def _load_wav(path):
+    """Load a mono 16-bit PCM WAV as (rate, array('h'), raw_bytes)."""
+    with wave.open(path, "rb") as w:
+        if w.getnchannels() != 1 or w.getsampwidth() != 2:
+            return None
+        raw = w.readframes(w.getnframes())
+        arr = array.array("h")
+        arr.frombytes(raw)
+        return w.getframerate(), arr, raw
+
+
 class Sound:
-    """Engine drone, beeps, horn and crash sounds made live with GStreamer."""
+    """Real recorded truck diesel engine and sound effects via GStreamer."""
+
+    ENG_BLOCK = 1024  # ~46ms at 22050 Hz
 
     def __init__(self):
         self.ok = False
         self.engine_on = False
         self.beep_off_id = 0
         self.fx_off_id = 0
+        self._timers = set()
+        self._fx_pipes = set()
+        self._samples = {}
+        self._eng_lock = threading.Lock()
+        self._eng_rate = 0.80
+        self._eng_mix = 0.0
+        self._eng_active = False
+        self._eng_pos = 0.0
+        self._eng_rev_pos = 0.0
+        self._eng_pts = 0
+        self._eng_idle = None
+        self._eng_rev = None
+        self._eng_sr = 22050
+        self._eng_uses_wav = False
+        self.eng = None
+        self.beep = None
+        self.fx = None
         if Gst is None:
             return
+        if SOUNDS_DIR:
+            for fn in os.listdir(SOUNDS_DIR):
+                if fn.endswith(".wav"):
+                    try:
+                        loaded = _load_wav(os.path.join(SOUNDS_DIR, fn))
+                        if loaded:
+                            self._samples[fn[:-4]] = loaded
+                    except (OSError, wave.Error):
+                        pass
+        if "engine_idle" in self._samples and "engine_rev" in self._samples:
+            self._eng_sr, self._eng_idle, _ = self._samples["engine_idle"]
+            _, self._eng_rev, _ = self._samples["engine_rev"]
+            self._eng_uses_wav = True
         try:
-            self.eng = Gst.parse_launch(
-                "audiotestsrc name=src wave=saw freq=45 is-live=true ! "
-                "audiocheblimit mode=low-pass cutoff=500 ! volume name=vol volume=0 ! autoaudiosink")
+            if self._eng_uses_wav:
+                caps = f"audio/x-raw,format=S16LE,channels=1,rate={self._eng_sr},layout=interleaved"
+                self.eng = Gst.parse_launch(
+                    f"appsrc name=src is-live=true format=time block=false caps=\"{caps}\" ! "
+                    "audiocheblimit name=flt mode=low-pass cutoff=650 ! volume name=vol volume=0 ! autoaudiosink")
+                self._el(self.eng, "src").connect("need-data", self._on_eng_need_data)
+            else:
+                self.eng = Gst.parse_launch(
+                    "audiotestsrc name=src wave=saw freq=45 is-live=true ! "
+                    "audiocheblimit name=flt mode=low-pass cutoff=500 ! volume name=vol volume=0 ! autoaudiosink")
             self.beep = Gst.parse_launch(
                 "audiotestsrc name=src wave=sine freq=800 is-live=true ! audioconvert ! "
                 "audiopanorama name=pan ! volume name=vol volume=0 ! autoaudiosink")
@@ -204,18 +266,109 @@ class Sound:
     def _el(pipe, name):
         return pipe.get_by_name(name)
 
+    def _on_eng_need_data(self, src, _length):
+        with self._eng_lock:
+            active = self._eng_active
+            rate = self._eng_rate
+            mix = self._eng_mix
+            pos = self._eng_pos
+            rpos = self._eng_rev_pos
+            pts = self._eng_pts
+            n = self.ENG_BLOCK
+            dur = Gst.util_uint64_scale_int(n, Gst.SECOND, self._eng_sr)
+            self._eng_pts = pts + dur
+            if not active:
+                data = b"\x00" * (n * 2)
+            else:
+                idle = self._eng_idle
+                rev = self._eng_rev
+                li = len(idle)
+                lr = len(rev)
+                out = array.array("h", [0] * n)
+                inv_mix = 1.0 - mix
+                rrate = rate * 0.92
+                for i in range(n):
+                    i0 = int(pos) % li
+                    i1 = (i0 + 1) % li
+                    f = pos - int(pos)
+                    vi = idle[i0] + (idle[i1] - idle[i0]) * f
+                    r0 = int(rpos) % lr
+                    r1 = (r0 + 1) % lr
+                    rf = rpos - int(rpos)
+                    vr = rev[r0] + (rev[r1] - rev[r0]) * rf
+                    v = int(vi * inv_mix + vr * mix)
+                    if v > 32767:
+                        v = 32767
+                    elif v < -32768:
+                        v = -32768
+                    out[i] = v
+                    pos = (pos + rate) % li
+                    rpos = (rpos + rrate) % lr
+                self._eng_pos = pos
+                self._eng_rev_pos = rpos
+                data = out.tobytes()
+        buf = Gst.Buffer.new_wrapped(data)
+        buf.pts = pts
+        buf.duration = dur
+        src.emit("push-buffer", buf)
+
     def engine(self, speed_kmh, throttle, enabled):
         if not self.ok:
             return
         vol = 0.0
         if enabled:
-            vol = 0.10 + 0.06 * throttle
+            vol = (0.34 + 0.16 * throttle) if self._eng_uses_wav else (0.10 + 0.06 * throttle)
         self._el(self.eng, "vol").set_property("volume", vol)
         # Gear-like pitch: rises with speed, drops a little at each "gear change".
         gear_span = 22.0
         within = (speed_kmh % gear_span) / gear_span
-        freq = 38 + speed_kmh * 0.45 + within * 18
-        self._el(self.eng, "src").set_property("freq", freq)
+        if self._eng_uses_wav:
+            rate = 0.78 + min(speed_kmh, 130.0) * 0.0028 + within * 0.30 + throttle * 0.08
+            mix = min(1.0, 0.15 + 0.55 * throttle + 0.25 * within)
+            cutoff = min(2200.0, 440.0 + throttle * 850.0 + speed_kmh * 5.0)
+            with self._eng_lock:
+                self._eng_active = bool(enabled)
+                self._eng_rate = rate
+                self._eng_mix = mix
+            flt = self._el(self.eng, "flt")
+            if flt is not None:
+                flt.set_property("cutoff", cutoff)
+        else:
+            freq = 38 + speed_kmh * 0.45 + within * 18
+            self._el(self.eng, "src").set_property("freq", freq)
+
+    def _play_wav(self, name, volume=0.75, pan=0.0):
+        if not self.ok or name not in self._samples:
+            return False
+        sr, _arr, raw = self._samples[name]
+        caps = f"audio/x-raw,format=S16LE,channels=1,rate={sr},layout=interleaved"
+        try:
+            pipe = Gst.parse_launch(
+                f"appsrc name=src format=time caps=\"{caps}\" ! "
+                "audioconvert ! audiopanorama name=pan ! volume name=vol ! autoaudiosink")
+        except GLib.Error:
+            return False
+        self._el(pipe, "pan").set_property("panorama", max(-1.0, min(1.0, pan)))
+        self._el(pipe, "vol").set_property("volume", volume)
+        bus = pipe.get_bus()
+        bus.add_signal_watch()
+
+        def _cleanup(*_args):
+            if pipe in self._fx_pipes:
+                self._fx_pipes.discard(pipe)
+                bus.remove_signal_watch()
+                pipe.set_state(Gst.State.NULL)
+
+        bus.connect("message::eos", _cleanup)
+        bus.connect("message::error", _cleanup)
+        self._fx_pipes.add(pipe)
+        pipe.set_state(Gst.State.PLAYING)
+        src = self._el(pipe, "src")
+        buf = Gst.Buffer.new_wrapped(raw)
+        buf.pts = 0
+        src.emit("push-buffer", buf)
+        src.emit("end-of-stream")
+        return True
 
     def tone(self, freq, length_ms=70, pan=0.0, volume=0.35):
         if not self.ok:
@@ -232,11 +385,11 @@ class Sound:
         self.beep_off_id = 0
         return False
 
-    def effect(self, wave, freq, length_ms, volume=0.4, pan=0.0):
+    def effect(self, wave_name, freq, length_ms, volume=0.4, pan=0.0):
         if not self.ok:
             return
         src = self._el(self.fx, "src")
-        Gst.util_set_object_arg(src, "wave", wave)
+        Gst.util_set_object_arg(src, "wave", wave_name)
         src.set_property("freq", freq)
         self._el(self.fx, "pan").set_property("panorama", pan)
         self._el(self.fx, "vol").set_property("volume", volume)
@@ -250,77 +403,114 @@ class Sound:
         return False
 
     def horn(self):
-        self.effect("square", 311, 450, 0.25)
+        if not self._play_wav("horn", 0.72):
+            self.effect("square", 311, 450, 0.25)
 
     def crash(self):
-        self.effect("white-noise", 100, 600, 0.6)
+        if not self._play_wav("crash", 0.85):
+            self.effect("white-noise", 100, 600, 0.6)
 
     def chime(self):
-        self.tone(880, 120)
-        GLib.timeout_add(150, lambda: self.tone(1320, 160) and False)
+        if not self._play_wav("chime", 0.65):
+            self.tone(880, 120)
+            self.later(150, lambda: self.tone(1320, 160))
 
     def cash(self):
-        for i, f in enumerate((660, 880, 1100, 1320)):
-            GLib.timeout_add(110 * i, lambda f=f: self.tone(f, 90) and False)
+        if not self._play_wav("cash", 0.72):
+            for i, f in enumerate((660, 880, 1100, 1320)):
+                self.later(110 * i, lambda f=f: self.tone(f, 90))
 
     def seq(self, notes, gap=110, length=80, volume=0.35, pan=0.0):
         """Play a little tune: notes is a list of frequencies (0 = rest)."""
         for i, f in enumerate(notes):
             if f:
-                GLib.timeout_add(gap * i, lambda f=f: self.tone(f, length, pan, volume) and False)
+                self.later(gap * i, lambda f=f: self.tone(f, length, pan, volume))
 
     def later(self, ms, fn):
-        GLib.timeout_add(ms, lambda: fn() and False)
+        tid = 0
+
+        def _run():
+            self._timers.discard(tid)
+            fn()
+            return False
+
+        tid = GLib.timeout_add(ms, _run)
+        self._timers.add(tid)
 
     def indicator(self, direction):
         pan = -0.8 if direction < 0 else 0.8
         for i in range(3):
-            self.later(i * 260, lambda: self.effect("square", 1800, 18, 0.3, pan))
-            self.later(i * 260 + 130, lambda: self.effect("square", 1400, 18, 0.25, pan))
+            self.later(i * 260, lambda: (
+                self._play_wav("indicator_on", 0.65, pan)
+                or self.effect("square", 1800, 18, 0.3, pan)))
+            self.later(i * 260 + 130, lambda: (
+                self._play_wav("indicator_off", 0.55, pan)
+                or self.effect("square", 1400, 18, 0.25, pan)))
 
     def air_brake(self):
-        self.effect("pink-noise", 100, 700, 0.35)
+        if not self._play_wav("air_brake", 0.72):
+            self.effect("pink-noise", 100, 700, 0.35)
 
     def engine_start(self):
-        for i, f in enumerate((30, 45, 38, 60, 50)):
-            self.later(i * 140, lambda f=f: self.effect("saw", f, 130, 0.5))
+        if not self._play_wav("engine_start", 0.78):
+            for i, f in enumerate((30, 45, 38, 60, 50)):
+                self.later(i * 140, lambda f=f: self.effect("saw", f, 130, 0.5))
 
     def gear(self):
-        self.effect("saw", 90, 60, 0.25)
+        if not self._play_wav("gear", 0.62):
+            self.effect("saw", 90, 60, 0.25)
 
     def glug(self):
-        for i in range(8):
-            self.later(i * 380, lambda i=i: self.tone(320 - i * 12, 120, 0.6, 0.3))
+        if not self._play_wav("glug", 0.75, 0.6):
+            for i in range(8):
+                self.later(i * 380, lambda i=i: self.tone(320 - i * 12, 120, 0.6, 0.3))
 
     def fanfare(self):
-        self.seq([523, 659, 784, 0, 659, 1047], gap=140, length=120)
+        if not self._play_wav("fanfare", 0.68):
+            self.seq([523, 659, 784, 0, 659, 1047], gap=140, length=120)
 
     def warning(self):
-        self.seq([880, 0, 880, 0, 880], gap=120, length=90, volume=0.4)
+        if not self._play_wav("warning", 0.68):
+            self.seq([880, 0, 880, 0, 880], gap=120, length=90, volume=0.4)
 
     def flash(self):
-        self.effect("white-noise", 100, 90, 0.5)
-        self.later(120, lambda: self.tone(1600, 140, 0, 0.35))
+        if not self._play_wav("flash", 0.75):
+            self.effect("white-noise", 100, 90, 0.5)
+            self.later(120, lambda: self.tone(1600, 140, 0, 0.35))
 
     def rumble(self, pan):
-        self.effect("red-noise", 100, 200, 0.5, pan)
+        if not self._play_wav("rumble", 0.78, pan):
+            self.effect("red-noise", 100, 200, 0.5, pan)
 
     def ding(self):
-        self.tone(1175, 90, 0, 0.25)
+        if not self._play_wav("ding", 0.55):
+            self.tone(1175, 90, 0, 0.25)
 
     def menu_click(self):
-        self.tone(1500, 25, 0, 0.15)
+        if not self._play_wav("menu_click", 0.45):
+            self.tone(1500, 25, 0, 0.15)
 
     def silence(self):
+        for tid in list(self._timers):
+            GLib.source_remove(tid)
+        self._timers.clear()
         if not self.ok:
             return
+        with self._eng_lock:
+            self._eng_active = False
         for p in (self.eng, self.beep, self.fx):
-            self._el(p, "vol").set_property("volume", 0.0)
+            if p is not None:
+                self._el(p, "vol").set_property("volume", 0.0)
+        for p in list(self._fx_pipes):
+            self._fx_pipes.discard(p)
+            p.set_state(Gst.State.NULL)
 
     def shutdown(self):
+        self.silence()
         if self.ok:
             for p in (self.eng, self.beep, self.fx):
-                p.set_state(Gst.State.NULL)
+                if p is not None:
+                    p.set_state(Gst.State.NULL)
 
 
 def screen_reader_running():

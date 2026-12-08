@@ -1,0 +1,20 @@
+# Sound Sources for Open Road Trucker
+
+All sound assets in this directory are mastered from Creative Commons Zero (CC0 1.0) or Public Domain recordings into 22050 Hz, 16-bit mono PCM WAV files.
+
+- `engine_idle.wav`, `engine_rev.wav`: Wikimedia Commons `File:Detroit62.ogg` (6.2L Detroit Diesel engine recording, CC0).
+- `engine_start.wav`: OpenGameArt `engine_start_up_01.wav` (CC0) layered with `Detroit62.ogg` diesel idle catch (CC0).
+- `horn.wav`: Wikimedia Commons `File:AirChime K5LA.ogg` (multi-chime air horn recording, CC0).
+- `air_brake.wav`: `free-sfx-library` (`soundkit/sfx/compressed-air-whoosh.wav` and `air-whoosh.wav`, CC0 1.0).
+- `gear.wav`: `free-sfx-library` (`sfx-kit/mechanical/mechanical-latch-heavy.wav` and `mechanical-lock-heavy.wav`, CC0 1.0).
+- `crash.wav`: OpenGameArt `qubodup-crash.ogg` (CC0) layered with `free-sfx-library` `car-crash-1.wav` and `bfh1_glass_breaking_01.ogg` (CC0 1.0).
+- `indicator_on.wav`, `indicator_off.wav`: `free-sfx-library` (`soundkit/sfx/ui-toggle-switch-on.wav` and `ui-toggle-switch-off.wav`, CC0 1.0).
+- `rumble.wav`: `free-sfx-library` (`sfx-kit/booms-and-bass/bass-rumble-short.wav`, CC0 1.0).
+- `glug.wav`: Wikimedia Commons `File:Pouring water in mug in sink.ogg` (Public Domain) layered with `free-sfx-library` `Plop - Sputter 1.wav` and `Plop - Viscous 1.wav` (CC0 1.0).
+- `flash.wav`: `free-sfx-library` (`soundkit/sfx/olympus-camera-shutter-click.wav`, CC0 1.0).
+- `cash.wav`: Wikimedia Commons `File:Cash register.ogg` (Public Domain).
+- `fanfare.wav`: `free-sfx-library` (`soundkit/sfx/brass-fanfare-stinger.wav`, CC0 1.0).
+- `chime.wav`: `free-sfx-library` (`soundkit/sfx/confirm-ui-chime.wav`, CC0 1.0).
+- `ding.wav`: `free-sfx-library` (`soundkit/sfx/bright-bell-chime.wav`, CC0 1.0).
+- `warning.wav`: `free-sfx-library` (`plinkfx/alert/warning-1.wav`, CC0 1.0).
+- `menu_click.wav`: `free-sfx-library` (`soundkit/sfx/soft-ui-button-click.wav`, CC0 1.0).
