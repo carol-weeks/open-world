@@ -18,15 +18,14 @@ pkgs.python3Packages.buildPythonApplication {
 
   dontWrapGApps = true;
   installPhase = ''
-    install -Dm644 app_voices.py $out/${pkgs.python3.sitePackages}/app_voices.py
-    install -Dm755 open_world.py $out/bin/open-world
-    ln -s open-world $out/bin/open-road-trucker
-    install -Dm644 open-world.desktop $out/share/applications/open-world.desktop
     mkdir -p $out/share/open-world/sounds
+    install -Dm644 app_voices.py $out/share/open-world/app_voices.py
+    install -Dm755 open_world.py $out/bin/open-world
+    install -Dm644 open-world.desktop $out/share/applications/open-world.desktop
     cp -r sounds/. $out/share/open-world/sounds/
   '';
   preFixup = ''
-    makeWrapperArgs+=("''${gappsWrapperArgs[@]}" --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.espeak-ng pkgs.procps ]})
+    makeWrapperArgs+=("''${gappsWrapperArgs[@]}" --prefix PYTHONPATH : $out/share/open-world --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.espeak-ng pkgs.procps ]})
   '';
 
   meta = {
