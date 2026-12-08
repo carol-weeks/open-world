@@ -20,3 +20,5 @@ All sound assets in this directory are mastered from Creative Commons Zero (CC0 
 - `ding.wav`: `free-sfx-library` (`soundkit/sfx/bright-bell-chime.wav`, CC0 1.0).
 - `warning.wav`: `free-sfx-library` (`plinkfx/alert/warning-1.wav`, CC0 1.0).
 - `menu_click.wav`: `free-sfx-library` (`soundkit/sfx/soft-ui-button-click.wav`, CC0 1.0).
+- `footstep.wav`: `free-sfx-library` (`jinglescript-sfx/footstep-concrete.wav`, CC0 1.0).
+- `door_open.wav`, `door_close.wav`: `free-sfx-library` (`plinkfx/mechanic/door-open-1.wav` and `door-close-1.wav`, CC0 1.0).

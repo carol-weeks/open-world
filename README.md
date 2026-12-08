@@ -34,6 +34,7 @@ Made for **blind and sighted players**:
 | Space | air-brake to a stop |
 | Left / Right | change lane |
 | H | horn (slow cars may move over) |
+| O | get in or out of the cab when stopped (Arrow keys outside walk around the truck) |
 | R | refuel at a fuel station (right lane, 40 km/h or less) |
 | 1–7 | speed, fuel, distance, traffic around you, time left, next sign, damage and money |
 | 8 | list all keys |

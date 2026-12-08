@@ -141,6 +141,7 @@ Up arrow: go 5 km/h faster.  Down arrow: go 5 km/h slower.
 Page Up or Page Down: change your speed by 20 km/h.
 Space: brake to a stop.   Left and Right arrows: change lanes.
 H: horn.   R: pull in for fuel at a fuel station.
+O: get in or out of the cab when stopped (Arrow keys walk around outside).
 1: speed.  2: fuel.  3: distance to the depot.  4: traffic around you.
 5: time left.  6: the next road sign or stop.  7: damage and money.
 8: list every key.  M: sound on or off.  E: engine sound on or off.
@@ -454,6 +455,18 @@ class Sound:
         if not self._play_wav(name, 0.52, pan):
             self.effect("triangle", 140, 90, 0.35, pan=pan)
 
+    def door_open(self):
+        if not self._play_wav("door_open", 0.68):
+            self.tone(360, 80, 0, 0.2)
+
+    def door_close(self):
+        if not self._play_wav("door_close", 0.72):
+            self.tone(180, 90, 0, 0.25)
+
+    def footstep(self, pan=0.0):
+        if not self._play_wav("footstep", 0.58, pan):
+            self.tone(240, 35, pan, 0.2)
+
     def crash(self):
         if not self._play_wav("crash", 0.85):
             self.effect("white-noise", 100, 600, 0.6)
@@ -698,6 +711,9 @@ class Trip:
         self.crash_cool = 0.0
         self.refuelling = 0.0
         self.horn_cool = 0.0
+        self.outside = False
+        self.walk_x = -1
+        self.walk_y = 0
         self.build_road()
 
     # ---- the road --------------------------------------------------------
@@ -899,6 +915,30 @@ class Trip:
         self.lane = new
         return True, f"Moved to the {SIDE_NAMES[new]}."
 
+    def walk(self, dx, dy):
+        """Move on foot around the parked truck. Returns (moved, pan, message)."""
+        nx = max(-1, min(1, self.walk_x + dx))
+        ny = max(-1, min(2, self.walk_y + dy))
+        if nx == self.walk_x and ny == self.walk_y:
+            return False, self.walk_x * 0.7, "Edge of the shoulder. Step back toward the truck."
+        self.walk_x, self.walk_y = nx, ny
+        pan = nx * 0.7
+        spots = {
+            (-1, -1): "Front left corner by the steer tire and headlight.",
+            (0, -1): "In front of the hood and grille. Engine bay and radiator look solid.",
+            (1, -1): "Front right corner by the passenger headlight.",
+            (-1, 0): "Beside the driver cab door. Press O to climb back into the cab.",
+            (0, 0): "Standing by the cab steps.",
+            (1, 0): "Beside the passenger door and mirrors.",
+            (-1, 1): "Left side beside the drive wheels and air lines.",
+            (0, 1): "Under the fifth-wheel coupling between cab and trailer.",
+            (1, 1): "Right side beside the diesel fuel tank. Press R at a fuel station to refuel.",
+            (-1, 2): "Left rear corner beside the trailer tires.",
+            (0, 2): "Behind the trailer doors and brake lights. Cargo seal is intact.",
+            (1, 2): "Right rear corner of the trailer.",
+        }
+        return True, pan, spots.get((nx, ny), "Walking beside the truck.")
+
     def update(self, dt, events):
         """Advance the simulation. events is a list the window will announce."""
         if self.done:
@@ -906,6 +946,13 @@ class Trip:
         self.elapsed += dt
         self.crash_cool = max(0.0, self.crash_cool - dt)
         self.horn_cool = max(0.0, self.horn_cool - dt)
+        if self.outside:
+            self.speed = 0.0
+            self.target = 0.0
+            self.throttle = 0.0
+            self.autobraking = False
+            self.move_traffic(dt)
+            return
         if self.refuelling > 0:
             self.refuelling -= dt
             self.speed = 0
@@ -1209,6 +1256,16 @@ class RoadView(Gtk.DrawingArea):
         self.rounded(cr, tx - 2, truck_y + 5 * k + 3, tw + 4, 11 * k, 3)
         cr.fill()
         self.label(cr, trip.job["cargo"][:12], tx + 2, truck_y + 5 * k + 22, 11, (0.1, 0.1, 0.1))
+        if getattr(trip, "outside", False):
+            wx = tx + tw / 2 + trip.walk_x * (tw * 0.85)
+            wy = truck_y + 2.5 * k + trip.walk_y * (4.5 * k)
+            cr.set_source_rgb(1.0, 0.85, 0.15)
+            cr.arc(wx, wy, 7, 0, math.tau)
+            cr.fill()
+            cr.set_source_rgb(0.1, 0.1, 0.1)
+            cr.set_line_width(2)
+            cr.arc(wx, wy, 7, 0, math.tau)
+            cr.stroke()
         if night:
             cr.set_source_rgba(1, 1, 0.7, 0.18)
             cr.move_to(tx + 4, truck_y)
@@ -1446,8 +1503,11 @@ class TruckWindow(Gtk.ApplicationWindow):
         box.pack_start(self.road, True, True, 0)
         row = Gtk.Box(spacing=8)
         self.pause_btn = big_button("_Pause", "Pause or carry on driving", self.toggle_pause)
+        self.cab_btn = big_button("_Exit or enter cab", "Step out of the cab to walk around, or climb back in (O)",
+                                  self.toggle_cab)
         row.pack_start(big_button("_Focus road", "Put the keyboard focus on the road so you can drive",
                                   lambda: self.road.grab_focus()), False, False, 0)
+        row.pack_start(self.cab_btn, False, False, 0)
         row.pack_start(self.pause_btn, False, False, 0)
         row.pack_start(big_button("_Abandon job", "Give up this delivery. You lose a fee.",
                                   self.abandon), False, False, 0)
@@ -1464,7 +1524,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             L["fuel"].set_text(f"Fuel {self.data['fuel']:.0f} of {self.tank_size()} litres")
             return
         lim = t.limit_at(t.pos)
-        L["speed"].set_text(f"Speed {t.speed:.0f} km/h (target {t.target:.0f})")
+        L["speed"].set_text("Outside truck (walking)" if t.outside else f"Speed {t.speed:.0f} km/h (target {t.target:.0f})")
         L["limit"].set_text(f"Limit {lim}")
         L["fuel"].set_text(f"Fuel {t.fuel:.0f} L")
         L["left"].set_text(f"Depot in {max(0, t.length - t.pos) / 1000:.2f} km")
@@ -2114,6 +2174,27 @@ class TruckWindow(Gtk.ApplicationWindow):
                 self.say("Paused. Press P to drive.")
                 return True
             return False
+        if k in (Gdk.KEY_o, Gdk.KEY_O):
+            self.toggle_cab()
+            return True
+        if t.outside:
+            walk_keys = {
+                Gdk.KEY_Up: (0, -1), Gdk.KEY_w: (0, -1), Gdk.KEY_W: (0, -1),
+                Gdk.KEY_Down: (0, 1), Gdk.KEY_s: (0, 1), Gdk.KEY_S: (0, 1),
+                Gdk.KEY_Left: (-1, 0), Gdk.KEY_a: (-1, 0), Gdk.KEY_A: (-1, 0),
+                Gdk.KEY_Right: (1, 0), Gdk.KEY_d: (1, 0), Gdk.KEY_D: (1, 0),
+            }
+            if k in walk_keys:
+                dx, dy = walk_keys[k]
+                moved, pan, msg = t.walk(dx, dy)
+                if moved and self.snd():
+                    self.sound.footstep(pan)
+                self.say(msg)
+                self.road.queue_draw()
+                return True
+            if k in (Gdk.KEY_Page_Up, Gdk.KEY_Page_Down, Gdk.KEY_space, Gdk.KEY_h, Gdk.KEY_H):
+                self.say("You are outside the truck. Use Arrow keys to walk around, or press O to get back in.")
+                return True
         top = t.top_speed()
         if k in (Gdk.KEY_Up, Gdk.KEY_Page_Up, Gdk.KEY_Down, Gdk.KEY_Page_Down):
             step = {Gdk.KEY_Up: 5, Gdk.KEY_Page_Up: 20, Gdk.KEY_Down: -5, Gdk.KEY_Page_Down: -20}[k]
@@ -2192,9 +2273,9 @@ class TruckWindow(Gtk.ApplicationWindow):
             return True
         if k == Gdk.KEY_8:
             self.say("Keys: Up and Down for speed, Page Up and Page Down for 20, Space to stop, "
-                     "Left and Right for lanes, H horn, R refuel, 1 speed, 2 fuel, 3 distance, "
-                     "4 traffic, 5 time, 6 next sign, 7 damage and money, F destination, "
-                     "M sounds, E engine, V voice, S save, P pause, F1 help.")
+                     "Left and Right for lanes, O get in or out of cab, Arrow keys outside to walk around, "
+                     "H horn, R refuel, 1 speed, 2 fuel, 3 distance, 4 traffic, 5 time, 6 next sign, "
+                     "7 damage and money, F destination, M sounds, E engine, V voice, S save, P pause, F1 help.")
             return True
         info = {Gdk.KEY_1: self.info_speed, Gdk.KEY_2: self.info_fuel, Gdk.KEY_3: self.info_left,
                 Gdk.KEY_4: self.info_traffic, Gdk.KEY_5: self.info_time, Gdk.KEY_6: self.info_next,
@@ -2206,6 +2287,31 @@ class TruckWindow(Gtk.ApplicationWindow):
 
     def snd(self):
         return self.data["settings"]["sounds"]
+
+    def toggle_cab(self):
+        t = self.trip
+        if not t:
+            return self.say("Start a job or driving lesson first.")
+        if self.paused:
+            return self.say("Paused. Press P first.")
+        if not t.outside:
+            if t.speed >= 1.0:
+                return self.say("Stop the truck before getting out. Press Space to brake.")
+            t.outside = True
+            t.walk_x, t.walk_y = -1, 0
+            if self.snd():
+                self.sound.door_open()
+                self.sound.later(450, self.sound.door_close)
+            self.say("You open the cab door and step outside beside the driver door. "
+                     "Use Arrow keys to walk around the truck, or press O to get back in.")
+        else:
+            t.outside = False
+            if self.snd():
+                self.sound.door_open()
+                self.sound.later(450, self.sound.door_close)
+            self.say("You climb back into the cab and close the door. Press Up arrow to drive.")
+        self.update_hud_labels()
+        self.road.queue_draw()
 
     def toggle_pause(self):
         if not self.trip:
@@ -2319,7 +2425,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         if self.trip is None:
             return True
         s = self.data["settings"]
-        self.sound.engine(t.speed, getattr(t, "throttle", 0), s["engine"] and s["sounds"])
+        self.sound.engine(t.speed, getattr(t, "throttle", 0), s["engine"] and s["sounds"] and not t.outside)
         if s["sounds"]:
             self.traffic_sounds(dt)
         self.hud_timer += dt
