@@ -364,6 +364,9 @@ V: built-in voice on or off.  S: save the game.  F: what town you are driving to
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
 Alt+D/J/G/P/L/O/E/A/C/F/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
 
+Biometric Fingerprint Door Locks & Constant Soundscapes:
+Every home front door uses a Biometric Fingerprint Smart Lock: scan your fingerprint on the Home tab (Alt+O) to unlock or lock before driving, or verify with Check Fingerprint Lock. Realistic building interiors, rooms, weather, and town natural scapes loop seamlessly behind every screen and route.
+
 Fighting & Combat (Alt+C):
 Train in the gym, buy boxing gloves/guards, and challenge sparring partners, street brawlers, or the Heavyweight Champion. Listen for the opponent's next telegraphed attack: throw Jabs or Heavy Kicks to build Combo 2+ for a Combo Finisher, Block to recover stamina and cut damage, or Dodge to evade heavy haymakers and counter! Brew coffee or eat from your Full-Size Kitchen Fridge between bouts to restore HP and stamina.
 
@@ -478,6 +481,13 @@ class Sound:
         self._samples = {}
         self._last_take = {}
         self._scene_pipes = set()
+        self._amb_lock = threading.Lock()
+        self._amb_active = False
+        self._amb_raw = b""
+        self._amb_pos = 0
+        self._amb_pts = 0
+        self._amb_name = None
+        self._amb_vol = 0.0
         self._eng_lock = threading.Lock()
         self._eng_rate = 0.80
         self._eng_mix = 0.0
@@ -492,6 +502,7 @@ class Sound:
         self._eng_sr = 22050
         self._eng_uses_wav = False
         self.eng = None
+        self.amb = None
         self.beep = None
         self.fx = None
         if Gst is None:
@@ -536,7 +547,12 @@ class Sound:
             self.fx = Gst.parse_launch(
                 "audiotestsrc name=src wave=square freq=330 is-live=true ! audioconvert ! "
                 "audiopanorama name=pan method=psychoacoustic ! volume name=vol volume=0 ! autoaudiosink")
-            for p in (self.eng, self.beep, self.fx):
+            amb_caps = "audio/x-raw,format=S16LE,channels=2,rate=22050,layout=interleaved"
+            self.amb = Gst.parse_launch(
+                f"appsrc name=src is-live=true format=time block=false caps=\"{amb_caps}\" ! "
+                "volume name=vol volume=0 ! autoaudiosink")
+            self._el(self.amb, "src").connect("need-data", self._on_amb_need_data)
+            for p in (self.eng, self.amb, self.beep, self.fx):
                 p.set_state(Gst.State.PLAYING)
             self.ok = True
         except GLib.Error:
@@ -582,6 +598,38 @@ class Sound:
                 self._eng_pos = pos
                 self._eng_rev_pos = rpos
                 data = out.tobytes()
+        buf = Gst.Buffer.new_wrapped(data)
+        buf.pts = pts
+        buf.duration = dur
+        src.emit("push-buffer", buf)
+
+    def _on_amb_need_data(self, src, _length):
+        with self._amb_lock:
+            active = self._amb_active
+            raw = self._amb_raw
+            pos = self._amb_pos
+            pts = self._amb_pts
+            need = self.ENG_BLOCK * 4  # stereo S16LE: 4 bytes per frame
+            dur = Gst.util_uint64_scale_int(self.ENG_BLOCK, Gst.SECOND, 22050)
+            self._amb_pts = pts + dur
+            if not active or not raw:
+                data = b"\x00" * need
+            else:
+                total = len(raw)
+                if pos + need <= total:
+                    data = raw[pos:pos + need]
+                    pos = (pos + need) % total
+                else:
+                    rem = need - (total - pos)
+                    parts = [raw[pos:]]
+                    while rem >= total:
+                        parts.append(raw)
+                        rem -= total
+                    if rem > 0:
+                        parts.append(raw[:rem])
+                    data = b"".join(parts)
+                    pos = rem
+                self._amb_pos = pos
         buf = Gst.Buffer.new_wrapped(data)
         buf.pts = pts
         buf.duration = dur
@@ -708,19 +756,53 @@ class Sound:
             self.effect("triangle", 140, 90, 0.35, pan=pan)
 
     def hush(self):
-        """Stop the room or computer sound that is playing."""
+        """Stop the constant room, building, or natural scape soundscape."""
+        if self.ok:
+            with self._amb_lock:
+                self._amb_active = False
+                self._amb_name = None
+                self._amb_vol = 0.0
+            if self.amb is not None:
+                self._el(self.amb, "vol").set_property("volume", 0.0)
         for p in self._scene_pipes & self._fx_pipes:
             self._fx_pipes.discard(p)
             p.get_bus().remove_signal_watch()
             p.set_state(Gst.State.NULL)
         self._scene_pipes = set()
 
-    def scene(self, name, volume=0.6):
-        """Play a room or computer sound in place of the last one."""
-        self.hush()
-        before = set(self._fx_pipes)
-        self._play_wav(name, volume)
-        self._scene_pipes = self._fx_pipes - before
+    def scene(self, name, volume=0.38, loop=True):
+        """Play a constant looping room/building/natural scape sound (or one-shot if loop=False)."""
+        if not loop:
+            before = set(self._fx_pipes)
+            self._play_wav(name, volume)
+            self._scene_pipes = self._fx_pipes - before
+            return
+        if not self.ok:
+            return
+        with self._amb_lock:
+            if self._amb_active and self._amb_name == name and self._amb_raw:
+                if abs(volume - self._amb_vol) > 0.02:
+                    self._amb_vol = volume
+                    if self.amb is not None:
+                        self._el(self.amb, "vol").set_property("volume", volume)
+                return
+        picked = self._pick(name)
+        if picked not in self._samples:
+            return
+        _sr, ch, arr, raw = self._samples[picked]
+        if ch == 1:
+            stereo = array.array("h", [0] * (len(arr) * 2))
+            stereo[0::2] = arr
+            stereo[1::2] = arr
+            raw = stereo.tobytes()
+        with self._amb_lock:
+            self._amb_raw = raw
+            self._amb_pos = 0
+            self._amb_active = True
+            self._amb_name = name
+            self._amb_vol = volume
+        if self.amb is not None:
+            self._el(self.amb, "vol").set_property("volume", volume)
 
     def effect_named(self, name, volume=0.7, pan=0.0):
         self._play_wav(name, volume, pan)
@@ -1023,6 +1105,14 @@ class Sound:
         if not self._play_wav("arena_cheer", 0.75):
             self.seq([523, 659, 784, 1047], gap=100, length=120)
 
+    def fingerprint_scan(self):
+        if not self._play_wav("fingerprint_scan", 0.76):
+            self.seq([720, 960, 1320], gap=75, length=55)
+
+    def fingerprint_denied(self):
+        if not self._play_wav("fingerprint_denied", 0.78):
+            self.seq([240, 165], gap=110, length=90)
+
     def silence(self):
         for tid in list(self._timers):
             GLib.source_remove(tid)
@@ -1031,7 +1121,11 @@ class Sound:
             return
         with self._eng_lock:
             self._eng_active = False
-        for p in (self.eng, self.beep, self.fx):
+        with self._amb_lock:
+            self._amb_active = False
+            self._amb_name = None
+            self._amb_vol = 0.0
+        for p in (self.eng, self.amb, self.beep, self.fx):
             if p is not None:
                 self._el(p, "vol").set_property("volume", 0.0)
         for p in list(self._fx_pipes):
@@ -1041,7 +1135,7 @@ class Sound:
     def shutdown(self):
         self.silence()
         if self.ok:
-            for p in (self.eng, self.beep, self.fx):
+            for p in (self.eng, self.amb, self.beep, self.fx):
                 if p is not None:
                     p.set_state(Gst.State.NULL)
 
@@ -1130,7 +1224,7 @@ def new_save():
         "school": {"lessons": [], "written": False, "cdl": False},
         "home": {
             "owned": [], "active": "apt", "inside": False, "locked": True,
-            "room": 0, "furniture": [], "apt_rented": False, "rent_due": 350,
+            "fingerprint_enrolled": False, "room": 0, "furniture": [], "apt_rented": False, "rent_due": 350,
         },
         "employment": {
             "hired": False, "role_id": None, "role_title": "", "employer": "", "pay": 0, "shifts": 0,
@@ -1180,6 +1274,8 @@ def load_save():
             data[sec] = {}
         for k, v in base[sec].items():
             data[sec].setdefault(k, v)
+    if data["home"].get("apt_rented") or data["home"].get("owned"):
+        data["home"]["fingerprint_enrolled"] = True
     return data
 
 
@@ -2180,6 +2276,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.save()
             self.refresh_all()
             self.notebook.set_current_page(1)
+            if self.snd() and not self.trip:
+                self.sound.scene("page_jobs", 0.34, loop=True)
             self.say(f"Hi {self.data['driver']}! {gift}Here is the job board. Pick a job and press Accept. "
                      "Press F1 any time for help.")
         else:
@@ -2187,6 +2285,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             if gift:
                 self.save()
                 self.refresh_all()
+            if self.snd() and not self.trip:
+                self.sound.scene(PLACE_SOUNDS.get(self.data["city"], "outdoors"), 0.26, loop=True)
             self.say(f"Welcome back, {self.data['driver']}. {gift}You are in {self.data['city']} "
                      f"with {money(self.data['money'])}.")
 
@@ -2435,13 +2535,13 @@ class TruckWindow(Gtk.ApplicationWindow):
         h = self.data["home"]
         if h.get("inside"):
             if self.snd():
-                self.sound.door_lock()
-            self.say("You are still inside your home! Go to Home (Alt+O), unlock your door, step outside, and lock it before leaving.")
+                self.sound.fingerprint_denied()
+            self.say("You are still inside your home! Go to Home (Alt+O), scan your fingerprint to unlock, step outside, and lock it before leaving.")
             return False
         if not h.get("locked"):
             if self.snd():
                 self.sound.warning()
-            self.say("Your apartment or house door is unlocked! Go to Home (Alt+O) and lock your door before leaving.")
+            self.say("Your apartment or house door fingerprint lock is unlocked! Go to Home (Alt+O) and lock your door before leaving.")
             return False
         return True
 
@@ -2912,10 +3012,12 @@ class TruckWindow(Gtk.ApplicationWindow):
         box.pack_start(self.home_info, False, False, 0)
         door_row = Gtk.Box(spacing=8)
         self.rent_apt_btn = big_button("_Rent Apartment ($350)", "Sign lease on Starter Apartment for $350", self.rent_apartment)
-        self.home_lock_btn = big_button("Un_lock or lock door", "Lock or unlock your front door", self.toggle_home_lock)
+        self.home_lock_btn = big_button("Scan _Fingerprint to Unlock", "Scan your biometric fingerprint to lock or unlock the front door", self.toggle_home_lock)
+        self.home_fp_btn = big_button("Check Fin_gerprint Lock", "Verify or re-enroll your biometric fingerprint on this door", self.check_fingerprint_lock)
         self.home_door_btn = big_button("Step _outside or enter", "Go out of or into your apartment or house", self.toggle_home_inside)
         door_row.pack_start(self.rent_apt_btn, False, False, 0)
         door_row.pack_start(self.home_lock_btn, False, False, 0)
+        door_row.pack_start(self.home_fp_btn, False, False, 0)
         door_row.pack_start(self.home_door_btn, False, False, 0)
         door_row.pack_start(big_button("_Walk rooms", "Walk between rooms inside your home", self.walk_home_room), False, False, 0)
         box.pack_start(door_row, False, False, 0)
@@ -2962,7 +3064,8 @@ class TruckWindow(Gtk.ApplicationWindow):
         inv = self.data["inventory"]
         cur = self._active_home()
         lease_txt = "Apartment lease active" if h.get("apt_rented") else "NO APARTMENT RENTED YET ($350 lease)"
-        lock_txt = "Locked" if h.get("locked") else "Unlocked"
+        lock_txt = "Locked (Biometric Fingerprint)" if h.get("locked") else "Unlocked (Fingerprint Verified)"
+        fp_txt = "Enrolled" if h.get("fingerprint_enrolled") else "Not enrolled yet"
         where = f"Inside ({HOME_ROOMS[h.get('room', 0) % len(HOME_ROOMS)]})" if h.get("inside") else "Outside in hallway / porch"
         furn = [it["name"] for it in STORE_ITEMS if it["kind"] == "furniture" and it["id"] in h.get("furniture", [])]
         furn_txt = ", ".join(furn) if furn else "none yet (visit Store)"
@@ -2971,12 +3074,12 @@ class TruckWindow(Gtk.ApplicationWindow):
         spouse_txt = f" Married to {self.data['spouse']}." if self.data.get("spouse") else ""
         self.home_title.set_text(f"Home: {cur['name']} ({cur['city']})  -  {money(self.data['money'])} cash")
         self.home_info.set_text(
-            f"Lease: {lease_txt}. Location: {where}. Front door: {lock_txt}. "
+            f"Lease: {lease_txt}. Location: {where}. Front door: {lock_txt}, Fingerprint ID: {fp_txt}. "
             f"Full-Size Kitchen: Coffee Pot ({inv.get('coffee', 0)} coffee left) and Full-Size Fridge ({inv.get('groceries', 0)} groceries, {inv.get('drinks', 0)} cold drinks). "
             f"Furniture: {furn_txt}. Smokes left: {inv.get('smokes', 0)}.{mall_txt}{spouse_txt}")
         if hasattr(self, "rent_apt_btn"):
             self.rent_apt_btn.set_sensitive(not h.get("apt_rented"))
-        self.home_lock_btn.set_label("Un_lock door" if h.get("locked") else "_Lock door")
+        self.home_lock_btn.set_label("Scan _Fingerprint to Unlock" if h.get("locked") else "_Lock Door (Fingerprint)")
         self.home_door_btn.set_label("Step _outside" if h.get("inside") else "Enter _home")
         for c in self.houses_box.get_children():
             self.houses_box.remove(c)
@@ -3020,27 +3123,49 @@ class TruckWindow(Gtk.ApplicationWindow):
         h["active"] = "apt"
         h["inside"] = True
         h["locked"] = True
+        h["fingerprint_enrolled"] = True
         h["room"] = 0
         if self.snd():
             self.sound.lease_sign()
+            self.room_sound(1200)
         self.save()
         self.refresh_all()
-        self.say(f"Signed apartment lease for {money(rent)} and got your keys! You are inside Starter Apartment with the door locked.")
+        self.say(f"Signed apartment lease for {money(rent)} and enrolled your Biometric Fingerprint Smart Lock! You are inside Starter Apartment with the door locked.")
         return True
 
     def toggle_home_lock(self):
         h = self.data["home"]
         if h.get("active") == "apt" and not h.get("apt_rented") and not h.get("owned"):
-            return self.say("Rent the Starter Apartment ($350) first to get keys for your front door.")
+            if self.snd():
+                self.sound.fingerprint_denied()
+            return self.say("Rent the Starter Apartment ($350) first to enroll your front door fingerprint lock.")
+        h["fingerprint_enrolled"] = True
         h["locked"] = not h.get("locked", True)
         if self.snd():
             self.sound.door_lock() if h["locked"] else self.sound.door_unlock()
         self.save()
         self.refresh_home()
         if h["locked"]:
-            self.say("Door locked." + (" Ready to head out and drive!" if not h.get("inside") else ""))
+            self.say("Fingerprint confirmed! Front door smart lock engaged." + (" Ready to head out and drive!" if not h.get("inside") else ""))
         else:
-            self.say("Door unlocked." + (" You can now step outside." if h.get("inside") else ""))
+            self.say("Fingerprint verified! Smart lock unlocked." + (" You can now step outside." if h.get("inside") else ""))
+        return True
+
+    def check_fingerprint_lock(self):
+        h = self.data["home"]
+        if h.get("active") == "apt" and not h.get("apt_rented") and not h.get("owned"):
+            if self.snd():
+                self.sound.fingerprint_denied()
+            return self.say("Rent the Starter Apartment ($350) or buy a house first to use the front door fingerprint lock.")
+        h["fingerprint_enrolled"] = True
+        if self.snd():
+            self.sound.fingerprint_scan()
+        self.save()
+        self.refresh_home()
+        driver = self.data.get("driver") or "Owner"
+        state_txt = "locked" if h.get("locked") else "unlocked"
+        self.say(f"Fingerprint verified for {driver}! Biometric smart lock active on {self._active_home()['name']} front door (currently {state_txt}).")
+        return True
 
     def toggle_home_inside(self):
         h = self.data["home"]
@@ -3048,8 +3173,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             return self.say("Rent the Starter Apartment ($350) first before moving in!")
         if h.get("locked", True):
             if self.snd():
-                self.sound.door_lock()
-            return self.say("The door is locked! Unlock the door first.")
+                self.sound.fingerprint_denied()
+            return self.say("Access denied! Front door fingerprint lock is engaged. Scan your fingerprint to unlock first.")
         h["inside"] = not h.get("inside", True)
         h["room"] = 0
         if self.snd():
@@ -3063,10 +3188,11 @@ class TruckWindow(Gtk.ApplicationWindow):
             h["room"] = 0
             self.say(f"You step inside {self._active_home()['name']} and close the door.")
         else:
-            self.say("You step outside onto the porch. Lock your door before leaving to drive!")
+            self.say("You step outside onto the porch. Lock your fingerprint smart door before leaving to drive!")
+        return True
 
     def room_sound(self, delay):
-        """The sound of where you are: a room at home, or outdoors."""
+        """Start the constant looping soundscape of where you are: a home room or town natural scape."""
         h = self.data["home"]
         start = (h.get("inside"), h.get("room", 0))
         self.sound.hush()
@@ -3075,7 +3201,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             if not self.snd() or self.trip or start != (h.get("inside"), h.get("room", 0)):
                 return
             self.sound.scene(ROOM_SOUNDS[start[1]] if start[0]
-                             else PLACE_SOUNDS.get(self.data["city"], "outdoors"))
+                             else PLACE_SOUNDS.get(self.data["city"], "outdoors"), 0.36, loop=True)
         self.sound.later(delay, play)
 
     def walk_home_room(self):
@@ -3112,7 +3238,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             return self.say("You switch on your 4K Smart TV and watch the Open World news and weather.")
         if fid == "computer":
             if self.snd():
-                self.sound.scene("computer_on", 0.7)
+                self.sound.scene("computer_on", 0.68, loop=False)
             return self.say(f"You sit at your Home Computer, check jobs in {self.data['city']}, and message friends.")
 
     def brew_coffee(self):
@@ -3207,13 +3333,14 @@ class TruckWindow(Gtk.ApplicationWindow):
         h["active"] = hid
         h["inside"] = True
         h["locked"] = True
+        h["fingerprint_enrolled"] = True
         h["room"] = 0
         self.data["city"] = hs["city"]
         self.new_jobs()
         self.room_sound(1200)
         self.save()
         self.refresh_all()
-        self.say(msg + f"You are now inside {hs['name']} with the front door locked.")
+        self.say(msg + f"You are now inside {hs['name']} with the fingerprint door locked.")
 
     def do_smoke(self):
         if self.trip and not self.trip.outside and self.trip.speed >= 1.0:
@@ -3408,7 +3535,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         if self.snd():
             self.sound.two_steps("indoor_step")
             scene_name = "mall_food_court" if area == "Food Court" else "page_mall"
-            self.sound.later(650, lambda sn=scene_name: self.sound.scene(sn, 0.55))
+            self.sound.later(650, lambda sn=scene_name: self.sound.scene(sn, 0.36, loop=True))
         self.save()
         self.refresh_mall()
         self.say(f"Walked into the Mall {area}.")
@@ -4742,6 +4869,9 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.road.queue_draw()
         if key in ("engine", "sounds") and not value:
             self.sound.silence()
+        elif key == "sounds" and value and not self.trip:
+            self.on_switch_page(self.notebook, self.notebook.get_nth_page(self.notebook.get_current_page()),
+                                self.notebook.get_current_page())
         self.save()
 
     def reset_game(self):
@@ -4789,12 +4919,16 @@ class TruckWindow(Gtk.ApplicationWindow):
     def on_switch_page(self, _nb, _page, num):
         if hasattr(self, "data") and self.snd():
             self.sound.menu_click()
-            self.sound.hush()
             key = next((k for k, p in self.pages.items() if p is _page), "").replace("bank_phone", "bank")
             if key in ("jobs", "store", "mall", "combat", "plane", "bank", "friends", "garage", "school", "jail", "court", "map"):
-                self.sound.scene("page_" + key, 0.5)
+                scene_name = "mall_food_court" if (key == "mall" and self.data.get("mall_area", 0) % len(MALL_AREAS) == 3) else "page_" + key
+                self.sound.scene(scene_name, 0.34, loop=True)
             elif key == "home" and not self.trip:
-                self.room_sound(300)
+                self.room_sound(250)
+            elif not self.trip:
+                self.sound.scene(PLACE_SOUNDS.get(self.data["city"], "outdoors"), 0.26, loop=True)
+            else:
+                self.sound.hush()
         if self.trip and num != 0 and not self.paused:
             self.paused = True
             self.sound.silence()
@@ -4988,8 +5122,6 @@ class TruckWindow(Gtk.ApplicationWindow):
                 self.sound.cab_open()
                 self.sound.later(500, self.sound.footstep)
                 self.sound.later(850, self.sound.cab_close)
-                if not t.rain and not t.night:
-                    self.sound.later(1500, lambda: self.sound.effect_named("outdoors", 0.6))
             self.say("You open the cab door and step outside beside the driver door. "
                      "Use Arrow keys to walk around the truck, or press O to get back in.")
         else:
@@ -5165,26 +5297,25 @@ class TruckWindow(Gtk.ApplicationWindow):
     last_zone = ""
 
     def weather_sounds(self, dt):
-        """Rain is a recording that fades in and out, started again before it ends."""
+        """Maintain constant seamless weather, outdoor, and road natural scape soundscapes."""
         t = self.trip
         zone = t.zone_label(t.pos)
-        if zone != self.last_zone:
-            self.last_zone = zone
+        self.last_zone = zone
+        if t.rain:
+            self.sound.scene("rain", 0.42 if t.outside else 0.22, loop=True)
+            self.thunder_timer -= dt
+            if self.thunder_timer <= 0:
+                self.sound.effect_named("thunder", 0.4, random.uniform(-0.7, 0.7))
+                self.thunder_timer = random.uniform(30, 70)
+        elif t.outside:
+            self.sound.scene("outdoors", 0.38, loop=True)
+        else:
             if zone == "town":
-                self.sound.effect_named("place_city", 0.3)
+                self.sound.scene("place_city", 0.22, loop=True)
             elif zone == "village":
-                self.sound.effect_named("place_farm", 0.3)
-        if not t.rain:
-            self.rain_timer = 0.0
-            return
-        self.rain_timer -= dt
-        self.thunder_timer -= dt
-        if self.rain_timer <= 0:
-            self.sound.effect_named("rain", 0.5 if t.outside else 0.25)
-            self.rain_timer = 6.0
-        if self.thunder_timer <= 0:
-            self.sound.effect_named("thunder", 0.4, random.uniform(-0.7, 0.7))
-            self.thunder_timer = random.uniform(30, 70)
+                self.sound.scene("place_farm", 0.22, loop=True)
+            else:
+                self.sound.scene(PLACE_SOUNDS.get(self.data["city"], "outdoors"), 0.18, loop=True)
 
     def traffic_sounds(self, dt):
         t = self.trip

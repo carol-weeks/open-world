@@ -3,7 +3,7 @@
 Primary owners: Carol Weeks and Joshua Hildebrand.
 
 An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3.
-Start with $50,000 minimum starting cash ($50,467.49 after starter grant) and your own SkyRunner Prop Plane right away, rent your Starter Apartment ($350) or buy any of 14 houses (every home includes a full-size kitchen with a Coffee Pot and Fridge), shop and buy groceries at the Mall, train and battle opponents in the Combat Arena & Gym, get hired at a job on the Job Board before opening a Municipal Bank Account, buy in-game flip phones and smartphones to call/text/use mobile banking, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, fly between towns or run Air Cargo flights, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, furnish your homes from the Store, smoke and drink, make friends, buy a marriage license, and get married to in-game players.
+Start with $50,000 minimum starting cash ($50,467.49 after starter grant) and your own SkyRunner Prop Plane right away, rent your Starter Apartment ($350) or buy any of 14 houses (every home includes a full-size kitchen with a Coffee Pot and Fridge, plus a Biometric Fingerprint Smart Lock on every front door), shop and buy groceries at the Mall, train and battle opponents in the Combat Arena & Gym, get hired at a job on the Job Board before opening a Municipal Bank Account, buy in-game flip phones and smartphones to call/text/use mobile banking, scan your fingerprint to unlock and lock your front door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, fly between towns or run Air Cargo flights, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, furnish your homes from the Store, smoke and drink, make friends, buy a marriage license, and get married to in-game players.
 
 Made for **blind and sighted players**:
 
@@ -23,8 +23,8 @@ Made for **blind and sighted players**:
 - Speed zones, speed cameras and fines, roadworks with lane closures, rain and night driving.
 - Fuel stations on the road, roadside rescue if you run dry, damage and repairs.
 - On-time bonuses, late penalties, a career stats page and a map.
-- Over 150 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
-  low-fuel alarm, refuelling, room/outdoor ambiences for towns and rooms, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
+- Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
+  low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
 ## Keys while driving
 

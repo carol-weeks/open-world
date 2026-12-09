@@ -20,13 +20,15 @@ class OpenWorldTests(unittest.TestCase):
         self.assertIsNotNone(open_world.SOUNDS_DIR)
         self.assertTrue(os.path.isdir(open_world.SOUNDS_DIR))
         wavs = [f for f in os.listdir(open_world.SOUNDS_DIR) if f.endswith(".wav")]
-        self.assertGreaterEqual(len(wavs), 158)
+        self.assertGreaterEqual(len(wavs), 160)
+        for fn in ("fingerprint_scan.wav", "fingerprint_denied.wav", "door_lock.wav", "door_unlock.wav"):
+            self.assertIn(fn, wavs)
         for name in wavs:
             with wave.open(os.path.join(open_world.SOUNDS_DIR, name), "rb") as w:
                 self.assertIn(w.getnchannels(), (1, 2), name)
                 self.assertEqual(w.getsampwidth(), 2, name)
                 self.assertGreater(w.getnframes(), 0, name)
-                if name.startswith(("punch", "kick", "heavy_hit", "block", "whoosh", "hurt", "ko_hit", "fight_bell", "arena_cheer", "page_combat", "page_mall", "mall_food_court", "grocery_scan", "shopping_bag", "coffee_", "fridge_", "eat_meal", "page_plane", "plane_")):
+                if name.startswith(("punch", "kick", "heavy_hit", "block", "whoosh", "hurt", "ko_hit", "fight_bell", "arena_cheer", "page_", "mall_food_court", "grocery_scan", "shopping_bag", "coffee_", "fridge_", "eat_meal", "plane_", "fingerprint_", "door_", "place_", "room_", "outdoors", "rain")):
                     self.assertEqual(w.getframerate(), 22050, name)
                     self.assertEqual(w.getnchannels(), 2, name)
 
@@ -149,6 +151,49 @@ class OpenWorldTests(unittest.TestCase):
         self.assertGreater(data["combat"]["stamina"], 40)
         self.assertTrue(dummy.use_fridge())
         self.assertGreater(data["combat"]["hp"], 50)
+
+    def test_fingerprint_lock_and_soundscapes(self):
+        import types
+        import open_world
+
+        for m in ("fingerprint_scan", "fingerprint_denied", "scene", "hush", "_on_amb_need_data"):
+            self.assertTrue(hasattr(open_world.Sound, m), m)
+        data = open_world.new_save()
+        self.assertIn("fingerprint_enrolled", data["home"])
+        self.assertFalse(data["home"]["fingerprint_enrolled"])
+
+        spoken = []
+        dummy = types.SimpleNamespace(
+            data=data,
+            say=lambda msg, *a, **kw: spoken.append(msg),
+            save=lambda: None,
+            refresh_all=lambda: None,
+            refresh_home=lambda: None,
+            room_sound=lambda d: None,
+            _active_home=lambda: open_world.HOMES[0],
+            snd=lambda: False,
+            check_not_handcuffed=lambda: True,
+        )
+        for fn in ("rent_apartment", "toggle_home_lock", "check_fingerprint_lock", "toggle_home_inside"):
+            setattr(dummy, fn, types.MethodType(getattr(open_world.TruckWindow, fn), dummy))
+
+        self.assertTrue(dummy.rent_apartment())
+        self.assertTrue(data["home"]["fingerprint_enrolled"])
+        self.assertTrue(data["home"]["locked"])
+        # Locked door denies exit
+        dummy.toggle_home_inside()
+        self.assertTrue(data["home"]["inside"])
+        self.assertIn("fingerprint lock", spoken[-1].lower())
+        # Verify & unlock via fingerprint scan
+        self.assertTrue(dummy.check_fingerprint_lock())
+        self.assertIn("fingerprint verified", spoken[-1].lower())
+        self.assertTrue(dummy.toggle_home_lock())
+        self.assertFalse(data["home"]["locked"])
+        self.assertTrue(dummy.toggle_home_inside())
+        self.assertFalse(data["home"]["inside"])
+        # Re-lock outside with fingerprint
+        self.assertTrue(dummy.toggle_home_lock())
+        self.assertTrue(data["home"]["locked"])
 
 
 if __name__ == "__main__":
