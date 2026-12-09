@@ -246,6 +246,30 @@ MALL_ITEMS = [
 
 PLANE_DEF = {"name": "SkyRunner Prop Plane", "fuel_price_per_pct": 2.0}
 
+FIGHTERS = [
+    {"id": "sparring_partner", "name": "Gym Sparring Partner", "hp": 60, "atk": 8, "reward": 120, "xp": 35, "legal": True,
+     "desc": "Safe sanctioned gym sparring bout. Great for building stamina and combo timing."},
+    {"id": "street_brawler", "name": "Alley Street Brawler", "hp": 85, "atk": 12, "reward": 280, "xp": 55, "legal": False,
+     "desc": "Tough street fighter behind the depot. High payout, slight police attention."},
+    {"id": "dock_enforcer", "name": "Harbor Dock Enforcer", "hp": 115, "atk": 15, "reward": 450, "xp": 80, "legal": False,
+     "desc": "Heavy hitter at Harbor Point docks who throws telegraphing haymakers."},
+    {"id": "kickboxer", "name": "Pro Kickboxer", "hp": 140, "atk": 18, "reward": 750, "xp": 110, "legal": True,
+     "desc": "Sanctioned pro kickboxing challenger in the downtown gym ring."},
+    {"id": "underground_king", "name": "Underground Ring King", "hp": 175, "atk": 22, "reward": 1200, "xp": 150, "legal": False,
+     "desc": "Feared underground brawler with crushing power strikes."},
+    {"id": "world_champ", "name": "Open World Heavyweight Champion", "hp": 220, "atk": 26, "reward": 2500, "xp": 220, "legal": True,
+     "desc": "Title bout in the main arena for the Open World Heavyweight Belt."},
+]
+
+COMBAT_GEAR = [
+    {"id": "boxing_gloves", "name": "Pro Leather Boxing Gloves", "price": 250,
+     "desc": "Adds +4 punch and dodge counter damage."},
+    {"id": "shin_guards", "name": "Carbon Shin & Forearm Guards", "price": 500,
+     "desc": "Adds +5 kick damage and cuts blocked damage by 85 percent."},
+    {"id": "mma_belt", "name": "Championship Sparring Belt", "price": 1200,
+     "desc": "Adds +8 to all strikes and raises max HP by +25."},
+]
+
 STORE_ITEMS = [
     {"id": "couch", "name": "Leather Couch", "price": 450, "kind": "furniture",
      "desc": "A comfortable leather couch for your apartment or house."},
@@ -338,7 +362,10 @@ C: check wanted level and handcuffs.  8: list every key.
 M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
-Alt+D/J/G/P/L/O/E/A/F/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Friends, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+Alt+D/J/G/P/L/O/E/A/C/F/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+
+Fighting & Combat (Alt+C):
+Train in the gym, buy boxing gloves/guards, and challenge sparring partners, street brawlers, or the Heavyweight Champion. Listen for the opponent's next telegraphed attack: throw Jabs or Heavy Kicks to build Combo 2+ for a Combo Finisher, Block to recover stamina and cut damage, or Dodge to evade heavy haymakers and counter! Brew coffee or eat from your Full-Size Kitchen Fridge between bouts to restore HP and stamina.
 
 How to drive:
 You set a target speed and the truck speeds up or slows down by itself.
@@ -960,6 +987,42 @@ class Sound:
         if not self._play_wav("plane_land", 0.80):
             self.seq([210, 150, 95], gap=180, length=140)
 
+    def fight_bell(self):
+        if not self._play_wav("fight_bell", 0.80):
+            self.seq([880, 1175], gap=120, length=180)
+
+    def punch(self):
+        if not self._play_wav("punch", 0.80):
+            self.tone(180, 70, 0, 0.35)
+
+    def kick(self):
+        if not self._play_wav("kick", 0.82):
+            self.tone(130, 110, 0, 0.38)
+
+    def heavy_hit(self):
+        if not self._play_wav("heavy_hit", 0.85):
+            self.tone(95, 160, 0, 0.42)
+
+    def block(self):
+        if not self._play_wav("block", 0.78):
+            self.tone(240, 60, 0, 0.30)
+
+    def whoosh(self):
+        if not self._play_wav("whoosh", 0.72):
+            self.effect("pink-noise", 80, 140, 0.25)
+
+    def hurt(self):
+        if not self._play_wav("hurt", 0.82):
+            self.tone(150, 140, 0, 0.35)
+
+    def ko_hit(self):
+        if not self._play_wav("ko_hit", 0.85):
+            self.tone(75, 260, 0, 0.45)
+
+    def arena_cheer(self):
+        if not self._play_wav("arena_cheer", 0.75):
+            self.seq([523, 659, 784, 1047], gap=100, length=120)
+
     def silence(self):
         for tid in list(self._timers):
             GLib.source_remove(tid)
@@ -1086,6 +1149,11 @@ def new_save():
         "plane": {
             "owned": True, "name": "SkyRunner Prop Plane", "fuel": 100.0, "flights": 0, "air_km": 0.0,
         },
+        "combat": {
+            "hp": 100, "max_hp": 100, "stamina": 100, "level": 1, "xp": 0,
+            "wins": 0, "losses": 0, "ko_count": 0, "combo": 0, "gear": [],
+            "champion": False, "active": None,
+        },
         "mall_area": 0,
         "law": {
             "wanted": 0, "in_jail": False, "handcuffed": False,
@@ -1107,7 +1175,7 @@ def load_save():
     base = new_save()
     for k, v in base.items():
         data.setdefault(k, v)
-    for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane"):
+    for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane", "combat"):
         if not isinstance(data.get(sec), dict):
             data[sec] = {}
         for k, v in base[sec].items():
@@ -2012,7 +2080,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             ("garage", "_Garage", self.build_garage), ("plane", "_Plane", self.build_plane),
             ("school", "Driving Schoo_l", self.build_school),
             ("home", "H_ome", self.build_home), ("store", "Stor_e", self.build_store),
-            ("mall", "M_all", self.build_mall), ("friends", "_Friends", self.build_friends),
+            ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
+            ("friends", "_Friends", self.build_friends),
             ("jail", "Ja_il", self.build_jail), ("court", "Co_urthouse", self.build_court),
             ("bank_phone", "_Bank & Phone", self.build_bank_phone),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
@@ -2091,9 +2160,9 @@ class TruckWindow(Gtk.ApplicationWindow):
             intro = Gtk.Label(label=f"Welcome to {APP_NAME}! You arrive in Maple Ridge with "
                                     f"$50,467.49 cash, a starter truck, and your own SkyRunner Prop Plane (Alt+P). "
                                     f"Every home includes a full-size kitchen with a Coffee Pot and Fridge. "
-                                    f"Shop and buy groceries at the Mall (Alt+A), rent your apartment ($350) in Home (Alt+O), "
-                                    f"apply for a job on the Job Board (Alt+J), open your Bank Account and buy a Phone (Alt+B), "
-                                    f"and lock your front door before heading out!\n\n"
+                                    f"Shop and buy groceries at the Mall (Alt+A), fight and train in the Combat Arena (Alt+C), "
+                                    f"rent your apartment ($350) in Home (Alt+O), apply for a job on the Job Board (Alt+J), "
+                                    f"open your Bank Account and buy a Phone (Alt+B), and lock your front door before heading out!\n\n"
                                     "What is your player name?", wrap=True, xalign=0)
             entry = Gtk.Entry(activates_default=True)
             entry.set_text("Driver")
@@ -3056,16 +3125,22 @@ class TruckWindow(Gtk.ApplicationWindow):
             return self.say("Your Coffee Pot is out of coffee! Buy more ground coffee at the Mall (Alt+A).")
         inv["coffee"] -= 1
         inv["buzz"] = 0
+        c = self.data.setdefault("combat", {"hp": 100, "max_hp": 100, "stamina": 100, "level": 1, "xp": 0,
+                                            "wins": 0, "losses": 0, "ko_count": 0, "combo": 0, "gear": [],
+                                            "champion": False, "active": None})
+        c["stamina"] = min(100, c.get("stamina", 100) + 35)
         if self.snd():
             self.sound.coffee_brew()
             self.sound.later(1200, self.sound.coffee_pour)
             self.room_sound(2800)
         self.save()
-        self.refresh_home()
+        self.refresh_all()
         if "espresso_kit" in inv.get("mall_items", []):
-            msg = f"You brew a rich gourmet espresso in your Full-Size Kitchen Coffee Pot and pour a hot mug! {inv['coffee']} coffee left."
+            msg = (f"You brew a rich gourmet espresso in your Full-Size Kitchen Coffee Pot and pour a hot mug! "
+                   f"Combat stamina {c['stamina']}%. {inv['coffee']} coffee left.")
         else:
-            msg = f"You brew a fresh pot in your Full-Size Kitchen Coffee Pot and pour a hot mug! {inv['coffee']} coffee left."
+            msg = (f"You brew a fresh pot in your Full-Size Kitchen Coffee Pot and pour a hot mug! "
+                   f"Combat stamina {c['stamina']}%. {inv['coffee']} coffee left.")
         self.say(msg)
         return True
 
@@ -3082,14 +3157,21 @@ class TruckWindow(Gtk.ApplicationWindow):
             return self.say("You open your Full-Size Fridge, and the shelves are empty! Go to the Mall (Alt+A) to buy groceries.")
         inv["groceries"] -= 1
         inv["buzz"] = 0
+        c = self.data.setdefault("combat", {"hp": 100, "max_hp": 100, "stamina": 100, "level": 1, "xp": 0,
+                                            "wins": 0, "losses": 0, "ko_count": 0, "combo": 0, "gear": [],
+                                            "champion": False, "active": None})
+        c["hp"] = min(c.get("max_hp", 100), c.get("hp", 100) + 40)
+        c["stamina"] = min(100, c.get("stamina", 100) + 25)
         if self.snd():
             self.sound.fridge_open()
             self.sound.later(750, self.sound.eat_meal)
             self.sound.later(1600, self.sound.fridge_close)
             self.room_sound(2400)
         self.save()
-        self.refresh_home()
-        self.say(f"You open your Full-Size Fridge, grab fresh groceries, and enjoy a hearty home-cooked meal! {inv['groceries']} grocery meals left.")
+        self.refresh_all()
+        self.say(
+            f"You open your Full-Size Fridge, grab fresh groceries, and enjoy a hearty home-cooked meal! "
+            f"Combat HP {c['hp']}/{c['max_hp']}, stamina {c['stamina']}%. {inv['groceries']} grocery meals left.")
         return True
 
     def check_kitchen(self):
@@ -3370,7 +3452,12 @@ class TruckWindow(Gtk.ApplicationWindow):
                 self.sound.grocery_scan()
         elif it["kind"] == "mall_meal":
             inv["buzz"] = 0
-            msg = "Enjoyed a hot Mall Food Court Meal! Feeling refreshed."
+            c = self.data.setdefault("combat", {"hp": 100, "max_hp": 100, "stamina": 100, "level": 1, "xp": 0,
+                                                "wins": 0, "losses": 0, "ko_count": 0, "combo": 0, "gear": [],
+                                                "champion": False, "active": None})
+            c["hp"] = min(c.get("max_hp", 100), c.get("hp", 100) + 25)
+            c["stamina"] = min(100, c.get("stamina", 100) + 25)
+            msg = f"Enjoyed a hot Mall Food Court Meal! Combat HP {c['hp']}/{c['max_hp']}, stamina {c['stamina']}%."
             if self.snd():
                 self.sound.cash()
                 self.sound.later(300, self.sound.eat_meal)
@@ -3387,6 +3474,397 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.save()
         self.refresh_all()
         self.say(f"{msg} {money(self.data['money'])} cash left.")
+        return True
+
+    # ---- Fighting & Combat Arena page ------------------------------------
+    def _combat_state(self):
+        return self.data.setdefault("combat", {
+            "hp": 100, "max_hp": 100, "stamina": 100, "level": 1, "xp": 0,
+            "wins": 0, "losses": 0, "ko_count": 0, "combo": 0, "gear": [],
+            "champion": False, "active": None,
+        })
+
+    def _combat_bonuses(self):
+        c = self._combat_state()
+        gear = c.get("gear", [])
+        belt = 8 if "mma_belt" in gear else 0
+        return {
+            "punch": belt + (4 if "boxing_gloves" in gear else 0),
+            "kick": belt + (5 if "shin_guards" in gear else 0),
+            "all": belt,
+            "block_mult": 0.15 if "shin_guards" in gear else 0.25,
+        }
+
+    def build_combat(self):
+        sc_win = Gtk.ScrolledWindow()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        sc_win.add(box)
+        self.combat_title = Gtk.Label(xalign=0)
+        self.combat_title.get_style_context().add_class("title")
+        box.pack_start(self.combat_title, False, False, 0)
+        self.combat_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.combat_info.set_can_focus(True)
+        box.pack_start(self.combat_info, False, False, 0)
+
+        move_row = Gtk.Box(spacing=8)
+        self.jab_btn = big_button("_Jab / Punch", "Fast punch (-10 stamina), builds combo", lambda: self.combat_move("jab"))
+        self.kick_btn = big_button("Heavy _Kick", "Power kick (-22 stamina), breaks guard", lambda: self.combat_move("kick"))
+        self.finisher_btn = big_button("Combo _Finisher", "Massive strike at Combo 2+ (-25 stamina)", lambda: self.combat_move("finisher"))
+        self.block_btn = big_button("_Block & Recover", "Guard incoming hit and recover +25 stamina", lambda: self.combat_move("block"))
+        self.dodge_btn = big_button("_Dodge & Counter", "Evade attack and counter (-15 stamina)", lambda: self.combat_move("dodge"))
+        for b in (self.jab_btn, self.kick_btn, self.finisher_btn, self.block_btn, self.dodge_btn):
+            move_row.pack_start(b, False, False, 0)
+        box.pack_start(move_row, False, False, 0)
+
+        util_row = Gtk.Box(spacing=8)
+        self.start_fight_btn = big_button("Start Selected _Fight", "Challenge the selected opponent", self.start_fight_selected)
+        self.train_gym_btn = big_button("Train & S_par at Gym", "Safe training workout for +20 XP (-15 stamina)", self.train_gym)
+        self.rest_combat_btn = big_button("_Rest & Heal", "Restore full HP & stamina (or forfeit active bout)", self.rest_combat)
+        self.buy_gear_btn = big_button("Buy Selected _Gear", "Buy selected boxing gloves, shin guards, or belt", self.buy_combat_gear_selected)
+        for b in (self.start_fight_btn, self.train_gym_btn, self.rest_combat_btn, self.buy_gear_btn):
+            util_row.pack_start(b, False, False, 0)
+        box.pack_start(util_row, False, False, 0)
+
+        box.pack_start(Gtk.Label(label="Fight Card - Select an Opponent and press Enter or Start Selected Fight:", xalign=0), False, False, 0)
+        self.combat_fighters_list = Gtk.ListBox()
+        name_widget(self.combat_fighters_list, "Combat Arena Fight Card", "Select an opponent and press Enter to fight")
+        self.combat_fighters_list.connect("row-activated", lambda _l, _r: self.start_fight_selected())
+        box.pack_start(self.combat_fighters_list, False, False, 0)
+
+        box.pack_start(Gtk.Label(label="Combat Gear Shop:", xalign=0), False, False, 0)
+        self.combat_gear_list = Gtk.ListBox()
+        name_widget(self.combat_gear_list, "Combat Gear Shop", "Select gear and press Enter to buy")
+        self.combat_gear_list.connect("row-activated", lambda _l, _r: self.buy_combat_gear_selected())
+        box.pack_start(self.combat_gear_list, False, False, 0)
+        return sc_win
+
+    def refresh_combat(self):
+        c = self._combat_state()
+        gear_names = [g["name"] for g in COMBAT_GEAR if g["id"] in c.get("gear", [])]
+        champ_txt = "  [CHAMPION]" if c.get("champion") else ""
+        self.combat_title.set_text(
+            f"Combat Arena & Gym (Level {c['level']}{champ_txt})  -  "
+            f"HP {c['hp']}/{c['max_hp']}  |  Stamina {c['stamina']}%  |  {money(self.data['money'])} cash")
+        active = c.get("active")
+        if active:
+            tele = {"jab": "Quick Punch", "heavy": "Heavy Haymaker (GOOD TIME TO DODGE OR BLOCK!)", "guard": "High Guard (THROW HEAVY KICK!)"}
+            t_txt = tele.get(active.get("intent", "jab"), "Ready")
+            self.combat_info.set_text(
+                f"ACTIVE BOUT Round {active.get('round', 1)} vs {active['name']} ({active['hp']}/{active['max_hp']} HP). "
+                f"Your Combo: {c.get('combo', 0)}. Enemy next stance: {t_txt}. "
+                f"Record: {c['wins']}W-{c['losses']}L ({c['ko_count']} KOs).")
+        else:
+            need_xp = c["level"] * 100
+            self.combat_info.set_text(
+                f"No active fight. Record: {c['wins']} wins, {c['losses']} losses, {c['ko_count']} KOs. "
+                f"XP: {c['xp']}/{need_xp}. Gear: {', '.join(gear_names) if gear_names else 'none yet'}. "
+                "Select an opponent below or Train at Gym.")
+        for b in (self.jab_btn, self.kick_btn, self.block_btn, self.dodge_btn):
+            b.set_sensitive(bool(active))
+        self.finisher_btn.set_sensitive(bool(active and c.get("combo", 0) >= 2))
+        self.start_fight_btn.set_sensitive(not active)
+        self.train_gym_btn.set_sensitive(not active)
+        self.rest_combat_btn.set_label("Forfeit & _Heal" if active else "_Rest & Heal")
+
+        for ch in self.combat_fighters_list.get_children():
+            self.combat_fighters_list.remove(ch)
+        for f in FIGHTERS:
+            kind = "Sanctioned" if f["legal"] else "Street"
+            txt = f"{f['name']} ({kind}, {f['hp']} HP, {f['atk']} ATK, pays {money(f['reward'])}, +{f['xp']} XP). {f['desc']}"
+            row = Gtk.ListBoxRow()
+            row.add(Gtk.Label(label=txt, xalign=0, wrap=True, margin=6))
+            name_widget(row, txt)
+            self.combat_fighters_list.add(row)
+        self.combat_fighters_list.show_all()
+        first_f = self.combat_fighters_list.get_row_at_index(0)
+        if first_f:
+            self.combat_fighters_list.select_row(first_f)
+
+        for ch in self.combat_gear_list.get_children():
+            self.combat_gear_list.remove(ch)
+        for g in COMBAT_GEAR:
+            own = " (Owned)" if g["id"] in c.get("gear", []) else ""
+            txt = f"{g['name']} - {money(g['price'])}{own}. {g['desc']}"
+            row = Gtk.ListBoxRow()
+            row.add(Gtk.Label(label=txt, xalign=0, wrap=True, margin=6))
+            name_widget(row, txt)
+            self.combat_gear_list.add(row)
+        self.combat_gear_list.show_all()
+        first_g = self.combat_gear_list.get_row_at_index(0)
+        if first_g:
+            self.combat_gear_list.select_row(first_g)
+
+    def start_fight_selected(self):
+        row = self.combat_fighters_list.get_selected_row()
+        if row is None:
+            return self.say("Choose an opponent from the Fight Card first.")
+        return self.start_fight(FIGHTERS[row.get_index()])
+
+    def start_fight(self, fighter):
+        if not self.check_not_handcuffed():
+            return False
+        c = self._combat_state()
+        if c.get("active"):
+            return self.say(f"Finish your current fight with {c['active']['name']} first!")
+        if c["hp"] < 20:
+            return self.say("Your HP is too low! Press Rest & Heal or eat from your Kitchen Fridge first.")
+        c["combo"] = 0
+        c["active"] = {
+            "id": fighter["id"], "name": fighter["name"],
+            "hp": fighter["hp"], "max_hp": fighter["hp"],
+            "atk": fighter["atk"], "reward": fighter["reward"],
+            "xp": fighter["xp"], "legal": fighter["legal"],
+            "intent": "jab", "round": 1,
+        }
+        if self.snd():
+            self.sound.fight_bell()
+        self.save()
+        self.refresh_all()
+        self.say(
+            f"Ding ding! Round 1 against {fighter['name']} ({fighter['hp']} HP). "
+            f"You have {c['hp']} HP and {c['stamina']}% stamina. Enemy prepares a Quick Punch!")
+        return True
+
+    def _apply_combat_xp(self, amount):
+        c = self._combat_state()
+        c["xp"] += amount
+        leveled = False
+        while c["xp"] >= c["level"] * 100:
+            c["xp"] -= c["level"] * 100
+            c["level"] += 1
+            c["max_hp"] += 10
+            c["hp"] = c["max_hp"]
+            c["stamina"] = 100
+            leveled = True
+        return leveled
+
+    def combat_move(self, move):
+        c = self._combat_state()
+        act = c.get("active")
+        if not act:
+            return self.say("No active bout right now. Select an opponent to start a fight!")
+        b = self._combat_bonuses()
+        lvl = c.get("level", 1)
+        intent = act.get("intent", "jab")
+        notes = []
+
+        if move == "jab":
+            if c["stamina"] < 10:
+                return self.say("Not enough stamina for Jab! Press Block & Recover.")
+            c["stamina"] -= 10
+            dmg = 12 + 3 * (lvl - 1) + b["punch"]
+            if intent == "guard":
+                dmg = max(5, dmg // 2)
+                notes.append(f"Your jab hits {act['name']}'s guard for {dmg} damage.")
+            else:
+                notes.append(f"Clean jab! Dealt {dmg} damage.")
+            act["hp"] -= dmg
+            c["combo"] = c.get("combo", 0) + 1
+            if self.snd():
+                self.sound.whoosh()
+                self.sound.later(80, self.sound.punch)
+        elif move == "kick":
+            if c["stamina"] < 22:
+                return self.say("Not enough stamina for Heavy Kick! Press Block & Recover.")
+            c["stamina"] -= 22
+            dmg = 22 + 4 * (lvl - 1) + b["kick"]
+            if intent == "guard":
+                dmg += 8
+                notes.append(f"Heavy kick shatters their guard for {dmg} damage!")
+            else:
+                notes.append(f"Heavy kick lands for {dmg} damage!")
+            act["hp"] -= dmg
+            c["combo"] = c.get("combo", 0) + 1
+            if self.snd():
+                self.sound.whoosh()
+                self.sound.later(100, self.sound.kick)
+        elif move == "finisher":
+            if c.get("combo", 0) < 2:
+                return self.say("Build Combo 2 or higher with Jabs or Kicks before using Combo Finisher!")
+            if c["stamina"] < 25:
+                return self.say("Need 25% stamina for Combo Finisher! Block & Recover first.")
+            c["stamina"] -= 25
+            c["combo"] = 0
+            dmg = 38 + 6 * (lvl - 1) + b["all"]
+            act["hp"] -= dmg
+            notes.append(f"Devastating Combo Finisher crashes in for {dmg} damage!")
+            if self.snd():
+                self.sound.whoosh()
+                self.sound.later(90, self.sound.heavy_hit)
+        elif move == "block":
+            c["stamina"] = min(100, c["stamina"] + 25)
+            notes.append(f"You raise a tight guard and recover stamina to {c['stamina']}%.")
+            if self.snd():
+                self.sound.block()
+        elif move == "dodge":
+            if c["stamina"] < 15:
+                return self.say("Not enough stamina to Dodge! Press Block & Recover.")
+            c["stamina"] -= 15
+            if intent in ("heavy", "jab"):
+                counter = 16 + 3 * (lvl - 1) + b["punch"]
+                act["hp"] -= counter
+                c["combo"] = c.get("combo", 0) + 1
+                notes.append(f"Slick dodge! You evade completely and counter for {counter} damage!")
+                if self.snd():
+                    self.sound.whoosh()
+                    self.sound.later(120, self.sound.punch)
+            else:
+                c["stamina"] = min(100, c["stamina"] + 10)
+                notes.append("You slip back while the opponent guards, catching your breath.")
+                if self.snd():
+                    self.sound.whoosh()
+        else:
+            return False
+
+        # Check knockout victory
+        if act["hp"] <= 0:
+            self.data["money"] += act["reward"]
+            self.data["stats"]["earned"] += act["reward"]
+            c["wins"] += 1
+            c["ko_count"] += 1
+            leveled = self._apply_combat_xp(act["xp"])
+            if act["id"] == "world_champ":
+                c["champion"] = True
+            law_note = ""
+            if not act["legal"]:
+                self.data["law"]["wanted"] = min(2, self.data["law"].get("wanted", 0) + 1)
+                law_note = f" Street brawl drew police notice (wanted level {self.data['law']['wanted']})."
+            won_name = act["name"]
+            won_cash = act["reward"]
+            c["active"] = None
+            c["combo"] = 0
+            if self.snd():
+                self.sound.later(140, self.sound.ko_hit)
+                self.sound.later(550, self.sound.arena_cheer)
+                self.sound.later(900, self.sound.cash)
+                self.sound.later(1200, self.sound.fight_bell)
+                if leveled:
+                    self.sound.later(1600, self.sound.fanfare)
+            self.save()
+            self.refresh_all()
+            lvl_msg = f" LEVEL UP to Fighter Level {c['level']}!" if leveled else ""
+            self.say(
+                f"{' '.join(notes)} KNOCKOUT! You defeated {won_name} and won {money(won_cash)} prize cash!{lvl_msg}{law_note}")
+            return True
+
+        # Opponent turn
+        if move == "dodge" and intent in ("heavy", "jab"):
+            taken = 0
+        elif intent == "guard":
+            heal = min(5, act["max_hp"] - act["hp"])
+            act["hp"] += heal
+            taken = 0
+            notes.append(f"{act['name']} holds a high guard and recovers {heal} HP.")
+        else:
+            raw = round(act["atk"] * 1.55) if intent == "heavy" else act["atk"]
+            taken = max(1, round(raw * b["block_mult"])) if move == "block" else raw
+            c["hp"] = max(0, c["hp"] - taken)
+            notes.append(f"{act['name']} lands a {intent} strike for {taken} damage!")
+            if move != "block" and self.snd():
+                self.sound.later(260, self.sound.hurt)
+
+        if c["hp"] <= 0:
+            c["losses"] += 1
+            lost_name = act["name"]
+            c["active"] = None
+            c["combo"] = 0
+            c["hp"] = max(25, c["max_hp"] // 2)
+            c["stamina"] = 100
+            if self.snd():
+                self.sound.later(180, self.sound.ko_hit)
+                self.sound.later(700, self.sound.fight_bell)
+            self.save()
+            self.refresh_all()
+            self.say(
+                f"{' '.join(notes)} Knocked down by {lost_name}! The referee stops the bout. "
+                f"Recovered to {c['hp']} HP and 100% stamina.")
+            return True
+
+        act["round"] = act.get("round", 1) + 1
+        cycle = ("jab", "heavy", "guard")
+        next_intent = cycle[(act["round"] + len(notes)) % 3]
+        act["intent"] = next_intent
+        tele_msg = {
+            "jab": "Next stance: winding up a Quick Punch.",
+            "heavy": "Next stance: telegraphing a Heavy Haymaker - Dodge or Block!",
+            "guard": "Next stance: tight High Guard - break it with Heavy Kick!",
+        }[next_intent]
+        self.save()
+        self.refresh_all()
+        self.say(
+            f"{' '.join(notes)} You: {c['hp']}/{c['max_hp']} HP, {c['stamina']}% stamina, Combo {c['combo']}. "
+            f"{act['name']}: {act['hp']}/{act['max_hp']} HP. {tele_msg}")
+        return True
+
+    def train_gym(self):
+        c = self._combat_state()
+        if c.get("active"):
+            return self.say("Finish your active fight first.")
+        if c["stamina"] < 15:
+            return self.say("Too tired to spar! Brew coffee or Rest & Heal first.")
+        c["stamina"] -= 15
+        leveled = self._apply_combat_xp(20)
+        if self.snd():
+            self.sound.whoosh()
+            self.sound.later(100, self.sound.punch)
+            if leveled:
+                self.sound.later(350, self.sound.fanfare)
+        self.save()
+        self.refresh_all()
+        msg = f"Great gym workout! +20 XP (XP {c['xp']}/{c['level'] * 100}, stamina {c['stamina']}%)."
+        if leveled:
+            msg = f"Workout paid off! LEVEL UP to Fighter Level {c['level']} ({c['max_hp']} max HP)!"
+        self.say(msg)
+        return True
+
+    def rest_combat(self):
+        c = self._combat_state()
+        if c.get("active"):
+            name = c["active"]["name"]
+            c["active"] = None
+            c["combo"] = 0
+            c["losses"] += 1
+            c["hp"] = c["max_hp"]
+            c["stamina"] = 100
+            if self.snd():
+                self.sound.fight_bell()
+            self.save()
+            self.refresh_all()
+            return self.say(f"Threw in the towel against {name} and rested back to full {c['hp']} HP and 100% stamina.")
+        c["hp"] = c["max_hp"]
+        c["stamina"] = 100
+        if self.snd():
+            self.sound.chime()
+        self.save()
+        self.refresh_all()
+        self.say(f"Rested and stretched! Full {c['hp']}/{c['max_hp']} HP and 100% stamina ready.")
+        return True
+
+    def buy_combat_gear_selected(self):
+        row = self.combat_gear_list.get_selected_row()
+        if row is None:
+            return self.say("Select a piece of Combat Gear first.")
+        return self.buy_combat_gear(COMBAT_GEAR[row.get_index()])
+
+    def buy_combat_gear(self, item):
+        if not self.check_not_handcuffed():
+            return False
+        c = self._combat_state()
+        if item["id"] in c.get("gear", []):
+            return self.say(f"You already own {item['name']}.")
+        if item["price"] > self.data["money"]:
+            return self.say(f"{item['name']} costs {money(item['price'])}. You have {money(self.data['money'])}.")
+        self.data["money"] -= item["price"]
+        c.setdefault("gear", []).append(item["id"])
+        if item["id"] == "mma_belt":
+            c["max_hp"] += 25
+            c["hp"] = min(c["max_hp"], c["hp"] + 25)
+        if self.snd():
+            self.sound.cash()
+            self.sound.later(250, self.sound.chime)
+        self.save()
+        self.refresh_all()
+        self.say(f"Equipped {item['name']} for {money(item['price'])}! {money(self.data['money'])} cash left.")
         return True
 
     # ---- Friends & Marriage page -----------------------------------------
@@ -4194,12 +4672,17 @@ class TruckWindow(Gtk.ApplicationWindow):
     def refresh_stats(self):
         s = self.data["stats"]
         law = self.data["law"]
+        p = self.data.get("plane", {})
+        c = self.data.get("combat", {})
         rank = ["Rookie", "Driver", "Road Pro", "Highway Legend", "Trucking Tycoon"][
             min(4, s["deliveries"] // 8)]
+        champ = " Open World Champion." if c.get("champion") else ""
         self.stats_label.set_text(
             f"Driver {self.data['driver']}, rank {rank}. Money {money(self.data['money'])}. "
             f"Deliveries {s['deliveries']}, on time {s['on_time']}. "
-            f"Distance driven {s['km']:.1f} km. Total earned {money(s['earned'])}. "
+            f"Distance driven {s['km']:.1f} km. Plane flights {p.get('flights', 0)} ({p.get('air_km', 0.0):.1f} km). "
+            f"Combat level {c.get('level', 1)} ({c.get('wins', 0)} wins, {c.get('losses', 0)} losses, "
+            f"HP {c.get('hp', 100)}/{c.get('max_hp', 100)}).{champ} Total earned {money(s['earned'])}. "
             f"Speeding fines {money(s['fines'])}. Crashes {s['crashes']}. "
             f"Vehicles passed {law.get('passed', 0)}, stolen {law.get('stolen', 0)}, arrests {law.get('arrests', 0)}. "
             f"Handcuffs: {'LOCKED' if law.get('handcuffed') else 'off'}. "
@@ -4292,6 +4775,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_home()
         self.refresh_store()
         self.refresh_mall()
+        self.refresh_combat()
         self.refresh_friends()
         self.refresh_jail()
         self.refresh_court()
@@ -4307,7 +4791,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.sound.menu_click()
             self.sound.hush()
             key = next((k for k, p in self.pages.items() if p is _page), "").replace("bank_phone", "bank")
-            if key in ("jobs", "store", "mall", "plane", "bank", "friends", "garage", "school", "jail", "court", "map"):
+            if key in ("jobs", "store", "mall", "combat", "plane", "bank", "friends", "garage", "school", "jail", "court", "map"):
                 self.sound.scene("page_" + key, 0.5)
             elif key == "home" and not self.trip:
                 self.room_sound(300)
