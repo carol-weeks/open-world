@@ -1,7 +1,9 @@
 # Open World
 
-An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3 (originally Open Road Trucker).
-Start with $1,000 cash, rent your Starter Apartment ($350), get hired at a job on the Job Board before opening a Municipal Bank Account, buy in-game flip phones and smartphones to call/text/use mobile banking, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, buy two houses, furnish them from the Store (couch, TV, computer), smoke and drink, make friends, buy a marriage license, and get married to in-game players.
+Primary owners: Carol Weeks and Joshua Hildebrand.
+
+An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3.
+Start with your driver grant ($50,467.49 for players), rent your Starter Apartment ($350), get hired at a job on the Job Board before opening a Municipal Bank Account, buy in-game flip phones and smartphones to call/text/use mobile banking, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, buy homes across 14 towns, furnish them from the Store (couch, TV, computer), smoke and drink, make friends, buy a marriage license, and get married to in-game players.
 
 Made for **blind and sighted players**:
 
@@ -16,13 +18,13 @@ Made for **blind and sighted players**:
 
 ## Features
 
-- 10 towns and 12 cargo types. Some cargo is fragile or hazardous, and some needs a bigger truck.
-- 4 trucks to buy, plus engine, fuel tank and eco upgrades.
+- 14 towns (including Ocean Bay, Snowpeak, Willow Farm, and Desert Springs) and 12 cargo types. Some cargo is fragile or hazardous, and some needs a bigger truck.
+- 4 trucks to buy plus pickup/sports cars, engine, fuel tank and eco upgrades, and over a dozen homes across the map.
 - Speed zones, speed cameras and fines, roadworks with lane closures, rain and night driving.
 - Fuel stations on the road, roadside rescue if you run dry, damage and repairs.
 - On-time bonuses, late penalties, a career stats page and a map.
-- Sound effects: engine, gear changes, indicators, horn, air brakes, crashes, camera flash,
-  low-fuel alarm, refuelling, signs ahead, and a delivery tune.
+- Over 120 spatial stereo sound effects: engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
+  low-fuel alarm, refuelling, room/outdoor ambiences for towns and rooms, page transitions, and delivery tunes.
 
 ## Keys while driving
 
@@ -56,7 +58,7 @@ nix-build              # builds ./result/bin/open-world
 
 Or for development: `nix-shell --run "python3 open_world.py"`.
 
-Your saved game is in `~/.local/share/open-world/save.json` (and existing `~/.local/share/open-road-trucker/save.json` saves are imported automatically on first run).
+Your saved game is in `~/.local/share/open-world/save.json`.
 
 ## Android phone app
 
@@ -64,7 +66,7 @@ For the Android version, see [open-world-android](https://github.com/sona-groop/
 
 ## License
 
-Copyright (C) 2026 carol.
+Copyright (C) 2026 Carol Weeks and Joshua Hildebrand.
 This program is free software: you can redistribute it and/or modify it under the terms of the
 GNU Affero General Public License version 3 or later. See [LICENSE](LICENSE).
 

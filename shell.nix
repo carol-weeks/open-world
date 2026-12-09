@@ -1,3 +1,4 @@
+# Primary owners: Carol Weeks and Joshua Hildebrand
 { pkgs ? import <nixpkgs> { } }:
 pkgs.mkShell {
   nativeBuildInputs = [ (pkgs.wrapGAppsHook3 or pkgs.wrapGAppsHook) pkgs.gobject-introspection ];

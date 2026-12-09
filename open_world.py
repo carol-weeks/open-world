@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Open Road Trucker - an accessible truck driving game for GTK3.
+# Primary owners: Carol Weeks and Joshua Hildebrand
+"""Open World - an accessible open-world driving and life game for GTK3.
 
 Pick up cargo jobs, drive your truck between towns, watch your speed,
 fuel and the traffic, and deliver on time to earn money for bigger trucks.
@@ -13,7 +14,7 @@ Built for blind and sighted players:
     (espeak-ng) and sent to screen readers such as Orca
   * large text and high contrast options
 
-Copyright (C) 2026 carol. Licensed under the GNU AGPL version 3 or later.
+Copyright (C) 2026 Carol Weeks and Joshua Hildebrand. Licensed under the GNU AGPL version 3 or later.
 """
 
 import array
@@ -45,20 +46,9 @@ except (ValueError, ImportError):
     Gst = None
 
 APP_NAME = "Open World"
-_LEGACY_DATA_DIR = os.path.join(GLib.get_user_data_dir(), "open-road-trucker")
 DATA_DIR = os.path.join(GLib.get_user_data_dir(), "open-world")
 SAVE_FILE = os.path.join(DATA_DIR, "save.json")
 PLAYERS_FILE = os.path.join(DATA_DIR, "players.json")
-if not os.path.exists(SAVE_FILE) and os.path.isfile(os.path.join(_LEGACY_DATA_DIR, "save.json")):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    for _fn in ("save.json", "players.json"):
-        _src = os.path.join(_LEGACY_DATA_DIR, _fn)
-        _dst = os.path.join(DATA_DIR, _fn)
-        if os.path.isfile(_src) and not os.path.exists(_dst):
-            try:
-                shutil.copy2(_src, _dst)
-            except OSError:
-                pass
 
 # --------------------------------------------------------------------------
 # Game data
@@ -67,7 +57,8 @@ CITIES = {
     "Maple Ridge": (0, 0), "Ironport": (9, 2), "Cedar Falls": (4, 8),
     "Sunvale": (13, 9), "Harbor Point": (-6, 6), "Redstone": (7, -6),
     "Lakeshore": (-4, -7), "Pine Junction": (15, -3), "Granite City": (-10, -1),
-    "Westbrook": (2, 14),
+    "Westbrook": (2, 14), "Ocean Bay": (-12, 9), "Snowpeak": (10, -11),
+    "Willow Farm": (-8, -12), "Desert Springs": (18, 4),
 }
 
 # name, class needed, pay per km, weight (0-1), fragile, hazardous
@@ -166,8 +157,51 @@ HOMES = [
      "desc": "House 1: A cozy 2-bedroom lakeside house with a front porch and driveway."},
     {"id": "house2", "name": "Sunvale Estate", "city": "Sunvale", "price": 18000,
      "desc": "House 2: A spacious modern house with a large living room and big garage."},
+    {"id": "loft", "name": "Ironport Loft", "city": "Ironport", "price": 9500,
+     "desc": "A brick loft above the busy streets of Ironport."},
+    {"id": "cabin", "name": "Cedar Falls Cabin", "city": "Cedar Falls", "price": 12000,
+     "desc": "A wooden cabin beside the running water at Cedar Falls."},
+    {"id": "boat", "name": "Harbor Point Houseboat", "city": "Harbor Point", "price": 24000,
+     "desc": "A houseboat in the harbor, with gulls and ship horns."},
+    {"id": "log", "name": "Pine Junction Log Home", "city": "Pine Junction", "price": 28000,
+     "desc": "A log home deep in the pine forest, full of birdsong."},
+    {"id": "ranch", "name": "Redstone Ranch", "city": "Redstone", "price": 32000,
+     "desc": "A desert ranch where the wind blows over the red rocks."},
+    {"id": "farm", "name": "Westbrook Farmhouse", "city": "Westbrook", "price": 45000,
+     "desc": "A farmhouse with roosters and sheep outside."},
+    {"id": "homestead", "name": "Willow Farm Homestead", "city": "Willow Farm", "price": 60000,
+     "desc": "A big country homestead with fields all around."},
+    {"id": "villa", "name": "Desert Springs Villa", "city": "Desert Springs", "price": 140000,
+     "desc": "A quiet villa in the warm desert."},
+    {"id": "penthouse", "name": "Granite City Penthouse", "city": "Granite City", "price": 185000,
+     "desc": "The top floor of a tower, high over the city traffic."},
+    {"id": "chalet", "name": "Snowpeak Chalet", "city": "Snowpeak", "price": 275000,
+     "desc": "A ski chalet high in the windy mountains."},
+    {"id": "beach", "name": "Ocean Bay Beach House", "city": "Ocean Bay", "price": 320000,
+     "desc": "A beach house with the waves at your door."},
+    {"id": "mansion", "name": "Ocean Bay Mansion", "city": "Ocean Bay", "price": 1500000,
+     "desc": "The grandest home in Open World, on its own private beach."},
 ]
 
+# Which recording is heard outdoors in each place.
+PLACE_SOUNDS = {
+    "Maple Ridge": "place_forest",
+    "Ironport": "place_city",
+    "Cedar Falls": "place_stream",
+    "Sunvale": "place_city",
+    "Harbor Point": "place_harbor",
+    "Redstone": "place_desert",
+    "Lakeshore": "place_lake",
+    "Pine Junction": "place_forest",
+    "Granite City": "place_city",
+    "Westbrook": "place_farm",
+    "Ocean Bay": "place_beach",
+    "Snowpeak": "place_mountain",
+    "Willow Farm": "place_farm",
+    "Desert Springs": "place_desert",
+}
+
+ROOM_SOUNDS = ["room_hall", "room_living", "room_desk", "room_kitchen"]
 HOME_ROOMS = [
     "Front Door Hallway",
     "Living Room",
@@ -340,9 +374,7 @@ class Speaker:
 HERE = os.path.dirname(os.path.realpath(__file__))
 SOUNDS_DIR = next((p for p in (
     os.environ.get("OPEN_WORLD_SOUNDS", ""),
-    os.environ.get("OPEN_ROAD_TRUCKER_SOUNDS", ""),
     os.path.join(HERE, "..", "share", "open-world", "sounds"),
-    os.path.join(HERE, "..", "share", "open-road-trucker", "sounds"),
     os.path.join(HERE, "sounds"),
 ) if p and os.path.isdir(p)), None)
 
@@ -380,6 +412,8 @@ class Sound:
         self._timers = set()
         self._fx_pipes = set()
         self._samples = {}
+        self._last_take = {}
+        self._scene_pipes = set()
         self._eng_lock = threading.Lock()
         self._eng_rate = 0.80
         self._eng_mix = 0.0
@@ -515,7 +549,19 @@ class Sound:
             freq = 38 + speed_kmh * 0.45 + within * 18
             self._el(self.eng, "src").set_property("freq", freq)
 
+    def _pick(self, name):
+        """Some sounds have several recordings (footstep, footstep_2, ...).
+        Choose one at random, never the same one twice running."""
+        takes = [n for n in self._samples
+                 if n == name or (n.startswith(name + "_") and n[len(name) + 1:].isdigit())]
+        fresh = [n for n in takes if n != self._last_take.get(name)] or takes
+        if not fresh:
+            return name
+        self._last_take[name] = random.choice(fresh)
+        return self._last_take[name]
+
     def _play_wav(self, name, volume=0.75, pan=0.0):
+        name = self._pick(name)
         if not self.ok or name not in self._samples:
             return False
         sr, ch, _arr, raw = self._samples[name]
@@ -596,6 +642,36 @@ class Sound:
         name = "lorry_beside" if kind == "lorry" else "car_beside"
         if not self._play_wav(name, 0.52, pan):
             self.effect("triangle", 140, 90, 0.35, pan=pan)
+
+    def hush(self):
+        """Stop the room or computer sound that is playing."""
+        for p in self._scene_pipes & self._fx_pipes:
+            self._fx_pipes.discard(p)
+            p.get_bus().remove_signal_watch()
+            p.set_state(Gst.State.NULL)
+        self._scene_pipes = set()
+
+    def scene(self, name, volume=0.6):
+        """Play a room or computer sound in place of the last one."""
+        self.hush()
+        before = set(self._fx_pipes)
+        self._play_wav(name, volume)
+        self._scene_pipes = self._fx_pipes - before
+
+    def effect_named(self, name, volume=0.7, pan=0.0):
+        self._play_wav(name, volume, pan)
+
+    def cab_open(self):
+        if not self._play_wav("cab_open", 0.75):
+            self.door_open()
+
+    def cab_close(self):
+        if not self._play_wav("cab_close", 0.75):
+            self.door_close()
+
+    def two_steps(self, name, pan=0.0):
+        self._play_wav(name, 0.62, pan)
+        self.later(400, lambda: self._play_wav(name, 0.62, pan))
 
     def door_open(self):
         if not self._play_wav("door_open", 0.68):
@@ -877,9 +953,25 @@ row:selected, row:focus { background-color: #0000aa; }
 # --------------------------------------------------------------------------
 # Save data
 # --------------------------------------------------------------------------
+# Money every player is given once. The makers of the game get more.
+DEVELOPERS = ("josh", "joshua", "carol", "chase", "kevin")
+DEVELOPER_MONEY, PLAYER_MONEY = 2365946, 50467.49
+
+
+def grant_money(d):
+    if not d["driver"].strip() or d.get("grant"):
+        return ""
+    dev = d["driver"].split()[0].lower() in DEVELOPERS
+    d["money"] += DEVELOPER_MONEY if dev else PLAYER_MONEY
+    d["grant"] = True
+    if dev:
+        return "You are a developer of this game, so you were given $2,365,946. "
+    return "You were given $50,467.49 to spend. "
+
+
 def new_save():
     return {
-        "driver": "", "money": 1000, "city": "Maple Ridge", "owned": [0], "truck": 0,
+        "driver": "", "grant": False, "money": 0, "city": "Maple Ridge", "owned": [0], "truck": 0,
         "fuel": TRUCKS[0][5], "damage": 0.0,
         "upgrades": {"0": {"engine": 0, "tank": 0, "eco": 0}},
         "stats": {"deliveries": 0, "km": 0.0, "earned": 0, "fines": 0, "crashes": 0, "on_time": 0},
@@ -1901,7 +1993,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             box.set_spacing(8)
             box.set_border_width(12)
             intro = Gtk.Label(label=f"Welcome to {APP_NAME}! You arrive in Maple Ridge with "
-                                    f"$1,000 cash and a starter truck. Rent your apartment ($350) in Home (Alt+O), "
+                                    f"$50,467.49 cash and a starter truck. Rent your apartment ($350) in Home (Alt+O), "
                                     f"apply for a job on the Job Board (Alt+J), open your Bank Account and buy a Phone (Alt+B), "
                                     f"and lock your front door before heading out on the road!\n\n"
                                     "What is your player name?", wrap=True, xalign=0)
@@ -1917,12 +2009,18 @@ class TruckWindow(Gtk.ApplicationWindow):
             dlg.run()
             self.data["driver"] = entry.get_text().strip() or "Driver"
             dlg.destroy()
+            gift = grant_money(self.data)
             self.save()
+            self.refresh_all()
             self.notebook.set_current_page(1)
-            self.say(f"Hi {self.data['driver']}! Here is the job board. Pick a job and press Accept. "
+            self.say(f"Hi {self.data['driver']}! {gift}Here is the job board. Pick a job and press Accept. "
                      "Press F1 any time for help.")
         else:
-            self.say(f"Welcome back, {self.data['driver']}. You are in {self.data['city']} "
+            gift = grant_money(self.data)
+            if gift:
+                self.save()
+                self.refresh_all()
+            self.say(f"Welcome back, {self.data['driver']}. {gift}You are in {self.data['city']} "
                      f"with {money(self.data['money'])}.")
 
     # ---- Drive page ------------------------------------------------------
@@ -2202,7 +2300,9 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.paused = False
         self.notebook.set_current_page(0)
         self.road.grab_focus()
+        self.sound.hush()
         if self.snd():
+            self.sound.effect_named("seat_belt")
             self.sound.engine_start(self.active_sound_kind())
         extra = []
         if self.trip.rain:
@@ -2385,6 +2485,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             if self.snd():
                 self.sound.fanfare()
                 self.sound.later(1000, self.sound.cash)
+                self.sound.later(1400, lambda: self.sound.effect_named("applause"))
         else:
             msg += " You need 5 correct to pass. Try again anytime."
             if self.snd():
@@ -2652,10 +2753,12 @@ class TruckWindow(Gtk.ApplicationWindow):
                 self.sound.door_lock()
             return self.say("The door is locked! Unlock the door first.")
         h["inside"] = not h.get("inside", True)
+        h["room"] = 0
         if self.snd():
+            self.room_sound(1700)
             self.sound.door_open()
-            self.sound.later(420, self.sound.indoor_step)
-            self.sound.later(760, self.sound.door_close)
+            self.sound.later(700, self.sound.indoor_step if h["inside"] else self.sound.footstep)
+            self.sound.later(1150, self.sound.door_close)
         self.save()
         self.refresh_home()
         if h["inside"]:
@@ -2664,13 +2767,29 @@ class TruckWindow(Gtk.ApplicationWindow):
         else:
             self.say("You step outside onto the porch. Lock your door before leaving to drive!")
 
+    def room_sound(self, delay):
+        """The sound of where you are: a room at home, or outdoors."""
+        h = self.data["home"]
+        start = (h.get("inside"), h.get("room", 0))
+        self.sound.hush()
+
+        def play():
+            if not self.snd() or self.trip or start != (h.get("inside"), h.get("room", 0)):
+                return
+            self.sound.scene(ROOM_SOUNDS[start[1]] if start[0]
+                             else PLACE_SOUNDS.get(self.data["city"], "outdoors"))
+        self.sound.later(delay, play)
+
     def walk_home_room(self):
         h = self.data["home"]
         if not h.get("inside"):
             return self.say("Unlock and enter your home first to walk through the rooms.")
         h["room"] = (h.get("room", 0) + 1) % len(HOME_ROOMS)
         if self.snd():
-            self.sound.indoor_step()
+            self.room_sound(700)
+            # Soft carpet in the living room, wooden floor in the others.
+            carpet = HOME_ROOMS[h["room"]] == "Living Room"
+            self.sound.two_steps("carpet_step" if carpet else "indoor_step")
         room = HOME_ROOMS[h["room"]]
         self.save()
         self.refresh_home()
@@ -2695,7 +2814,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             return self.say("You switch on your 4K Smart TV and watch the Open World news and weather.")
         if fid == "computer":
             if self.snd():
-                self.sound.computer_on()
+                self.sound.scene("computer_on", 0.7)
             return self.say(f"You sit at your Home Computer, check jobs in {self.data['city']}, and message friends.")
 
     def buy_or_switch_home(self, hid):
@@ -2721,6 +2840,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         h["room"] = 0
         self.data["city"] = hs["city"]
         self.new_jobs()
+        self.room_sound(1200)
         self.save()
         self.refresh_all()
         self.say(msg + f"You are now inside {hs['name']} with the front door locked.")
@@ -2948,6 +3068,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         if self.snd():
             self.sound.wedding_bells()
             self.sound.later(1200, self.sound.fanfare)
+            self.sound.later(2600, lambda: self.sound.effect_named("applause"))
         self.save()
         self.refresh_all()
         self.say(f"Congratulations! You and {p['name']} are now married in Open World!")
@@ -3027,6 +3148,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         target = self._street_target(sv)
         if self.snd():
             self.sound.car_breakin()
+            self.sound.later(1300, lambda: self.sound.effect_named("dog_bark"))
         self.broken_in_targets.add(target["id"])
         roll = random.random() if rng_val is None else rng_val
         if roll < target["alarm_risk"]:
@@ -3770,6 +3892,12 @@ class TruckWindow(Gtk.ApplicationWindow):
     def on_switch_page(self, _nb, _page, num):
         if hasattr(self, "data") and self.snd():
             self.sound.menu_click()
+            self.sound.hush()
+            key = next((k for k, p in self.pages.items() if p is _page), "").replace("bank_phone", "bank")
+            if key in ("jobs", "store", "bank", "friends", "garage", "school", "jail", "court", "map"):
+                self.sound.scene("page_" + key, 0.5)
+            elif key == "home" and not self.trip:
+                self.room_sound(300)
         if self.trip and num != 0 and not self.paused:
             self.paused = True
             self.sound.silence()
@@ -3820,7 +3948,8 @@ class TruckWindow(Gtk.ApplicationWindow):
                 dx, dy = walk_keys[k]
                 moved, pan, msg = t.walk(dx, dy)
                 if moved and self.snd():
-                    self.sound.footstep(pan)
+                    # The passenger side is grass; everywhere else is tarmac.
+                    self.sound.two_steps("grass_step" if self.trip.walk_x > 0 else "footstep", pan)
                 self.say(msg)
                 self.road.queue_draw()
                 return True
@@ -3852,6 +3981,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             t.target = 0
             if self.snd():
                 self.sound.air_brake()
+                if t.speed > 60:
+                    self.sound.effect_named("skid", 0.55)
             if t.speed > 60 and t.job["fragile"]:
                 t.damage_cargo = min(100, t.damage_cargo + 4)
                 self.say("Hard braking! The fragile cargo shifted.")
@@ -3957,15 +4088,19 @@ class TruckWindow(Gtk.ApplicationWindow):
             t.outside = True
             t.walk_x, t.walk_y = -1, 0
             if self.snd():
-                self.sound.door_open()
-                self.sound.later(450, self.sound.door_close)
+                self.sound.cab_open()
+                self.sound.later(500, self.sound.footstep)
+                self.sound.later(850, self.sound.cab_close)
+                if not t.rain and not t.night:
+                    self.sound.later(1500, lambda: self.sound.effect_named("outdoors", 0.6))
             self.say("You open the cab door and step outside beside the driver door. "
                      "Use Arrow keys to walk around the truck, or press O to get back in.")
         else:
             t.outside = False
             if self.snd():
-                self.sound.door_open()
-                self.sound.later(450, self.sound.door_close)
+                self.sound.cab_open()
+                self.sound.later(850, self.sound.cab_close)
+                self.sound.later(1500, lambda: self.sound.effect_named("seat_belt"))
             self.say("You climb back into the cab and close the door. Press Up arrow to drive.")
         self.update_hud_labels()
         self.road.queue_draw()
@@ -4120,12 +4255,39 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.sound.engine(t.speed, getattr(t, "throttle", 0), s["engine"] and s["sounds"] and not t.outside, vkind)
         if s["sounds"]:
             self.traffic_sounds(dt)
+            self.weather_sounds(dt)
         self.hud_timer += dt
         if self.hud_timer > 0.25:
             self.hud_timer = 0
             self.update_hud_labels()
         self.road.queue_draw()
         return True
+
+    rain_timer = 0.0
+    thunder_timer = 15.0
+    last_zone = ""
+
+    def weather_sounds(self, dt):
+        """Rain is a recording that fades in and out, started again before it ends."""
+        t = self.trip
+        zone = t.zone_label(t.pos)
+        if zone != self.last_zone:
+            self.last_zone = zone
+            if zone == "town":
+                self.sound.effect_named("place_city", 0.3)
+            elif zone == "village":
+                self.sound.effect_named("place_farm", 0.3)
+        if not t.rain:
+            self.rain_timer = 0.0
+            return
+        self.rain_timer -= dt
+        self.thunder_timer -= dt
+        if self.rain_timer <= 0:
+            self.sound.effect_named("rain", 0.5 if t.outside else 0.25)
+            self.rain_timer = 6.0
+        if self.thunder_timer <= 0:
+            self.sound.effect_named("thunder", 0.4, random.uniform(-0.7, 0.7))
+            self.thunder_timer = random.uniform(30, 70)
 
     def traffic_sounds(self, dt):
         t = self.trip
@@ -4307,6 +4469,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.sound.air_brake()
             self.sound.later(800, self.sound.fanfare)
             self.sound.later(1800, self.sound.cash)
+            self.room_sound(3000)
         self.new_jobs()
         self.save()
         self.refresh_all()

@@ -20,7 +20,7 @@ class OpenWorldTests(unittest.TestCase):
         self.assertIsNotNone(open_world.SOUNDS_DIR)
         self.assertTrue(os.path.isdir(open_world.SOUNDS_DIR))
         wavs = [f for f in os.listdir(open_world.SOUNDS_DIR) if f.endswith(".wav")]
-        self.assertGreaterEqual(len(wavs), 58)
+        self.assertGreaterEqual(len(wavs), 120)
         for name in wavs:
             with wave.open(os.path.join(open_world.SOUNDS_DIR, name), "rb") as w:
                 self.assertIn(w.getnchannels(), (1, 2), name)
@@ -39,15 +39,28 @@ class OpenWorldTests(unittest.TestCase):
                 open_world.DATA_DIR = tmp
                 open_world.SAVE_FILE = os.path.join(tmp, "save.json")
                 data = open_world.new_save()
-                self.assertEqual(data["money"], 1000)
+                self.assertEqual(data["money"], 0)
+                self.assertFalse(data["grant"])
                 self.assertFalse(data["home"]["apt_rented"])
                 self.assertEqual(data["home"]["rent_due"], 350)
                 self.assertFalse(data["employment"]["hired"])
                 self.assertFalse(data["bank"]["opened"])
                 open_world.write_save(data)
                 loaded = open_world.load_save()
-                self.assertEqual(loaded["money"], 1000)
+                self.assertEqual(loaded["money"], 0)
                 self.assertEqual(loaded["day"], 1)
+
+                player_data = open_world.new_save()
+                player_data["driver"] = "Alex"
+                open_world.grant_money(player_data)
+                self.assertEqual(player_data["money"], 50467.49)
+                self.assertTrue(player_data["grant"])
+
+                dev_data = open_world.new_save()
+                dev_data["driver"] = "Josh"
+                open_world.grant_money(dev_data)
+                self.assertEqual(dev_data["money"], 2365946)
+                self.assertTrue(dev_data["grant"])
             finally:
                 open_world.DATA_DIR = old_data_dir
                 open_world.SAVE_FILE = old_save
