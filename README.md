@@ -3,7 +3,7 @@
 Primary owners: Carol Weeks and Joshua Hildebrand.
 
 An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3.
-Start with your driver grant ($50,467.49 for players), rent your Starter Apartment ($350), get hired at a job on the Job Board before opening a Municipal Bank Account, buy in-game flip phones and smartphones to call/text/use mobile banking, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, buy homes across 14 towns, furnish them from the Store (couch, TV, computer), smoke and drink, make friends, buy a marriage license, and get married to in-game players.
+Start with $50,000 minimum starting cash ($50,467.49 after starter grant) and your own SkyRunner Prop Plane right away, rent your Starter Apartment ($350) or buy any of 14 houses (every home includes a full-size kitchen with a Coffee Pot and Fridge), shop and buy groceries at the Mall, get hired at a job on the Job Board before opening a Municipal Bank Account, buy in-game flip phones and smartphones to call/text/use mobile banking, unlock and lock your door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, fly between towns or run Air Cargo flights, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, furnish your homes from the Store, smoke and drink, make friends, buy a marriage license, and get married to in-game players.
 
 Made for **blind and sighted players**:
 
@@ -23,8 +23,8 @@ Made for **blind and sighted players**:
 - Speed zones, speed cameras and fines, roadworks with lane closures, rain and night driving.
 - Fuel stations on the road, roadside rescue if you run dry, damage and repairs.
 - On-time bonuses, late penalties, a career stats page and a map.
-- Over 120 spatial stereo sound effects: engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
-  low-fuel alarm, refuelling, room/outdoor ambiences for towns and rooms, page transitions, and delivery tunes.
+- Over 140 spatial stereo sound effects: engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
+  low-fuel alarm, refuelling, room/outdoor ambiences for towns and rooms, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, page transitions, and delivery tunes.
 
 ## Keys while driving
 
@@ -47,7 +47,7 @@ Made for **blind and sighted players**:
 | S | save |
 | P or Esc | pause |
 | F1 | help, F6 focus the road |
-| Alt+D/J/G/L/O/E/F/I/U/M/S/T/H | Drive, Jobs, Garage, School, Home, Store, Friends, Jail, Courthouse, Map, Stats, Settings, Help |
+| Alt+D/J/G/P/L/O/E/A/F/I/U/B/M/S/T/H | Drive, Jobs, Garage, Plane, School, Home, Store, Mall, Friends, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help |
 
 ## Build and run on NixOS
 

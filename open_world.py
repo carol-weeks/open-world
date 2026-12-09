@@ -152,35 +152,35 @@ SIDE_NAMES = {0: "left lane", 1: "middle lane", 2: "right lane"}
 
 HOMES = [
     {"id": "apt", "name": "Starter Apartment", "city": "Maple Ridge", "price": 0,
-     "desc": "Your starter apartment in Maple Ridge. Remember to unlock to step out and lock before leaving."},
+     "desc": "Your starter apartment in Maple Ridge with a full-size kitchen, Coffee Pot, and Fridge. Unlock to step out and lock before leaving."},
     {"id": "house1", "name": "Lakeside Cottage", "city": "Lakeshore", "price": 6500,
-     "desc": "House 1: A cozy 2-bedroom lakeside house with a front porch and driveway."},
+     "desc": "House 1: Cozy 2-bedroom lakeside house with full-size kitchen, Coffee Pot, Fridge, front porch, and driveway."},
     {"id": "house2", "name": "Sunvale Estate", "city": "Sunvale", "price": 18000,
-     "desc": "House 2: A spacious modern house with a large living room and big garage."},
+     "desc": "House 2: Spacious modern house with full-size kitchen, Coffee Pot, Fridge, large living room, and big garage."},
     {"id": "loft", "name": "Ironport Loft", "city": "Ironport", "price": 9500,
-     "desc": "A brick loft above the busy streets of Ironport."},
+     "desc": "A brick loft above the busy streets of Ironport with a full-size kitchen, Coffee Pot, and Fridge."},
     {"id": "cabin", "name": "Cedar Falls Cabin", "city": "Cedar Falls", "price": 12000,
-     "desc": "A wooden cabin beside the running water at Cedar Falls."},
+     "desc": "A wooden cabin beside the running water at Cedar Falls with a full-size kitchen, Coffee Pot, and Fridge."},
     {"id": "boat", "name": "Harbor Point Houseboat", "city": "Harbor Point", "price": 24000,
-     "desc": "A houseboat in the harbor, with gulls and ship horns."},
+     "desc": "A houseboat in the harbor with gulls, ship horns, and a full-size galley kitchen, Coffee Pot, and Fridge."},
     {"id": "log", "name": "Pine Junction Log Home", "city": "Pine Junction", "price": 28000,
-     "desc": "A log home deep in the pine forest, full of birdsong."},
+     "desc": "A log home deep in the pine forest with a full-size kitchen, Coffee Pot, and Fridge."},
     {"id": "ranch", "name": "Redstone Ranch", "city": "Redstone", "price": 32000,
-     "desc": "A desert ranch where the wind blows over the red rocks."},
+     "desc": "A desert ranch with red rock views and a full-size kitchen, Coffee Pot, and Fridge."},
     {"id": "farm", "name": "Westbrook Farmhouse", "city": "Westbrook", "price": 45000,
-     "desc": "A farmhouse with roosters and sheep outside."},
+     "desc": "A farmhouse with roosters and sheep outside and a full-size country kitchen, Coffee Pot, and Fridge."},
     {"id": "homestead", "name": "Willow Farm Homestead", "city": "Willow Farm", "price": 60000,
-     "desc": "A big country homestead with fields all around."},
+     "desc": "A big country homestead with fields all around and a full-size kitchen, Coffee Pot, and Fridge."},
     {"id": "villa", "name": "Desert Springs Villa", "city": "Desert Springs", "price": 140000,
-     "desc": "A quiet villa in the warm desert."},
+     "desc": "A quiet villa in the warm desert with a full-size chef kitchen, Coffee Pot, and Fridge."},
     {"id": "penthouse", "name": "Granite City Penthouse", "city": "Granite City", "price": 185000,
-     "desc": "The top floor of a tower, high over the city traffic."},
+     "desc": "The top floor of a tower above city traffic with a full-size kitchen, Coffee Pot, and Fridge."},
     {"id": "chalet", "name": "Snowpeak Chalet", "city": "Snowpeak", "price": 275000,
-     "desc": "A ski chalet high in the windy mountains."},
+     "desc": "A ski chalet high in the windy mountains with a full-size kitchen, Coffee Pot, and Fridge."},
     {"id": "beach", "name": "Ocean Bay Beach House", "city": "Ocean Bay", "price": 320000,
-     "desc": "A beach house with the waves at your door."},
+     "desc": "A beach house with waves at your door and a full-size kitchen, Coffee Pot, and Fridge."},
     {"id": "mansion", "name": "Ocean Bay Mansion", "city": "Ocean Bay", "price": 1500000,
-     "desc": "The grandest home in Open World, on its own private beach."},
+     "desc": "The grandest home in Open World with a private beach and a full-size gourmet kitchen, Coffee Pot, and Fridge."},
 ]
 
 # Which recording is heard outdoors in each place.
@@ -206,8 +206,45 @@ HOME_ROOMS = [
     "Front Door Hallway",
     "Living Room",
     "Desk Corner",
-    "Kitchen",
+    "Full-Size Kitchen (Coffee Pot & Fridge)",
 ]
+
+MALL_AREAS = [
+    "Main Atrium",
+    "Fresh Mart Grocery Store",
+    "Clothing & Tech Shops",
+    "Food Court",
+]
+
+MALL_ITEMS = [
+    {"id": "coffee_beans", "name": "Bag of Ground Coffee (10 pots)", "price": 14, "kind": "coffee", "qty": 10,
+     "desc": "Fresh roast coffee for your home full-size kitchen Coffee Pot."},
+    {"id": "milk_eggs", "name": "Milk, Eggs & Bacon Pack (6 meals)", "price": 22, "kind": "grocery", "qty": 6,
+     "desc": "Fresh breakfast groceries to stock your full-size Fridge."},
+    {"id": "fresh_produce", "name": "Fresh Fruit & Veggies Basket (6 meals)", "price": 18, "kind": "grocery", "qty": 6,
+     "desc": "Crisp apples, greens, and fresh produce for your Fridge."},
+    {"id": "steak_dinner", "name": "Prime Steak & Pasta Box (4 meals)", "price": 34, "kind": "grocery", "qty": 4,
+     "desc": "Hearty dinner ingredients ready to store in your full-size Fridge."},
+    {"id": "fridge_restock", "name": "Full Weekly Grocery & Coffee Restock (12 meals, 6 drinks, 10 coffee)",
+     "price": 55, "kind": "grocery_bundle", "groceries": 12, "drinks": 6, "coffee": 10,
+     "desc": "Everything needed to stock your full-size kitchen Coffee Pot and Fridge."},
+    {"id": "sneakers", "name": "Running Sneakers", "price": 120, "kind": "mall_gear",
+     "desc": "Comfortable walking sneakers from the Mall athletic shop."},
+    {"id": "jacket", "name": "Leather Driving Jacket", "price": 240, "kind": "mall_gear",
+     "desc": "Classic black leather jacket from the Mall boutique."},
+    {"id": "watch", "name": "Talking Chrono Watch", "price": 350, "kind": "mall_gear",
+     "desc": "Accessible talking wristwatch from the Mall jewelry counter."},
+    {"id": "headphones", "name": "3D Spatial Headphones", "price": 290, "kind": "mall_gear",
+     "desc": "Studio-grade spatial headphones from the Mall tech shop."},
+    {"id": "espresso_kit", "name": "Gourmet Espresso Roaster Kit", "price": 180, "kind": "mall_gear",
+     "desc": "Upgrades your home Coffee Pot for rich espresso and latte brews."},
+    {"id": "gift_basket", "name": "Mall Gift Basket", "price": 85, "kind": "mall_gift", "qty": 1,
+     "desc": "A luxury gift basket you can keep or share with friends."},
+    {"id": "food_court_meal", "name": "Mall Food Court Meal", "price": 16, "kind": "mall_meal",
+     "desc": "Hot meal at the Mall Food Court that refreshes you right away."},
+]
+
+PLANE_DEF = {"name": "SkyRunner Prop Plane", "fuel_price_per_pct": 2.0}
 
 STORE_ITEMS = [
     {"id": "couch", "name": "Leather Couch", "price": 450, "kind": "furniture",
@@ -301,7 +338,7 @@ C: check wanted level and handcuffs.  8: list every key.
 M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
-Alt+D/J/G/L/O/E/F/I/U/B/M/S/T/H: Drive, Jobs, Garage, Driving School, Home, Store, Friends, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+Alt+D/J/G/P/L/O/E/A/F/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Friends, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
 
 How to drive:
 You set a target speed and the truck speeds up or slows down by itself.
@@ -879,6 +916,50 @@ class Sound:
         if not self._play_wav("phone_hangup", 0.72):
             self.tone(360, 120, 0, 0.25)
 
+    def coffee_brew(self):
+        if not self._play_wav("coffee_brew", 0.75):
+            self.seq([420, 560], gap=140, length=80)
+
+    def coffee_pour(self):
+        if not self._play_wav("coffee_pour", 0.78):
+            self.seq([360, 480, 620], gap=110, length=70)
+
+    def fridge_open(self):
+        if not self._play_wav("fridge_open", 0.78):
+            self.tone(140, 140, 0, 0.28)
+
+    def fridge_close(self):
+        if not self._play_wav("fridge_close", 0.78):
+            self.tone(95, 110, 0, 0.30)
+
+    def eat_meal(self):
+        if not self._play_wav("eat_meal", 0.76):
+            self.seq([660, 880], gap=120, length=60)
+
+    def grocery_scan(self):
+        if not self._play_wav("grocery_scan", 0.78):
+            self.tone(2400, 90, 0, 0.30)
+
+    def shopping_bag(self):
+        if not self._play_wav("shopping_bag", 0.76):
+            self.tone(1318, 120, 0, 0.28)
+
+    def plane_start(self):
+        if not self._play_wav("plane_start", 0.80):
+            self.seq([90, 120, 150], gap=150, length=120)
+
+    def plane_takeoff(self):
+        if not self._play_wav("plane_takeoff", 0.82):
+            self.seq([110, 160, 220], gap=180, length=160)
+
+    def plane_cruise(self):
+        if not self._play_wav("plane_cruise", 0.72):
+            self.tone(180, 260, 0, 0.25)
+
+    def plane_land(self):
+        if not self._play_wav("plane_land", 0.80):
+            self.seq([210, 150, 95], gap=180, length=140)
+
     def silence(self):
         for tid in list(self._timers):
             GLib.source_remove(tid)
@@ -953,7 +1034,8 @@ row:selected, row:focus { background-color: #0000aa; }
 # --------------------------------------------------------------------------
 # Save data
 # --------------------------------------------------------------------------
-# Money every player is given once. The makers of the game get more.
+# Money every player starts with ($50,000 minimum). The makers of the game get more.
+STARTING_MONEY = 50000
 DEVELOPERS = ("josh", "joshua", "carol", "chase", "kevin")
 DEVELOPER_MONEY, PLAYER_MONEY = 2365946, 50467.49
 
@@ -962,7 +1044,11 @@ def grant_money(d):
     if not d["driver"].strip() or d.get("grant"):
         return ""
     dev = d["driver"].split()[0].lower() in DEVELOPERS
-    d["money"] += DEVELOPER_MONEY if dev else PLAYER_MONEY
+    if dev:
+        d["money"] += DEVELOPER_MONEY
+    else:
+        topup = max(0.0, round(PLAYER_MONEY - d["money"], 2)) if d["money"] >= STARTING_MONEY else PLAYER_MONEY
+        d["money"] = round(d["money"] + topup, 2)
     d["grant"] = True
     if dev:
         return "You are a developer of this game, so you were given $2,365,946. "
@@ -971,7 +1057,7 @@ def grant_money(d):
 
 def new_save():
     return {
-        "driver": "", "grant": False, "money": 0, "city": "Maple Ridge", "owned": [0], "truck": 0,
+        "driver": "", "grant": False, "money": STARTING_MONEY, "city": "Maple Ridge", "owned": [0], "truck": 0,
         "fuel": TRUCKS[0][5], "damage": 0.0,
         "upgrades": {"0": {"engine": 0, "tank": 0, "eco": 0}},
         "stats": {"deliveries": 0, "km": 0.0, "earned": 0, "fines": 0, "crashes": 0, "on_time": 0},
@@ -993,7 +1079,14 @@ def new_save():
         "phone": {
             "model": None, "model_name": "", "tier": 0, "number": "", "messages": [],
         },
-        "inventory": {"smokes": 2, "drinks": 2, "marriage_license": False, "buzz": 0},
+        "inventory": {
+            "smokes": 2, "drinks": 2, "groceries": 6, "coffee": 6,
+            "marriage_license": False, "buzz": 0, "mall_items": [], "gifts": 0,
+        },
+        "plane": {
+            "owned": True, "name": "SkyRunner Prop Plane", "fuel": 100.0, "flights": 0, "air_km": 0.0,
+        },
+        "mall_area": 0,
         "law": {
             "wanted": 0, "in_jail": False, "handcuffed": False,
             "jail_seconds": 0, "bail": 0, "charges": [],
@@ -1014,7 +1107,9 @@ def load_save():
     base = new_save()
     for k, v in base.items():
         data.setdefault(k, v)
-    for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law"):
+    for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane"):
+        if not isinstance(data.get(sec), dict):
+            data[sec] = {}
         for k, v in base[sec].items():
             data[sec].setdefault(k, v)
     return data
@@ -1914,9 +2009,10 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.pages = {}
         for key, title, builder in (
             ("drive", "_Drive", self.build_drive), ("jobs", "_Jobs", self.build_jobs),
-            ("garage", "_Garage", self.build_garage), ("school", "Driving Schoo_l", self.build_school),
+            ("garage", "_Garage", self.build_garage), ("plane", "_Plane", self.build_plane),
+            ("school", "Driving Schoo_l", self.build_school),
             ("home", "H_ome", self.build_home), ("store", "Stor_e", self.build_store),
-            ("friends", "_Friends", self.build_friends),
+            ("mall", "M_all", self.build_mall), ("friends", "_Friends", self.build_friends),
             ("jail", "Ja_il", self.build_jail), ("court", "Co_urthouse", self.build_court),
             ("bank_phone", "_Bank & Phone", self.build_bank_phone),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
@@ -1993,9 +2089,11 @@ class TruckWindow(Gtk.ApplicationWindow):
             box.set_spacing(8)
             box.set_border_width(12)
             intro = Gtk.Label(label=f"Welcome to {APP_NAME}! You arrive in Maple Ridge with "
-                                    f"$50,467.49 cash and a starter truck. Rent your apartment ($350) in Home (Alt+O), "
+                                    f"$50,467.49 cash, a starter truck, and your own SkyRunner Prop Plane (Alt+P). "
+                                    f"Every home includes a full-size kitchen with a Coffee Pot and Fridge. "
+                                    f"Shop and buy groceries at the Mall (Alt+A), rent your apartment ($350) in Home (Alt+O), "
                                     f"apply for a job on the Job Board (Alt+J), open your Bank Account and buy a Phone (Alt+B), "
-                                    f"and lock your front door before heading out on the road!\n\n"
+                                    f"and lock your front door before heading out!\n\n"
                                     "What is your player name?", wrap=True, xalign=0)
             entry = Gtk.Entry(activates_default=True)
             entry.set_text("Driver")
@@ -2608,6 +2706,127 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_all()
         self.say(msg + f"You are now driving the {tr[0]}. The job board has new jobs for it.")
 
+    # ---- Plane page ------------------------------------------------------
+    def build_plane(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        self.plane_title = Gtk.Label(xalign=0)
+        self.plane_title.get_style_context().add_class("title")
+        box.pack_start(self.plane_title, False, False, 0)
+        self.plane_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.plane_info, False, False, 0)
+        btn_row = Gtk.Box(spacing=8)
+        btn_row.pack_start(big_button("_Start Plane Engine", "Start your SkyRunner propeller engine", self.start_plane_engine), False, False, 0)
+        btn_row.pack_start(big_button("Re_fuel Plane", "Fill aviation fuel tank to 100%", self.refuel_plane), False, False, 0)
+        btn_row.pack_start(big_button("_Fly to Selected Town", "Take off and fly immediately to the chosen town", self.fly_plane_selected), False, False, 0)
+        btn_row.pack_start(big_button("Fly Air _Cargo Run", "Fly air cargo to the chosen town for extra pay", self.fly_plane_cargo), False, False, 0)
+        box.pack_start(btn_row, False, False, 0)
+        box.pack_start(Gtk.Label(label="Select a destination airport and fly anytime (your plane starts owned immediately):", xalign=0), False, False, 0)
+        self.plane_list = Gtk.ListBox()
+        name_widget(self.plane_list, "Plane destinations", "Select a town and press Enter or Fly to Selected Town")
+        self.plane_list.connect("row-activated", lambda _l, _r: self.fly_plane_selected())
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc.add(self.plane_list)
+        box.pack_start(sc, True, True, 0)
+        return box
+
+    def refresh_plane(self):
+        p = self.data.setdefault("plane", {"owned": True, "name": "SkyRunner Prop Plane", "fuel": 100.0, "flights": 0, "air_km": 0.0})
+        here = self.data["city"]
+        self.plane_title.set_text(f"{p['name']} ({here} Airfield)  -  {money(self.data['money'])} cash")
+        self.plane_info.set_text(
+            f"Owned: Yes (ready from day 1). Current airfield: {here}. "
+            f"Aviation fuel: {p['fuel']:.0f}%. Flights flown: {p['flights']}, Air distance: {p['air_km']:.1f} km.")
+        for c in self.plane_list.get_children():
+            self.plane_list.remove(c)
+        self._plane_dests = sorted((c for c in CITIES if c != here), key=lambda c: city_distance(here, c))
+        for dest in self._plane_dests:
+            km = city_distance(here, dest)
+            fuel_need = max(4.0, round(km * 2.2, 1))
+            cargo_pay = int(km * 150)
+            text = f"Fly to {dest} ({km} km) - uses {fuel_need:.0f}% fuel, Air Cargo pay {money(cargo_pay)}"
+            row = Gtk.ListBoxRow()
+            row.add(Gtk.Label(label=text, xalign=0, margin=8, wrap=True))
+            name_widget(row, text)
+            self.plane_list.add(row)
+        self.plane_list.show_all()
+        first = self.plane_list.get_row_at_index(0)
+        if first:
+            self.plane_list.select_row(first)
+
+    def start_plane_engine(self):
+        if self.snd():
+            self.sound.plane_start()
+        self.say(f"You prime the throttle and start your {self.data['plane']['name']} propeller engine at {self.data['city']} Airfield.")
+
+    def refuel_plane(self):
+        p = self.data["plane"]
+        need = max(0.0, 100.0 - float(p.get("fuel", 100.0)))
+        if need < 0.5:
+            return self.say("Your plane already has 100% aviation fuel.")
+        cost = round(need * PLANE_DEF["fuel_price_per_pct"], 2)
+        if cost > self.data["money"]:
+            return self.say(f"Refueling costs {money(cost)}. You have {money(self.data['money'])}.")
+        self.data["money"] -= cost
+        p["fuel"] = 100.0
+        if self.snd():
+            self.sound.glug()
+            self.sound.later(400, self.sound.cash)
+        self.save()
+        self.refresh_all()
+        self.say(f"Plane refueled to 100% for {money(cost)}.")
+
+    def fly_plane_selected(self):
+        row = self.plane_list.get_selected_row()
+        if row is None or not getattr(self, "_plane_dests", None):
+            return self.say("Choose a destination airport first.")
+        self.fly_plane_to(self._plane_dests[row.get_index()], cargo=False)
+
+    def fly_plane_cargo(self):
+        row = self.plane_list.get_selected_row()
+        if row is None or not getattr(self, "_plane_dests", None):
+            return self.say("Choose a destination airport first.")
+        self.fly_plane_to(self._plane_dests[row.get_index()], cargo=True)
+
+    def fly_plane_to(self, dest, cargo=False):
+        if self.trip:
+            return self.say("Finish your road delivery before taking off in your plane.")
+        if not self.check_not_handcuffed():
+            return False
+        here = self.data["city"]
+        if dest == here or dest not in CITIES:
+            return self.say(f"You are already in {here}.")
+        p = self.data["plane"]
+        km = city_distance(here, dest)
+        fuel_need = max(4.0, round(km * 2.2, 1))
+        if p.get("fuel", 0.0) < fuel_need:
+            return self.say(f"Not enough aviation fuel for {dest} ({fuel_need:.0f}% needed). Press Refuel Plane first.")
+        p["fuel"] = round(p["fuel"] - fuel_need, 1)
+        p["flights"] = p.get("flights", 0) + 1
+        p["air_km"] = round(p.get("air_km", 0.0) + km, 1)
+        self.data["city"] = dest
+        if self.data["home"].get("inside") and self._active_home()["city"] != dest:
+            self.data["home"]["inside"] = False
+            self.data["home"]["room"] = 0
+        pay_msg = ""
+        if cargo:
+            pay = int(km * 150)
+            self.data["money"] += pay
+            self.data["stats"]["earned"] += pay
+            pay_msg = f" Air Cargo delivered for {money(pay)}!"
+        self.new_jobs()
+        if self.snd():
+            self.sound.hush()
+            self.sound.plane_takeoff()
+            self.sound.later(1800, self.sound.plane_cruise)
+            self.sound.later(3400, self.sound.plane_land)
+            if cargo:
+                self.sound.later(4200, self.sound.cash)
+            self.sound.later(5000, lambda d=dest: self.sound.scene(PLACE_SOUNDS.get(d, "outdoors")))
+        self.save()
+        self.refresh_all()
+        self.say(f"Cleared for takeoff! Flew {km} km from {here} to {dest} in your {p['name']}.{pay_msg} Fuel left: {p['fuel']:.0f}%.")
+        return True
+
     # ---- Home, Store, Friends pages --------------------------------------
     def _active_home(self):
         hid = self.data["home"].get("active", "apt")
@@ -2640,6 +2859,13 @@ class TruckWindow(Gtk.ApplicationWindow):
         for b in (self.couch_btn, self.tv_btn, self.pc_btn, self.smoke_btn, self.drink_btn):
             item_row.pack_start(b, False, False, 0)
         box.pack_start(item_row, False, False, 0)
+        kitchen_row = Gtk.Box(spacing=8)
+        self.coffee_btn = big_button("Brew Co_ffee (Coffee Pot)", "Brew fresh coffee in your full-size kitchen Coffee Pot", self.brew_coffee)
+        self.fridge_btn = big_button("Open Fri_dge & Eat Meal", "Open your full-size Fridge and cook a fresh meal from groceries", self.use_fridge)
+        self.kitchen_check_btn = big_button("Chec_k Fridge & Kitchen", "Check Coffee Pot and Fridge inventory in your full-size kitchen", self.check_kitchen)
+        for b in (self.coffee_btn, self.fridge_btn, self.kitchen_check_btn):
+            kitchen_row.pack_start(b, False, False, 0)
+        box.pack_start(kitchen_row, False, False, 0)
         box.pack_start(Gtk.Label(label="Street vehicles parked outside (unlock front door, step outside, break in, then hotwire):", xalign=0), False, False, 0)
         self.street_list = Gtk.ListBox()
         name_widget(self.street_list, "Street vehicles", "Select a parked vehicle outside to break into or hotwire and steal")
@@ -2657,7 +2883,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         theft_row.pack_start(big_button("_Break into vehicle", "Pry open the selected parked vehicle", self.breakin_selected), False, False, 0)
         theft_row.pack_start(big_button("Hot_wire and steal", "Hotwire the broken-in vehicle and steal it", self.hotwire_selected), False, False, 0)
         box.pack_start(theft_row, False, False, 0)
-        box.pack_start(Gtk.Label(label="Real estate: your apartment and two houses you can buy:", xalign=0), False, False, 0)
+        box.pack_start(Gtk.Label(label="Real estate: Starter Apartment and 14 houses (every home includes a Full-Size Kitchen with Coffee Pot and Fridge):", xalign=0), False, False, 0)
         self.houses_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.pack_start(self.houses_box, False, False, 0)
         return sc_win
@@ -2671,11 +2897,14 @@ class TruckWindow(Gtk.ApplicationWindow):
         where = f"Inside ({HOME_ROOMS[h.get('room', 0) % len(HOME_ROOMS)]})" if h.get("inside") else "Outside in hallway / porch"
         furn = [it["name"] for it in STORE_ITEMS if it["kind"] == "furniture" and it["id"] in h.get("furniture", [])]
         furn_txt = ", ".join(furn) if furn else "none yet (visit Store)"
+        mall_owned = [it["name"] for it in MALL_ITEMS if it["id"] in inv.get("mall_items", [])]
+        mall_txt = f" Mall gear: {', '.join(mall_owned)}." if mall_owned else ""
         spouse_txt = f" Married to {self.data['spouse']}." if self.data.get("spouse") else ""
         self.home_title.set_text(f"Home: {cur['name']} ({cur['city']})  -  {money(self.data['money'])} cash")
         self.home_info.set_text(
-            f"Lease: {lease_txt}. Location: {where}. Front door: {lock_txt}. Furniture: {furn_txt}. "
-            f"Smokes left: {inv.get('smokes', 0)}. Drinks left: {inv.get('drinks', 0)}.{spouse_txt}")
+            f"Lease: {lease_txt}. Location: {where}. Front door: {lock_txt}. "
+            f"Full-Size Kitchen: Coffee Pot ({inv.get('coffee', 0)} coffee left) and Full-Size Fridge ({inv.get('groceries', 0)} groceries, {inv.get('drinks', 0)} cold drinks). "
+            f"Furniture: {furn_txt}. Smokes left: {inv.get('smokes', 0)}.{mall_txt}{spouse_txt}")
         if hasattr(self, "rent_apt_btn"):
             self.rent_apt_btn.set_sensitive(not h.get("apt_rented"))
         self.home_lock_btn.set_label("Un_lock door" if h.get("locked") else "_Lock door")
@@ -2816,6 +3045,65 @@ class TruckWindow(Gtk.ApplicationWindow):
             if self.snd():
                 self.sound.scene("computer_on", 0.7)
             return self.say(f"You sit at your Home Computer, check jobs in {self.data['city']}, and message friends.")
+
+    def brew_coffee(self):
+        h = self.data["home"]
+        inv = self.data["inventory"]
+        if not h.get("inside"):
+            return self.say("Go inside your apartment or house first to use the Full-Size Kitchen Coffee Pot.")
+        h["room"] = 3
+        if inv.get("coffee", 0) <= 0:
+            return self.say("Your Coffee Pot is out of coffee! Buy more ground coffee at the Mall (Alt+A).")
+        inv["coffee"] -= 1
+        inv["buzz"] = 0
+        if self.snd():
+            self.sound.coffee_brew()
+            self.sound.later(1200, self.sound.coffee_pour)
+            self.room_sound(2800)
+        self.save()
+        self.refresh_home()
+        if "espresso_kit" in inv.get("mall_items", []):
+            msg = f"You brew a rich gourmet espresso in your Full-Size Kitchen Coffee Pot and pour a hot mug! {inv['coffee']} coffee left."
+        else:
+            msg = f"You brew a fresh pot in your Full-Size Kitchen Coffee Pot and pour a hot mug! {inv['coffee']} coffee left."
+        self.say(msg)
+        return True
+
+    def use_fridge(self):
+        h = self.data["home"]
+        inv = self.data["inventory"]
+        if not h.get("inside"):
+            return self.say("Go inside your apartment or house first to open your Full-Size Fridge.")
+        h["room"] = 3
+        if inv.get("groceries", 0) <= 0:
+            if self.snd():
+                self.sound.fridge_open()
+                self.sound.later(800, self.sound.fridge_close)
+            return self.say("You open your Full-Size Fridge, and the shelves are empty! Go to the Mall (Alt+A) to buy groceries.")
+        inv["groceries"] -= 1
+        inv["buzz"] = 0
+        if self.snd():
+            self.sound.fridge_open()
+            self.sound.later(750, self.sound.eat_meal)
+            self.sound.later(1600, self.sound.fridge_close)
+            self.room_sound(2400)
+        self.save()
+        self.refresh_home()
+        self.say(f"You open your Full-Size Fridge, grab fresh groceries, and enjoy a hearty home-cooked meal! {inv['groceries']} grocery meals left.")
+        return True
+
+    def check_kitchen(self):
+        h = self.data["home"]
+        inv = self.data["inventory"]
+        if h.get("inside"):
+            h["room"] = 3
+        if self.snd():
+            self.sound.fridge_open()
+            self.sound.later(900, self.sound.fridge_close)
+        espresso = " Gourmet Espresso Kit installed." if "espresso_kit" in inv.get("mall_items", []) else ""
+        self.say(
+            f"{self._active_home()['name']} Full-Size Kitchen: Coffee Pot has {inv.get('coffee', 0)} coffee left, "
+            f"and Full-Size Fridge holds {inv.get('groceries', 0)} grocery meals and {inv.get('drinks', 0)} cold drinks.{espresso}")
 
     def buy_or_switch_home(self, hid):
         if self.trip:
@@ -2977,6 +3265,129 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.save()
         self.refresh_all()
         self.say(f"Bought {it['name']} for {money(it['price'])}. You have {money(self.data['money'])} cash left.")
+
+    # ---- Mall & Groceries page -------------------------------------------
+    def build_mall(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        self.mall_title = Gtk.Label(xalign=0)
+        self.mall_title.get_style_context().add_class("title")
+        box.pack_start(self.mall_title, False, False, 0)
+        self.mall_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.mall_info, False, False, 0)
+        top_row = Gtk.Box(spacing=8)
+        top_row.pack_start(big_button("_Walk Mall Area", "Walk to the next area of the Mall (Atrium, Grocery Store, Shops, Food Court)", self.walk_mall_area), False, False, 0)
+        top_row.pack_start(big_button("_Quick Grocery Run ($55)", "Stock up on 12 grocery meals, 6 cold drinks, and 10 coffee pots", self.quick_grocery_run), False, False, 0)
+        top_row.pack_start(big_button("_Buy Selected at Mall", "Buy the selected grocery or mall item", self.buy_mall_selected), False, False, 0)
+        box.pack_start(top_row, False, False, 0)
+        self.mall_list = Gtk.ListBox()
+        name_widget(self.mall_list, "Open World Mall & Grocery Market", "Select a grocery or mall item and press Enter or Buy Selected")
+        self.mall_list.connect("row-activated", lambda _l, _r: self.buy_mall_selected())
+        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc.add(self.mall_list)
+        box.pack_start(sc, True, True, 0)
+        return box
+
+    def refresh_mall(self):
+        inv = self.data["inventory"]
+        area_idx = self.data.get("mall_area", 0) % len(MALL_AREAS)
+        area = MALL_AREAS[area_idx]
+        self.mall_title.set_text(f"Open World Mall ({self.data['city']})  -  {money(self.data['money'])} cash")
+        owned_gear = [it["name"] for it in MALL_ITEMS if it["id"] in inv.get("mall_items", [])]
+        gear_txt = ", ".join(owned_gear) if owned_gear else "none yet"
+        self.mall_info.set_text(
+            f"Area: {area}. Fridge groceries: {inv.get('groceries', 0)} meals. Coffee Pot supply: {inv.get('coffee', 0)} pots. "
+            f"Gifts: {inv.get('gifts', 0)}. Mall items owned: {gear_txt}.")
+        for c in self.mall_list.get_children():
+            self.mall_list.remove(c)
+        for it in MALL_ITEMS:
+            own = ""
+            if it["kind"] == "mall_gear" and it["id"] in inv.get("mall_items", []):
+                own = " (Owned)"
+            elif it["kind"] == "grocery":
+                own = f" (Fridge has {inv.get('groceries', 0)})"
+            elif it["kind"] == "coffee":
+                own = f" (Coffee Pot has {inv.get('coffee', 0)})"
+            elif it["kind"] == "mall_gift":
+                own = f" (You have {inv.get('gifts', 0)})"
+            text = f"{it['name']} - {money(it['price'])}{own}. {it['desc']}"
+            row = Gtk.ListBoxRow()
+            row.add(Gtk.Label(label=text, xalign=0, wrap=True, margin=8))
+            name_widget(row, text)
+            self.mall_list.add(row)
+        self.mall_list.show_all()
+        first = self.mall_list.get_row_at_index(0)
+        if first:
+            self.mall_list.select_row(first)
+
+    def walk_mall_area(self):
+        area_idx = (self.data.get("mall_area", 0) + 1) % len(MALL_AREAS)
+        self.data["mall_area"] = area_idx
+        area = MALL_AREAS[area_idx]
+        if self.snd():
+            self.sound.two_steps("indoor_step")
+            scene_name = "mall_food_court" if area == "Food Court" else "page_mall"
+            self.sound.later(650, lambda sn=scene_name: self.sound.scene(sn, 0.55))
+        self.save()
+        self.refresh_mall()
+        self.say(f"Walked into the Mall {area}.")
+
+    def quick_grocery_run(self):
+        it = next(x for x in MALL_ITEMS if x["id"] == "fridge_restock")
+        return self._buy_mall_item(it)
+
+    def buy_mall_selected(self):
+        row = self.mall_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a Mall or grocery item first.")
+        return self._buy_mall_item(MALL_ITEMS[row.get_index()])
+
+    def _buy_mall_item(self, it):
+        if not self.check_not_handcuffed():
+            return False
+        inv = self.data["inventory"]
+        if it["kind"] == "mall_gear" and it["id"] in inv.get("mall_items", []):
+            return self.say(f"You already bought {it['name']} at the Mall.")
+        if it["price"] > self.data["money"]:
+            return self.say(f"{it['name']} costs {money(it['price'])}. You have {money(self.data['money'])}.")
+        self.data["money"] -= it["price"]
+        if it["kind"] == "grocery":
+            inv["groceries"] = inv.get("groceries", 0) + it["qty"]
+            msg = f"Scanned {it['name']} and stocked your Fridge ({inv['groceries']} meals total)."
+            if self.snd():
+                self.sound.grocery_scan()
+        elif it["kind"] == "coffee":
+            inv["coffee"] = inv.get("coffee", 0) + it["qty"]
+            msg = f"Bought {it['name']} for your Coffee Pot ({inv['coffee']} coffee left)."
+            if self.snd():
+                self.sound.grocery_scan()
+        elif it["kind"] == "grocery_bundle":
+            inv["groceries"] = inv.get("groceries", 0) + it["groceries"]
+            inv["drinks"] = inv.get("drinks", 0) + it["drinks"]
+            inv["coffee"] = inv.get("coffee", 0) + it["coffee"]
+            msg = (f"Checked out a full weekly grocery run! Fridge now has {inv['groceries']} meals, "
+                   f"{inv['drinks']} drinks, and {inv['coffee']} coffee pots.")
+            if self.snd():
+                self.sound.grocery_scan()
+        elif it["kind"] == "mall_meal":
+            inv["buzz"] = 0
+            msg = "Enjoyed a hot Mall Food Court Meal! Feeling refreshed."
+            if self.snd():
+                self.sound.cash()
+                self.sound.later(300, self.sound.eat_meal)
+        elif it["kind"] == "mall_gift":
+            inv["gifts"] = inv.get("gifts", 0) + it["qty"]
+            msg = f"Picked up a {it['name']} ({inv['gifts']} in bag)."
+            if self.snd():
+                self.sound.shopping_bag()
+        else:
+            inv.setdefault("mall_items", []).append(it["id"])
+            msg = f"Bought {it['name']} at the Mall!"
+            if self.snd():
+                self.sound.shopping_bag()
+        self.save()
+        self.refresh_all()
+        self.say(f"{msg} {money(self.data['money'])} cash left.")
+        return True
 
     # ---- Friends & Marriage page -----------------------------------------
     def build_friends(self):
@@ -3876,9 +4287,11 @@ class TruckWindow(Gtk.ApplicationWindow):
     def refresh_all(self):
         self.refresh_jobs()
         self.refresh_garage()
+        self.refresh_plane()
         self.refresh_school()
         self.refresh_home()
         self.refresh_store()
+        self.refresh_mall()
         self.refresh_friends()
         self.refresh_jail()
         self.refresh_court()
@@ -3894,7 +4307,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.sound.menu_click()
             self.sound.hush()
             key = next((k for k, p in self.pages.items() if p is _page), "").replace("bank_phone", "bank")
-            if key in ("jobs", "store", "bank", "friends", "garage", "school", "jail", "court", "map"):
+            if key in ("jobs", "store", "mall", "plane", "bank", "friends", "garage", "school", "jail", "court", "map"):
                 self.sound.scene("page_" + key, 0.5)
             elif key == "home" and not self.trip:
                 self.room_sound(300)

@@ -72,3 +72,13 @@ All CC0 1.0, from `free-sfx-library` (github.com/Robj1925/free-sfx-library).
 - `place_lake.wav`: water-trickle above with plinkfx frogs and birds (CC0).
 - `place_mountain.wav`, `place_desert.wav`: redeclipse-ambience `eerie_wind` (CC0).
 - `page_*.wav`: Kenney Impact Sounds and RPG Audio, and the sfx-kit doorbell (CC0).
+
+## Mall, kitchen, and plane sounds (2.5.0)
+
+Original synthesized 22050 Hz, 16-bit stereo PCM WAV sound effects (CC0 / AGPL-3.0-or-later, created for Open World):
+
+- `page_mall.wav`, `mall_food_court.wav`: Mall atrium reverberation, soft fountain shimmer, mall bell chime, and food court ambient clinks.
+- `grocery_scan.wav`, `shopping_bag.wav`: Checkout scanner beep with bag rustle and boutique shopping chime.
+- `coffee_brew.wav`, `coffee_pour.wav`: Percolating coffee pot steam and bubbles, and ceramic mug pouring resonance.
+- `fridge_open.wav`, `fridge_close.wav`, `eat_meal.wav`: Refrigerator gasket release and compressor hum, cushioned door shut, and cutlery/meal sound.
+- `page_plane.wav`, `plane_start.wav`, `plane_takeoff.wav`, `plane_cruise.wav`, `plane_land.wav`: Airfield wind, twin-blade propeller starter cranking, takeoff acceleration, cruise hum, and landing with tire touchdown chirps.
