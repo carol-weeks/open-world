@@ -195,6 +195,142 @@ class OpenWorldTests(unittest.TestCase):
         self.assertTrue(dummy.toggle_home_lock())
         self.assertTrue(data["home"]["locked"])
 
+    def test_daily_streak_pays_6000_once_a_day(self):
+        import datetime
+        import open_world as ow
+
+        d = ow.new_save()
+        d["driver"] = "Alex"
+        day = datetime.date(2026, 12, 10)
+        start = d["money"]
+        self.assertEqual(ow.claim_daily_streak(d, day)["count"], 1)
+        self.assertEqual(d["money"], start + 6000)
+        self.assertIsNone(ow.claim_daily_streak(d, day))
+        self.assertEqual(d["money"], start + 6000)
+        self.assertEqual(ow.claim_daily_streak(d, day + datetime.timedelta(days=1))["count"], 2)
+        got = ow.claim_daily_streak(d, day + datetime.timedelta(days=5))
+        self.assertEqual(got["count"], 1)
+        self.assertEqual(d["streak"]["best"], 2)
+        self.assertEqual(d["money"], start + 18000)
+        nobody = ow.new_save()
+        self.assertIsNone(ow.claim_daily_streak(nobody, day))
+
+    def test_notifications(self):
+        import open_world as ow
+
+        d = ow.new_save()
+        ow.add_notification(d, "one")
+        ow.add_notification(d, "two")
+        self.assertEqual(d["notifications"][0]["text"], "two")
+        self.assertEqual(ow.unread_count(d), 2)
+        for _ in range(250):
+            ow.add_notification(d, "x")
+        self.assertEqual(len(d["notifications"]), ow.MAX_NOTIFICATIONS)
+
+    def test_pregnancy_nine_months_and_nine_days(self):
+        import datetime
+        import open_world as ow
+
+        start = datetime.date(2026, 1, 1)
+        p = ow.new_pregnancy()
+        p.update({"active": True, "mode": "days", "start": start.isoformat()})
+        weeks, tris = [], []
+        for day in range(10):
+            prog = ow.pregnancy_progress(p, start + datetime.timedelta(days=day))
+            weeks.append(prog["week"])
+            tris.append(prog["trimester"])
+            self.assertEqual(prog["month"], min(9, day + 1))
+        self.assertEqual(tris[:9], [1, 1, 1, 2, 2, 2, 3, 3, 3])
+        self.assertEqual(weeks, sorted(weeks))
+        self.assertTrue(ow.pregnancy_progress(p, start + datetime.timedelta(days=9))["ready"])
+        self.assertFalse(ow.pregnancy_progress(p, start + datetime.timedelta(days=8))["ready"])
+        p["mode"] = "months"
+        prog = ow.pregnancy_progress(p, start + datetime.timedelta(days=140))
+        self.assertEqual(prog["week"], 21)
+        self.assertEqual(prog["trimester"], 2)
+        self.assertEqual(prog["due"], "2026-10-08")
+        self.assertTrue(ow.pregnancy_progress(p, start + datetime.timedelta(days=280))["ready"])
+        status = dict((a["id"], st) for a, st in ow.appointment_status(p, prog))
+        self.assertEqual(status["anatomy"], "due")
+        self.assertEqual(status["glucose"], "upcoming")
+        self.assertIn(ow.todays_craving(p, start), ow.CRAVINGS)
+        self.assertEqual(ow.baby_size(20), "a banana")
+
+    def test_pets_pay_800_for_care(self):
+        import open_world as ow
+
+        d = ow.new_save()
+        pet = ow.new_pet(ow.SHELTER_ANIMALS[0])
+        before = d["money"]
+        self.assertEqual(ow.pet_care_pay(d, pet), 800)
+        ow.pet_care_pay(d, pet)
+        self.assertEqual(d["money"], before + 1600)
+        self.assertEqual(pet["cared"], 2)
+        pet["updated"] -= ow.PET_STAT_DROP_SECONDS * 30
+        ow.decay_pet(pet)
+        self.assertEqual(pet["hunger"], 40)
+
+    def test_built_homes_join_home_list(self):
+        import open_world as ow
+
+        d = ow.new_save()
+        b = {"id": "built_1_0", "kind": "farm", "name": "Sunny Acres", "city": "Westbrook", "size": "medium",
+             "stage": 0, "done": False, "fields": [None] * 4, "animals": {}}
+        d["builds"].append(b)
+        self.assertEqual(len(ow.all_homes(d)), len(ow.HOMES))
+        self.assertEqual(ow.build_stage_cost(b, 0), 10000)
+        b["done"] = True
+        self.assertEqual(ow.all_homes(d)[-1]["name"], "Sunny Acres")
+
+    def test_new_sounds_present(self):
+        import open_world as ow
+
+        for name in ("notification", "friend_request", "friend_accept", "streak_reward", "pet_adopt",
+                     "cat_meow", "pet_eat", "pet_bowl", "pet_toy", "groom_bath", "groom_dryer",
+                     "build_hammer", "build_saw", "page_build", "page_pets", "farm_chicken", "farm_cow",
+                     "farm_goat", "baby_heartbeat"):
+            self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, name + ".wav")), name)
+
+    def test_old_save_upgrades(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            import json
+            import open_world as ow
+
+            old = (ow.DATA_DIR, ow.SAVE_FILE)
+            try:
+                ow.DATA_DIR = tmp
+                ow.SAVE_FILE = os.path.join(tmp, "save.json")
+                with open(ow.SAVE_FILE, "w") as f:
+                    json.dump({"driver": "Sam", "money": 10}, f)
+                d = ow.load_save()
+                self.assertEqual(d["streak"]["count"], 0)
+                self.assertFalse(d["pregnancy"]["active"])
+                self.assertEqual(d["friend_requests"]["sent"], [])
+                self.assertEqual(d["pets"], [])
+                self.assertIn("food", d["pet_supplies"])
+            finally:
+                ow.DATA_DIR, ow.SAVE_FILE = old
+
+    def test_everyday_life_sounds(self):
+        import datetime
+        import random
+        import open_world as ow
+
+        rng = random.Random(1)
+        sunday = datetime.datetime(2026, 12, 13, 9, 30)
+        picks = {ow.everyday_life_sound(sunday, "Maple Ridge", rng) for _ in range(200)}
+        self.assertIn("life_church_bells", picks)
+        self.assertIn("life_playground", picks)
+        night = datetime.datetime(2026, 12, 10, 2, 0)
+        picks = {ow.everyday_life_sound(night, "Ironport", rng) for _ in range(200)}
+        self.assertTrue(picks <= {None, "dog_bark", "life_highway"})
+        for step in ow.DAILY_ROUTINE:
+            for name, _delay in step["sounds"]:
+                self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, name + ".wav")), name)
+        for name in ("life_church_bells", "life_playground", "life_highway", "life_ac_unit",
+                     "keys_jingle", "alarm_clock", "shower", "toilet_flush"):
+            self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, name + ".wav")), name)
+
 
 if __name__ == "__main__":
     unittest.main()

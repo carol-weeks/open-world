@@ -18,6 +18,7 @@ Copyright (C) 2026 Carol Weeks and Joshua Hildebrand. Licensed under the GNU AGP
 """
 
 import array
+import datetime
 import json
 import math
 import os
@@ -362,7 +363,16 @@ C: check wanted level and handcuffs.  8: list every key.
 M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
-Alt+D/J/G/P/L/O/E/A/C/F/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+
+New in 2.8.0:
+Notifications (Alt+N): friend requests, new players, your daily streak, pregnancy updates, building, and pets.
+Friends (Alt+F): send a friend request, accept or decline requests, and see a list of everyone who has joined Open World.
+Daily Streak (Alt+K): every day you join on your account you get $6,000. Play every day to grow your streak.
+Pregnancy (Alt+Y): once married, choose the traditional 9 months (40 weeks) or quick 9 days, where each day is one month and each trimester lasts 3 days. Track the weeks, baby size, symptoms, daily cravings, doctor appointments with the baby's heartbeat, kicks, baby name talks with your spouse, and the nursery, then have the baby.
+Build Your Own Home or Farm (Alt+W): buy land, build in six stages with real hammer and saw sounds, then move in. On a farm, plant and harvest crops and keep chickens, goats, and cows.
+Pets, Shelter & Vet (Alt+V): adopt a dog, cat, or rabbit from the animal shelter, shop at the pet store, book the groomer, and see the vet. Every time you care for your pet you earn $800.
+Everyday life: on the Home tab, the Daily Routine buttons let you wake up, use the bathroom, shower, brush your teeth, get dressed, take vitamins, make toast, microwave a meal, wash the dishes, get the mail, take out the trash, and go to bed, each with real sounds. When you are not driving you will hear the neighborhood now and then: church bells, kids at the playground, dogs, traffic, and more, depending on the time of day. Turn this off in Settings.
 
 Biometric Fingerprint Door Locks & Constant Soundscapes:
 Every home front door uses a Biometric Fingerprint Smart Lock: scan your fingerprint on the Home tab (Alt+O) to unlock or lock before driving, or verify with Check Fingerprint Lock. Realistic building interiors, rooms, weather, and town natural scapes loop seamlessly behind every screen and route.
@@ -1220,7 +1230,7 @@ def new_save():
         "stats": {"deliveries": 0, "km": 0.0, "earned": 0, "fines": 0, "crashes": 0, "on_time": 0},
         "settings": {"speech": not screen_reader_running(), "rate": 175, "sounds": True,
                      "engine": True, "large": False, "contrast": False,
-                     "autobrake": True, "traffic": 2, "chatty": True},
+                     "autobrake": True, "traffic": 2, "chatty": True, "everyday": True},
         "school": {"lessons": [], "written": False, "cdl": False},
         "home": {
             "owned": [], "active": "apt", "inside": False, "locked": True,
@@ -1257,6 +1267,15 @@ def new_save():
         "stolen_vehicle": None,
         "friends": [], "spouse": None,
         "jobs": [], "day": 1,
+        "notifications": [],
+        "friend_requests": {"sent": [], "received": []},
+        "seen_players": [], "seen_init": False,
+        "streak": {"last_day": "", "count": 0, "best": 0, "days": 0, "total": 0, "history": []},
+        "pregnancy": new_pregnancy(), "children": [],
+        "builds": [],
+        "routine": {"day": "", "done": []},
+        "pets": [], "adopted_names": [],
+        "pet_supplies": {"food": 5, "treats": 0, "toy": 0, "bed": 0, "leash": 0, "litter": 0},
     }
 
 
@@ -1269,7 +1288,8 @@ def load_save():
     base = new_save()
     for k, v in base.items():
         data.setdefault(k, v)
-    for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane", "combat"):
+    for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane",
+                "combat", "friend_requests", "streak", "pregnancy", "pet_supplies", "routine"):
         if not isinstance(data.get(sec), dict):
             data[sec] = {}
         for k, v in base[sec].items():
@@ -1292,9 +1312,10 @@ def load_players(driver_name, city, truck_name):
         if isinstance(p, dict) and p.get("name"):
             by_name[p["name"]] = p
     if driver_name:
+        joined = by_name.get(driver_name, {}).get("joined") or today_str()
         by_name[driver_name] = {
             "name": driver_name, "city": city, "vehicle": truck_name,
-            "status": "Playing Open World right now",
+            "status": "Playing Open World right now", "joined": joined,
         }
         os.makedirs(DATA_DIR, exist_ok=True)
         try:
@@ -1306,12 +1327,433 @@ def load_players(driver_name, city, truck_name):
     return [p for p in by_name.values() if p["name"] != driver_name]
 
 
+def everyone_joined(driver_name=""):
+    """Every player who has ever joined Open World on this computer, oldest first."""
+    try:
+        with open(PLAYERS_FILE) as f:
+            roster = [p for p in json.load(f) if isinstance(p, dict) and p.get("name")]
+    except (OSError, ValueError):
+        roster = []
+    names = {p["name"] for p in roster}
+    roster += [p for p in DEFAULT_PLAYERS if p["name"] not in names]
+    return sorted(roster, key=lambda p: (p.get("joined") or "0000", p["name"]))
+
+
 def write_save(data):
     os.makedirs(DATA_DIR, exist_ok=True)
     tmp = SAVE_FILE + ".tmp"
     with open(tmp, "w") as f:
         json.dump(data, f, indent=1)
     os.replace(tmp, SAVE_FILE)
+
+
+# --------------------------------------------------------------------------
+# Notifications, friend requests, daily streak, pregnancy, building and pets
+# (2.8.0). These are plain functions so they can be tested without a window.
+# --------------------------------------------------------------------------
+
+DAILY_STREAK_REWARD = 6000   # dollars for every day you come back to your account
+PET_CARE_REWARD = 800        # dollars every time you care for a pet
+MAX_NOTIFICATIONS = 200
+
+
+def today_str(today=None):
+    return (today or datetime.date.today()).isoformat()
+
+
+def nice_date(iso):
+    try:
+        d = datetime.date.fromisoformat(iso)
+    except (TypeError, ValueError):
+        return iso or "unknown"
+    return f"{d.strftime('%B')} {d.day}, {d.year}"
+
+
+def add_notification(d, text, now=None):
+    """Put a new unread notification at the top of the list."""
+    now = now or datetime.datetime.now()
+    d.setdefault("notifications", []).insert(0, {
+        "text": text, "when": now.strftime("%Y-%m-%d %H:%M"), "read": False})
+    del d["notifications"][MAX_NOTIFICATIONS:]
+
+
+def unread_count(d):
+    return sum(1 for n in d.get("notifications", []) if not n.get("read"))
+
+
+def claim_daily_streak(d, today=None):
+    """Give $6,000 the first time a named player plays on a new day.
+    Returns {"reward", "count", "kept"} or None if today was already paid."""
+    if not d.get("driver", "").strip():
+        return None
+    today = today or datetime.date.today()
+    s = d.setdefault("streak", {})
+    last = s.get("last_day", "")
+    if last == today.isoformat():
+        return None
+    kept = last == (today - datetime.timedelta(days=1)).isoformat()
+    s["count"] = s.get("count", 0) + 1 if kept else 1
+    s["best"] = max(s.get("best", 0), s["count"])
+    s["days"] = s.get("days", 0) + 1
+    s["total"] = s.get("total", 0) + DAILY_STREAK_REWARD
+    s["last_day"] = today.isoformat()
+    s.setdefault("history", []).insert(0, today.isoformat())
+    del s["history"][60:]
+    d["money"] = round(d["money"] + DAILY_STREAK_REWARD, 2)
+    return {"reward": DAILY_STREAK_REWARD, "count": s["count"], "kept": kept or last == ""}
+
+
+# ---- pregnancy -------------------------------------------------------------
+PREGNANCY_MODES = {
+    "months": {"name": "Traditional 9 months (40 weeks)", "days": 280},
+    "days": {"name": "Quick 9 days: each day is one month, so each trimester is 3 days", "days": 9},
+}
+TRIMESTER_WEEKS = ((1, 13), (14, 27), (28, 40))
+
+BABY_SIZES = [
+    (4, "a poppy seed"), (5, "a sesame seed"), (6, "a lentil"), (7, "a blueberry"),
+    (8, "a raspberry"), (9, "a cherry"), (10, "a strawberry"), (11, "a fig"), (12, "a lime"),
+    (13, "a lemon"), (14, "a peach"), (15, "an apple"), (16, "an avocado"), (17, "a pear"),
+    (18, "a bell pepper"), (19, "a mango"), (20, "a banana"), (21, "a carrot"),
+    (22, "a papaya"), (23, "a grapefruit"), (24, "an ear of corn"), (25, "a cauliflower"),
+    (26, "a head of lettuce"), (27, "a head of cabbage"), (28, "an eggplant"),
+    (29, "a butternut squash"), (30, "a large cucumber"), (31, "a coconut"),
+    (32, "a jicama"), (33, "a pineapple"), (34, "a cantaloupe"), (35, "a honeydew melon"),
+    (36, "a head of romaine lettuce"), (37, "a bunch of Swiss chard"), (38, "a leek"),
+    (39, "a small watermelon"), (40, "a pumpkin"),
+]
+
+TRIMESTER_SYMPTOMS = {
+    1: "Common now: tiredness, morning sickness, sore breasts, needing to pee often, mood swings.",
+    2: "Common now: more energy, a growing bump, first flutters of movement, back aches, heartburn.",
+    3: "Common now: strong kicks, trouble sleeping, swollen feet, practice contractions, nesting.",
+}
+
+CRAVINGS = [
+    "pickles and ice cream", "spicy tacos", "watermelon", "salty potato chips", "chocolate cake",
+    "lemons and sour candy", "cheeseburger with fries", "mac and cheese", "fresh oranges",
+    "peanut butter on everything", "frozen yogurt", "pizza with extra cheese", "cereal at midnight",
+    "strawberries and whipped cream", "spicy ramen", "grilled cheese and tomato soup",
+]
+CRAVING_PRICE = 14
+
+APPOINTMENTS = [
+    {"id": "first_visit", "week": 8, "name": "First prenatal visit and blood work", "cost": 40, "hear": False},
+    {"id": "nipt", "week": 10, "name": "NIPT genetic blood screening", "cost": 40, "hear": False},
+    {"id": "dating_scan", "week": 12, "name": "First ultrasound: hear the baby's heartbeat", "cost": 40, "hear": True},
+    {"id": "check16", "week": 16, "name": "Checkup: weight, blood pressure, and heartbeat", "cost": 30, "hear": True},
+    {"id": "anatomy", "week": 20, "name": "Anatomy ultrasound: you can find out boy or girl", "cost": 60, "hear": True},
+    {"id": "check24", "week": 24, "name": "Checkup and measuring the bump", "cost": 30, "hear": True},
+    {"id": "glucose", "week": 26, "name": "Glucose screening test for gestational diabetes", "cost": 40, "hear": False},
+    {"id": "tdap", "week": 28, "name": "Checkup and Tdap whooping cough vaccine", "cost": 30, "hear": True},
+    {"id": "growth", "week": 32, "name": "Growth ultrasound and baby's position", "cost": 60, "hear": True},
+    {"id": "check34", "week": 34, "name": "Checkup and birth plan talk", "cost": 30, "hear": True},
+    {"id": "gbs", "week": 36, "name": "Group B strep test and weekly visits begin", "cost": 40, "hear": True},
+    {"id": "check37", "week": 37, "name": "Weekly checkup: full term soon", "cost": 30, "hear": True},
+    {"id": "check38", "week": 38, "name": "Weekly checkup and cervix check", "cost": 30, "hear": True},
+    {"id": "check39", "week": 39, "name": "Weekly checkup and non-stress test", "cost": 30, "hear": True},
+    {"id": "check40", "week": 40, "name": "Due date checkup", "cost": 30, "hear": True},
+]
+
+
+def new_pregnancy():
+    return {"active": False, "mode": "", "start": "", "partner": "", "done_appts": [],
+            "notified": [], "craving_day": "", "craving": "", "craving_fed": False,
+            "cravings_satisfied": 0, "kicks": 0, "sex": "", "sex_known": False,
+            "names": [], "talks": 0, "nursery": []}
+
+
+BABY_NAME_IDEAS = {
+    "girl": ["Olivia", "Emma", "Amelia", "Sophia", "Charlotte", "Mia", "Grace", "Hazel", "Ruby", "Lily",
+             "Eleanor", "Nora", "Willow", "Ivy", "Naomi", "Hannah", "Abigail", "Claire"],
+    "boy": ["Liam", "Noah", "Oliver", "Elijah", "James", "Henry", "Lucas", "Theodore", "Samuel", "Caleb",
+            "Ezra", "Jack", "Levi", "Isaac", "Micah", "Gabriel", "Daniel", "Owen"],
+}
+NAME_OPINIONS = [
+    "I love that one! Let's keep it on the list.",
+    "It's cute, but let's keep thinking.",
+    "That was my grandma's favorite name.",
+    "It sounds perfect with our last name.",
+    "Hmm, I knew someone with that name in school. Maybe.",
+    "Say it out loud again... yes, I really like it.",
+]
+NURSERY_ITEMS = [
+    {"id": "crib", "name": "Crib and mattress", "price": 250},
+    {"id": "car_seat", "name": "Infant car seat", "price": 180},
+    {"id": "stroller", "name": "Stroller", "price": 220},
+    {"id": "diapers", "name": "Diapers and wipes", "price": 45},
+    {"id": "clothes", "name": "Baby clothes and swaddles", "price": 60},
+    {"id": "bottles", "name": "Bottles and a breast pump", "price": 90},
+    {"id": "monitor", "name": "Talking baby monitor", "price": 75},
+    {"id": "bag", "name": "Packed hospital bag", "price": 0},
+]
+PREGNANCY_TIPS = [
+    "Take your prenatal vitamin with folic acid every day.",
+    "Drink plenty of water and rest when you can.",
+    "Skip alcohol, smoking, raw fish, and too much caffeine.",
+    "Gentle walks and stretching help with back aches.",
+    "Sleeping on your left side helps blood flow to the baby.",
+    "Call the doctor right away for bleeding, bad headaches, or if the baby moves less.",
+]
+
+
+def pregnancy_progress(p, today=None):
+    """Where a pregnancy is today: week 1-40, trimester 1-3, days left, due date."""
+    today = today or datetime.date.today()
+    start = datetime.date.fromisoformat(p["start"])
+    mode = p.get("mode") if p.get("mode") in PREGNANCY_MODES else "months"
+    total = PREGNANCY_MODES[mode]["days"]
+    elapsed = max(0, (today - start).days)
+    if mode == "months":
+        week = min(40, elapsed // 7 + 1)
+        month = min(9, elapsed * 9 // total + 1)
+        tri = 1 if week <= 13 else (2 if week <= 27 else 3)
+    else:
+        # quick 9 days: one day per month, three days per trimester
+        tri = min(3, elapsed // 3 + 1)
+        lo, hi = TRIMESTER_WEEKS[tri - 1]
+        week = 40 if elapsed >= total else lo + (elapsed - 3 * (tri - 1)) * (hi - lo + 1) // 3
+        month = min(9, elapsed + 1)
+    due = start + datetime.timedelta(days=total)
+    return {"week": week, "month": month, "trimester": tri, "elapsed": elapsed, "total": total,
+            "days_left": max(0, total - elapsed), "due": due.isoformat(),
+            "ready": elapsed >= total, "percent": min(100, round(100 * elapsed / total))}
+
+
+def baby_size(week):
+    size = None
+    for w, name in BABY_SIZES:
+        if week >= w:
+            size = name
+    return size or "too small to compare yet"
+
+
+def todays_craving(p, today=None):
+    key = today_str(today)
+    if p.get("craving_day") != key:
+        rng = random.Random(f"{p.get('start')}-{key}")
+        p["craving_day"] = key
+        p["craving"] = rng.choice(CRAVINGS)
+        p["craving_fed"] = False
+    return p["craving"]
+
+
+def appointment_status(p, prog):
+    """List of (appointment, status) where status is done, due or upcoming."""
+    out = []
+    for a in APPOINTMENTS:
+        if a["id"] in p.get("done_appts", []):
+            out.append((a, "done"))
+        elif prog["week"] >= a["week"]:
+            out.append((a, "due"))
+        else:
+            out.append((a, "upcoming"))
+    return out
+
+
+# ---- build your own home or farm ---------------------------------------------
+BUILD_LOTS = [
+    {"id": "lot_maple", "city": "Maple Ridge", "name": "Maple Ridge hillside lot", "price": 8000},
+    {"id": "lot_lake", "city": "Lakeshore", "name": "Lakeshore waterfront lot", "price": 15000},
+    {"id": "lot_cedar", "city": "Cedar Falls", "name": "Cedar Falls wooded lot", "price": 10000},
+    {"id": "lot_west", "city": "Westbrook", "name": "Westbrook open acres", "price": 12000},
+    {"id": "lot_willow", "city": "Willow Farm", "name": "Willow Farm river acres", "price": 14000},
+    {"id": "lot_desert", "city": "Desert Springs", "name": "Desert Springs mesa lot", "price": 9000},
+    {"id": "lot_snow", "city": "Snowpeak", "name": "Snowpeak mountain lot", "price": 22000},
+    {"id": "lot_ocean", "city": "Ocean Bay", "name": "Ocean Bay beach lot", "price": 40000},
+]
+BUILD_SIZES = [
+    {"id": "small", "name": "Small", "mult": 1, "fields": 2},
+    {"id": "medium", "name": "Medium", "mult": 2, "fields": 4},
+    {"id": "large", "name": "Large", "mult": 4, "fields": 8},
+]
+BUILD_STAGES = {
+    "home": [("Clear the land and pour the foundation", 6000), ("Frame the walls", 8000),
+             ("Put on the roof", 6000), ("Run the plumbing and electric", 7000),
+             ("Drywall, floors, and a full-size kitchen", 9000), ("Paint, furnish, and move in", 4000)],
+    "farm": [("Clear the land and fence the fields", 5000), ("Pour the farmhouse foundation", 6000),
+             ("Raise the red barn", 9000), ("Build the chicken coop and animal pens", 4000),
+             ("Dig the well and irrigation", 5000), ("Finish the farmhouse and move in", 8000)],
+}
+CROPS = [
+    {"id": "corn", "name": "Corn", "seed": 40, "sell": 150, "minutes": 3},
+    {"id": "wheat", "name": "Wheat", "seed": 30, "sell": 110, "minutes": 2},
+    {"id": "tomatoes", "name": "Tomatoes", "seed": 50, "sell": 190, "minutes": 4},
+    {"id": "strawberries", "name": "Strawberries", "seed": 70, "sell": 260, "minutes": 5},
+    {"id": "pumpkins", "name": "Pumpkins", "seed": 60, "sell": 240, "minutes": 6},
+]
+FARM_ANIMALS = [
+    {"id": "chicken", "name": "Chicken", "price": 300, "product": "eggs", "value": 40, "sound": "farm_chicken"},
+    {"id": "goat", "name": "Goat", "price": 600, "product": "goat milk", "value": 70, "sound": "farm_goat"},
+    {"id": "cow", "name": "Dairy Cow", "price": 1500, "product": "milk", "value": 150, "sound": "farm_cow"},
+]
+FARM_COLLECT_SECONDS = 300
+
+
+def build_stage_cost(build, stage):
+    size = next((s for s in BUILD_SIZES if s["id"] == build["size"]), BUILD_SIZES[0])
+    return BUILD_STAGES[build["kind"]][stage][1] * size["mult"]
+
+
+def build_as_home(b):
+    kind = "farmhouse" if b["kind"] == "farm" else "home"
+    return {"id": b["id"], "name": b["name"], "city": b["city"], "price": 0, "built": True,
+            "desc": f"Your own {b['size']} {kind} that you built in {b['city']}, with a full-size kitchen, "
+                    "Coffee Pot, Fridge, and a fingerprint lock."}
+
+
+def all_homes(d):
+    return HOMES + [build_as_home(b) for b in d.get("builds", []) if b.get("done")]
+
+
+def farm_crop_ready(field, now=None):
+    now = now or time.time()
+    return bool(field) and now >= field["ready_at"]
+
+
+# ---- pets ------------------------------------------------------------------
+SHELTER_ANIMALS = [
+    {"name": "Buddy", "species": "dog", "breed": "Golden Retriever", "age": "2 years", "fee": 150,
+     "about": "Friendly and loves to fetch."},
+    {"name": "Luna", "species": "cat", "breed": "Black Shorthair", "age": "1 year", "fee": 80,
+     "about": "Gentle, purrs when you pet her."},
+    {"name": "Max", "species": "dog", "breed": "German Shepherd mix", "age": "4 years", "fee": 120,
+     "about": "Loyal and calm, already house trained."},
+    {"name": "Bella", "species": "dog", "breed": "Beagle", "age": "8 months", "fee": 175,
+     "about": "A curious puppy who follows her nose."},
+    {"name": "Oliver", "species": "cat", "breed": "Orange Tabby", "age": "3 years", "fee": 70,
+     "about": "Lazy, sweet, and always hungry."},
+    {"name": "Daisy", "species": "dog", "breed": "Labrador Retriever", "age": "6 years", "fee": 90,
+     "about": "A senior sweetheart who loves naps and belly rubs."},
+    {"name": "Milo", "species": "cat", "breed": "Siamese", "age": "10 months", "fee": 95,
+     "about": "Talkative kitten who meows to say hello."},
+    {"name": "Rocky", "species": "dog", "breed": "Pit Bull Terrier mix", "age": "3 years", "fee": 100,
+     "about": "Strong, playful, and a big cuddler."},
+    {"name": "Cleo", "species": "cat", "breed": "Calico", "age": "5 years", "fee": 60,
+     "about": "Independent but loves a warm lap."},
+    {"name": "Pepper", "species": "rabbit", "breed": "Holland Lop", "age": "1 year", "fee": 50,
+     "about": "Soft floppy ears and loves fresh greens."},
+    {"name": "Coco", "species": "dog", "breed": "Chihuahua", "age": "2 years", "fee": 130,
+     "about": "Tiny but brave, loves to sit in your lap."},
+    {"name": "Shadow", "species": "cat", "breed": "Maine Coon", "age": "2 years", "fee": 110,
+     "about": "A big fluffy gentle giant."},
+]
+PET_STORE_ITEMS = [
+    {"id": "food", "name": "Bag of pet food (10 meals)", "price": 25, "adds": ("food", 10)},
+    {"id": "treats", "name": "Box of pet treats (10 treats)", "price": 12, "adds": ("treats", 10)},
+    {"id": "toy", "name": "Squeaky toy and ball", "price": 10, "adds": ("toy", 1)},
+    {"id": "bed", "name": "Soft pet bed", "price": 60, "adds": ("bed", 1)},
+    {"id": "leash", "name": "Collar, name tag, and leash", "price": 30, "adds": ("leash", 1)},
+    {"id": "litter", "name": "Litter box and litter", "price": 35, "adds": ("litter", 1)},
+]
+GROOMER_SERVICES = [
+    {"id": "bath", "name": "Bath and blow dry", "price": 40, "clean": 60, "happy": 5},
+    {"id": "haircut", "name": "Haircut and style", "price": 65, "clean": 40, "happy": 10},
+    {"id": "nails", "name": "Nail trim", "price": 20, "clean": 10, "happy": 5},
+    {"id": "spa", "name": "Full spa day: bath, haircut, nails, and teeth", "price": 110, "clean": 100, "happy": 20},
+]
+VET_SERVICES = [
+    {"id": "checkup", "name": "Wellness checkup", "price": 75, "health": 25},
+    {"id": "vaccines", "name": "Vaccines", "price": 120, "health": 30},
+    {"id": "dental", "name": "Dental cleaning", "price": 200, "health": 20},
+    {"id": "sick", "name": "Treat sickness or injury", "price": 150, "health": 60},
+    {"id": "microchip", "name": "Microchip", "price": 45, "health": 5},
+]
+PET_STAT_DROP_SECONDS = 600   # each stat drops 1 point every 10 minutes
+
+
+def new_pet(animal, today=None):
+    return {"name": animal["name"], "species": animal["species"], "breed": animal["breed"],
+            "age": animal["age"], "hunger": 70, "happy": 70, "clean": 70, "health": 90,
+            "adopted": today_str(today), "updated": time.time(), "cared": 0}
+
+
+def decay_pet(pet, now=None):
+    now = now or time.time()
+    steps = int((now - pet.get("updated", now)) // PET_STAT_DROP_SECONDS)
+    if steps <= 0:
+        return
+    pet["updated"] = pet.get("updated", now) + steps * PET_STAT_DROP_SECONDS
+    for k, rate in (("hunger", 1), ("happy", 1), ("clean", 1)):
+        pet[k] = max(0, pet[k] - steps * rate)
+    if pet["hunger"] < 20 or pet["clean"] < 15:
+        pet["health"] = max(0, pet["health"] - steps)
+
+
+def pet_mood(pet):
+    low = min(pet["hunger"], pet["happy"], pet["clean"], pet["health"])
+    if pet["health"] < 40:
+        return "sick, needs the vet"
+    if low >= 75:
+        return "very happy"
+    if low >= 45:
+        return "content"
+    if pet["hunger"] < 45:
+        return "hungry"
+    if pet["clean"] < 45:
+        return "dirty, needs a bath"
+    return "lonely, wants to play"
+
+
+# ---- everyday life: morning routine and neighborhood sounds ----------------
+DAILY_ROUTINE = [
+    {"id": "wake", "name": "Wake up", "sounds": [("alarm_clock", 0), ("light_switch", 2600), ("indoor_step", 3300)],
+     "text": "Your alarm clock rings. You stretch, turn on the light, and get out of bed."},
+    {"id": "bathroom", "name": "Use the bathroom", "sounds": [("toilet_flush", 0), ("sink_faucet", 7000)],
+     "text": "You use the bathroom, flush, and wash your hands."},
+    {"id": "shower", "name": "Take a shower", "sounds": [("shower", 0)],
+     "text": "You take a nice hot shower with the bathroom fan humming. You feel fresh."},
+    {"id": "teeth", "name": "Brush your teeth", "sounds": [("sink_faucet", 0)],
+     "text": "You brush your teeth for two minutes and rinse."},
+    {"id": "dressed", "name": "Get dressed", "sounds": [("get_dressed", 0)],
+     "text": "You slide hangers across the closet rod and pick today's outfit."},
+    {"id": "vitamins", "name": "Take your vitamins", "sounds": [("vitamins", 0)],
+     "text": "You twist open the bottle and take your daily vitamin with a glass of water."},
+    {"id": "toast", "name": "Make toast", "sounds": [("toaster", 0), ("toaster_2", 2500)],
+     "text": "You push down the toaster. A minute later it pops up golden brown."},
+    {"id": "microwave", "name": "Microwave a meal", "sounds": [("microwave", 0), ("ding", 6200)],
+     "text": "You heat up leftovers in the microwave until it beeps.", "uses": "groceries"},
+    {"id": "dishes", "name": "Wash the dishes", "sounds": [("sink_faucet", 0), ("dishes", 1200), ("dishes", 2600), ("dishes", 3800)],
+     "text": "You run the water and wash, rinse, and stack the dishes."},
+    {"id": "mail", "name": "Get the mail", "sounds": [("door_open", 0), ("footstep", 900), ("mail_open", 2000), ("page_turn", 2700)],
+     "text": "You walk to the mailbox and open today's mail: a few bills and a postcard from Uncle Ray."},
+    {"id": "trash", "name": "Take out the trash", "sounds": [("door_open", 0), ("trash_bin", 900), ("door_close", 3600)],
+     "text": "You roll the trash bin down to the curb for pickup day."},
+    {"id": "bed", "name": "Go to bed", "sounds": [("light_switch_2", 0), ("couch_sit", 900)],
+     "text": "You turn off the lights and climb into bed. Good night!"},
+]
+
+CITY_TOWNS = {town for town, snd in PLACE_SOUNDS.items() if snd == "place_city"}
+
+
+def everyday_life_sound(now=None, city="Maple Ridge", rng=random):
+    """Pick a background sound of everyday life for this time and place (or None)."""
+    now = now or datetime.datetime.now()
+    hour, wd, month = now.hour, now.weekday(), now.month
+    choices = []
+    if (wd == 6 and 8 <= hour < 12) or (hour in (12, 18) and now.minute < 15):
+        choices += ["life_church_bells"] * 3
+    if 8 <= hour < 19 and (wd >= 5 or hour >= 15 or hour < 9):
+        choices += ["life_playground"] * 2
+    if 7 <= hour < 22:
+        choices += ["dog_bark", "car_horn"] if city in CITY_TOWNS else ["dog_bark"]
+    if city in CITY_TOWNS or 6 <= hour < 21:
+        choices += ["life_highway"]
+    if 5 <= month <= 9 and 10 <= hour < 21:
+        choices += ["life_ac_unit"]
+    if hour >= 22 or hour < 6:
+        choices = [c for c in choices if c in ("dog_bark", "life_highway")]
+    if not choices or rng.random() < 0.15:
+        return None
+    return rng.choice(choices)
+
+
+def pet_care_pay(d, pet):
+    """Every time you care for a pet you earn $800."""
+    d["money"] = round(d["money"] + PET_CARE_REWARD, 2)
+    pet["cared"] = pet.get("cared", 0) + 1
+    d["stats"]["pet_care_earned"] = d["stats"].get("pet_care_earned", 0) + PET_CARE_REWARD
+    return PET_CARE_REWARD
 
 
 # --------------------------------------------------------------------------
@@ -2178,6 +2620,11 @@ class TruckWindow(Gtk.ApplicationWindow):
             ("home", "H_ome", self.build_home), ("store", "Stor_e", self.build_store),
             ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
             ("friends", "_Friends", self.build_friends),
+            ("notifications", "_Notifications", self.build_notifications),
+            ("streak", "Daily Strea_k", self.build_streak),
+            ("pregnancy", "Pregnanc_y", self.build_pregnancy),
+            ("build", "Build Your O_wn Home or Farm", self.build_build),
+            ("pets", "Pets, Shelter & _Vet", self.build_pets),
             ("jail", "Ja_il", self.build_jail), ("court", "Co_urthouse", self.build_court),
             ("bank_phone", "_Bank & Phone", self.build_bank_phone),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
@@ -2186,6 +2633,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             lab = Gtk.Label.new_with_mnemonic(title)
             self.notebook.append_page(page, lab)
             self.pages[key] = page
+            if key == "notifications":
+                self.notif_tab_label = lab
         self.notebook.connect("switch-page", self.on_switch_page)
         self.connect("key-press-event", self.on_key)
         self.connect("destroy", self.on_destroy)
@@ -2273,6 +2722,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.data["driver"] = entry.get_text().strip() or "Driver"
             dlg.destroy()
             gift = grant_money(self.data)
+            gift += self.life_checks()
             self.save()
             self.refresh_all()
             self.notebook.set_current_page(1)
@@ -2282,9 +2732,9 @@ class TruckWindow(Gtk.ApplicationWindow):
                      "Press F1 any time for help.")
         else:
             gift = grant_money(self.data)
-            if gift:
-                self.save()
-                self.refresh_all()
+            gift += self.life_checks()
+            self.save()
+            self.refresh_all()
             if self.snd() and not self.trip:
                 self.sound.scene(PLACE_SOUNDS.get(self.data["city"], "outdoors"), 0.26, loop=True)
             self.say(f"Welcome back, {self.data['driver']}. {gift}You are in {self.data['city']} "
@@ -2999,7 +3449,7 @@ class TruckWindow(Gtk.ApplicationWindow):
     # ---- Home, Store, Friends pages --------------------------------------
     def _active_home(self):
         hid = self.data["home"].get("active", "apt")
-        return next((h for h in HOMES if h["id"] == hid), HOMES[0])
+        return next((h for h in all_homes(self.data) if h["id"] == hid), HOMES[0])
 
     def build_home(self):
         sc_win = Gtk.ScrolledWindow()
@@ -3037,6 +3487,12 @@ class TruckWindow(Gtk.ApplicationWindow):
         for b in (self.coffee_btn, self.fridge_btn, self.kitchen_check_btn):
             kitchen_row.pack_start(b, False, False, 0)
         box.pack_start(kitchen_row, False, False, 0)
+        self.routine_label = Gtk.Label(xalign=0, wrap=True)
+        box.pack_start(self.routine_label, False, False, 0)
+        routine_row = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, column_spacing=8)
+        for r in DAILY_ROUTINE:
+            routine_row.add(big_button(r["name"], r["text"], self.do_routine, r["id"]))
+        box.pack_start(routine_row, False, False, 0)
         box.pack_start(Gtk.Label(label="Street vehicles parked outside (unlock front door, step outside, break in, then hotwire):", xalign=0), False, False, 0)
         self.street_list = Gtk.ListBox()
         name_widget(self.street_list, "Street vehicles", "Select a parked vehicle outside to break into or hotwire and steal")
@@ -3080,10 +3536,14 @@ class TruckWindow(Gtk.ApplicationWindow):
         if hasattr(self, "rent_apt_btn"):
             self.rent_apt_btn.set_sensitive(not h.get("apt_rented"))
         self.home_lock_btn.set_label("Scan _Fingerprint to Unlock" if h.get("locked") else "_Lock Door (Fingerprint)")
+        r = self._routine_today()
+        left = [x["name"].lower() for x in DAILY_ROUTINE if x["id"] not in r["done"]]
+        self.routine_label.set_text(f"Daily routine: {len(r['done'])} of {len(DAILY_ROUTINE)} done today."
+                                    + (f" Still to do: {', '.join(left)}." if left else " All done. Great day!"))
         self.home_door_btn.set_label("Step _outside" if h.get("inside") else "Enter _home")
         for c in self.houses_box.get_children():
             self.houses_box.remove(c)
-        for hs in HOMES:
+        for hs in all_homes(self.data):
             if hs["id"] == "apt":
                 lab = "Starter Apartment in Maple Ridge (rented - current lease)" if h.get("apt_rented") else "Rent Starter Apartment in Maple Ridge ($350/mo)"
                 b = big_button(lab, hs["desc"], (lambda _id=None: self.rent_apartment()) if not h.get("apt_rented") else self.buy_or_switch_home, hs["id"])
@@ -3096,7 +3556,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             if active:
                 lab = f"{hs['name']} in {hs['city']} (current home)"
             elif owned:
-                lab = f"Move to {hs['name']} in {hs['city']}"
+                lab = f"Move to {hs['name']} in {hs['city']}" + (" (you built it)" if hs.get("built") else "")
             else:
                 lab = f"Buy {hs['name']} in {hs['city']} for {money(hs['price'])}"
             b = big_button(lab, hs["desc"], self.buy_or_switch_home, hs["id"])
@@ -3182,6 +3642,10 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.sound.door_open()
             self.sound.later(700, self.sound.indoor_step if h["inside"] else self.sound.footstep)
             self.sound.later(1150, self.sound.door_close)
+            if h["inside"]:
+                self.sound.later(1700, lambda: self.sound.effect_named("light_switch", 0.6))
+            else:
+                self.sound.later(1600, lambda: self.sound.effect_named("keys_jingle", 0.65))
         self.save()
         self.refresh_home()
         if h["inside"]:
@@ -3318,7 +3782,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             return self.say("Finish your drive before moving houses.")
         if not self.check_not_handcuffed():
             return
-        hs = next(x for x in HOMES if x["id"] == hid)
+        hs = next(x for x in all_homes(self.data) if x["id"] == hid)
         h = self.data["home"]
         if hid not in h["owned"]:
             if hs["price"] > self.data["money"]:
@@ -4008,10 +4472,21 @@ class TruckWindow(Gtk.ApplicationWindow):
         sc.add(self.friends_list)
         box.pack_start(sc, True, True, 0)
         row = Gtk.Box(spacing=8)
-        row.pack_start(big_button("_Add friend", "Become friends with the selected player", self.add_friend_selected), False, False, 0)
+        row.pack_start(big_button("Send friend _request", "Send a friend request to the selected player", self.send_friend_request), False, False, 0)
+        row.pack_start(big_button("Accept request", "Accept the selected player's friend request", self.accept_friend_request), False, False, 0)
+        row.pack_start(big_button("Decline request", "Decline the selected player's friend request", self.decline_friend_request), False, False, 0)
         row.pack_start(big_button("_Wave / Chat", "Say hello to the selected player", self.chat_friend_selected), False, False, 0)
         row.pack_start(big_button("_Marry player", "Propose marriage (needs Marriage License and friendship)", self.marry_selected), False, False, 0)
         box.pack_start(row, False, False, 0)
+        self.joined_title = Gtk.Label(xalign=0)
+        self.joined_title.get_style_context().add_class("hud")
+        box.pack_start(self.joined_title, False, False, 4)
+        self.joined_list = Gtk.ListBox()
+        name_widget(self.joined_list, "Everyone who joined Open World", "Every player who has joined, oldest first")
+        jsc = Gtk.ScrolledWindow()
+        jsc.set_min_content_height(160)
+        jsc.add(self.joined_list)
+        box.pack_start(jsc, False, True, 0)
         return box
 
     def _roster(self):
@@ -4029,7 +4504,10 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.friends_list.remove(c)
         for p in roster:
             name = p["name"]
-            rel = "Spouse" if name == spouse else ("Friend" if name in friends else "Online player")
+            fr = self.data.get("friend_requests", {})
+            rel = "Spouse" if name == spouse else ("Friend" if name in friends else
+                  ("Sent you a friend request" if name in fr.get("received", []) else
+                   ("Friend request sent" if name in fr.get("sent", []) else "Online player")))
             text = f"{name} ({rel}) - in {p['city']}, driving {p['vehicle']}. {p['status']}."
             lab = Gtk.Label(label=text, xalign=0, wrap=True, margin=8)
             row = Gtk.ListBoxRow()
@@ -4040,6 +4518,13 @@ class TruckWindow(Gtk.ApplicationWindow):
         first = self.friends_list.get_row_at_index(0)
         if first:
             self.friends_list.select_row(first)
+        me = self.data.get("driver", "")
+        joined = everyone_joined(me)
+        self.joined_title.set_text(f"Everyone who joined Open World ({len(joined)}):")
+        self._fill_list(self.joined_list, [
+            f"{p['name']}{' (you)' if p['name'] == me else ''} - "
+            + (f"joined {nice_date(p['joined'])}" if p.get("joined") else "one of the first players")
+            + f", from {p.get('city', 'Open World')}" for p in joined])
 
     def _selected_player(self):
         row = self.friends_list.get_selected_row()
@@ -4834,6 +5319,8 @@ class TruckWindow(Gtk.ApplicationWindow):
         check("Speak road _signs and stops", "chatty", "Announce signs, cameras and fuel stations ahead")
         check("_Large text", "large", "Make all text bigger")
         check("_High contrast", "contrast", "Yellow on black colours")
+        check("Everyday neighborhood sounds", "everyday",
+              "Church bells, kids at the playground, dogs, traffic and more, now and then when you are not driving")
 
         box.pack_start(app_voices.voice_row(before=self.speaker.stop, get_rate=lambda: self.speaker.rate),
                        False, False, 0)
@@ -4910,10 +5397,1071 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_jail()
         self.refresh_court()
         self.refresh_bank_phone()
+        self.refresh_notifications()
+        self.refresh_streak()
+        self.refresh_pregnancy()
+        self.refresh_build()
+        self.refresh_pets()
         self.refresh_map()
         self.refresh_stats()
         self.update_hud_labels()
         self.road.queue_draw()
+
+    # ---- shared helpers for the 2.8.0 pages ---------------------------------
+    def _page_box(self, title_attr, info_attr=None):
+        sc_win = Gtk.ScrolledWindow()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
+        sc_win.add(box)
+        title = Gtk.Label(xalign=0, wrap=True)
+        title.get_style_context().add_class("title")
+        setattr(self, title_attr, title)
+        box.pack_start(title, False, False, 0)
+        if info_attr:
+            info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+            setattr(self, info_attr, info)
+            box.pack_start(info, False, False, 0)
+        return sc_win, box
+
+    def _heading(self, box, text):
+        lab = Gtk.Label(label=text, xalign=0, wrap=True)
+        lab.get_style_context().add_class("hud")
+        box.pack_start(lab, False, False, 4)
+        return lab
+
+    def _list(self, box, name, tip, height=150, on_activate=None):
+        lst = Gtk.ListBox()
+        name_widget(lst, name, tip)
+        if on_activate:
+            lst.connect("row-activated", lambda _l, _r: on_activate())
+        sc = Gtk.ScrolledWindow()
+        sc.set_min_content_height(height)
+        sc.add(lst)
+        box.pack_start(sc, False, True, 0)
+        return lst
+
+    @staticmethod
+    def _fill_list(lst, texts, keep_index=True):
+        old = lst.get_selected_row()
+        idx = old.get_index() if (old is not None and keep_index) else 0
+        for c in lst.get_children():
+            lst.remove(c)
+        for text in texts:
+            row = Gtk.ListBoxRow()
+            row.add(Gtk.Label(label=text, xalign=0, wrap=True, margin=6))
+            name_widget(row, text)
+            lst.add(row)
+        lst.show_all()
+        row = lst.get_row_at_index(min(idx, max(0, len(texts) - 1)))
+        if row is not None:
+            lst.select_row(row)
+
+    def _combo(self, box, label, items, tip):
+        row = Gtk.Box(spacing=8)
+        lab = Gtk.Label.new_with_mnemonic(label)
+        combo = Gtk.ComboBoxText()
+        for it in items:
+            combo.append_text(it)
+        combo.set_active(0)
+        lab.set_mnemonic_widget(combo)
+        name_widget(combo, label.replace("_", ""), tip)
+        row.pack_start(lab, False, False, 0)
+        row.pack_start(combo, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        return combo, row
+
+    def _button_row(self, box, buttons):
+        row = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, column_spacing=8)
+        for label, tip, cb in buttons:
+            row.add(big_button(label, tip, cb))
+        box.pack_start(row, False, False, 0)
+        return row
+
+    def _pay(self, price, what):
+        if price > self.data["money"]:
+            self.say(f"{what} costs {money(price)}. You have {money(self.data['money'])}.")
+            return False
+        self.data["money"] = round(self.data["money"] - price, 2)
+        return True
+
+    def _ask_text(self, title, question, default=""):
+        dlg = Gtk.Dialog(title=title, transient_for=self, modal=True)
+        dlg.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dlg.add_button("_OK", Gtk.ResponseType.OK)
+        box = dlg.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(12)
+        lab = Gtk.Label(label=question, wrap=True, xalign=0)
+        entry = Gtk.Entry(activates_default=True)
+        entry.set_text(default)
+        name_widget(entry, question)
+        lab.set_mnemonic_widget(entry)
+        box.pack_start(lab, False, False, 0)
+        box.pack_start(entry, False, False, 0)
+        dlg.set_default_response(Gtk.ResponseType.OK)
+        dlg.show_all()
+        self.say(question)
+        ok = dlg.run() == Gtk.ResponseType.OK
+        text = entry.get_text().strip()
+        dlg.destroy()
+        return text if ok else None
+
+    # ---- Notifications page -------------------------------------------------
+    def notify(self, text, sound="notification"):
+        """Add to the Notifications tab and play the notification chime."""
+        add_notification(self.data, text)
+        if sound and self.snd():
+            self.sound.effect_named(sound, 0.7)
+        if hasattr(self, "notif_list"):
+            self.refresh_notifications()
+
+    def build_notifications(self):
+        sc_win, box = self._page_box("notif_title", "notif_info")
+        self.notif_list = self._list(box, "Notifications", "Newest first. Press Enter to hear one and mark it read.",
+                                     360, self.read_notification_selected)
+        self._button_row(box, [
+            ("Read selected", "Hear the selected notification and mark it read", self.read_notification_selected),
+            ("Read all unread", "Hear every unread notification", self.read_all_notifications),
+            ("Mark all as read", "Mark every notification as read", self.mark_notifications_read),
+            ("Clear all", "Remove all notifications", self.clear_notifications),
+        ])
+        return sc_win
+
+    def refresh_notifications(self):
+        notes = self.data.get("notifications", [])
+        unread = unread_count(self.data)
+        self.notif_title.set_text(f"Notifications: {unread} unread of {len(notes)}")
+        self.notif_info.set_text("Friend requests, new players, your daily streak, pregnancy updates, "
+                                 "building progress, and your pets all show up here.")
+        texts = [("NEW: " if not n.get("read") else "") + f"{n['text']} ({n['when']})" for n in notes]
+        self._fill_list(self.notif_list, texts or ["No notifications yet."])
+        if hasattr(self, "notif_tab_label"):
+            self.notif_tab_label.set_text_with_mnemonic(f"_Notifications ({unread})" if unread else "_Notifications")
+
+    def read_notification_selected(self):
+        notes = self.data.get("notifications", [])
+        row = self.notif_list.get_selected_row()
+        if row is None or not notes:
+            return self.say("No notifications yet.")
+        n = notes[min(row.get_index(), len(notes) - 1)]
+        n["read"] = True
+        self.save()
+        self.refresh_notifications()
+        self.say(n["text"])
+
+    def read_all_notifications(self):
+        unread = [n for n in self.data.get("notifications", []) if not n.get("read")]
+        if not unread:
+            return self.say("You have no unread notifications.")
+        for n in unread:
+            n["read"] = True
+        self.save()
+        self.refresh_notifications()
+        self.say(f"{len(unread)} unread. " + " ".join(n["text"] for n in reversed(unread)))
+
+    def mark_notifications_read(self):
+        for n in self.data.get("notifications", []):
+            n["read"] = True
+        self.save()
+        self.refresh_notifications()
+        self.say("All notifications marked as read.")
+
+    def clear_notifications(self):
+        self.data["notifications"] = []
+        self.save()
+        self.refresh_notifications()
+        self.say("Notifications cleared.")
+
+    # ---- Daily Streak page --------------------------------------------------
+    def check_daily_streak(self, announce=True):
+        got = claim_daily_streak(self.data)
+        if not got:
+            return ""
+        if got["count"] > 1:
+            msg = (f"Daily streak: day {got['count']} in a row! You got {money(got['reward'])} "
+                   f"for joining today.")
+        else:
+            msg = f"Daily streak started: day 1! You got {money(got['reward'])} for joining today."
+        self.notify(msg, "streak_reward")
+        if self.snd():
+            self.sound.later(700, self.sound.cash)
+        self.save()
+        if hasattr(self, "streak_title"):
+            self.refresh_streak()
+        if announce:
+            self.say(msg)
+        return msg + " "
+
+    def build_streak(self):
+        sc_win, box = self._page_box("streak_title", "streak_info")
+        self._button_row(box, [
+            ("Collect today's reward", "Get $6,000 if you have not been paid today", self.collect_streak_button),
+        ])
+        self._heading(box, "Days you joined (newest first):")
+        self.streak_list = self._list(box, "Days you joined", "Every day you played and got $6,000", 300)
+        return sc_win
+
+    def refresh_streak(self):
+        s = self.data["streak"]
+        self.streak_title.set_text(f"Daily Streak: {s.get('count', 0)} day{'s' if s.get('count', 0) != 1 else ''} in a row")
+        claimed = s.get("last_day") == today_str()
+        self.streak_info.set_text(
+            f"Each day you join Open World on your account you get {money(DAILY_STREAK_REWARD)}. "
+            f"Today's reward: {'collected' if claimed else 'ready to collect'}. "
+            f"Best streak: {s.get('best', 0)} days. Days joined: {s.get('days', 0)}. "
+            f"Total earned from streaks: {money(s.get('total', 0))}. "
+            "Come back tomorrow to keep your streak going. If you miss a day the streak starts over, "
+            "but you still get the money.")
+        self._fill_list(self.streak_list, [nice_date(d) for d in s.get("history", [])] or ["No days yet."])
+
+    def collect_streak_button(self):
+        if not self.check_daily_streak():
+            self.say(f"You already got today's {money(DAILY_STREAK_REWARD)}. Your streak is "
+                     f"{self.data['streak'].get('count', 0)} days. Come back tomorrow for more!")
+
+    # ---- Friends: requests and everyone who joined --------------------------
+    def check_new_players(self):
+        roster = self._roster()
+        seen = set(self.data.get("seen_players", []))
+        names = [p["name"] for p in roster]
+        if not self.data.get("seen_init"):
+            self.data["seen_players"] = names
+            self.data["seen_init"] = True
+            return
+        fr = self.data["friend_requests"]
+        for p in roster:
+            if p["name"] in seen:
+                continue
+            self.data["seen_players"].append(p["name"])
+            self.notify(f"{p['name']} joined Open World in {p['city']}!", "notification")
+            if p["name"] not in self.data["friends"] and p["name"] not in fr["received"]:
+                fr["received"].append(p["name"])
+                self.notify(f"{p['name']} sent you a friend request. Accept it on the Friends tab (Alt+F).",
+                            "friend_request")
+
+    def finish_pending_requests(self):
+        """Requests you sent before closing the game were answered while you were away."""
+        for name in list(self.data["friend_requests"].get("sent", [])):
+            self.accept_sent_request(name, quiet=True)
+
+    def send_friend_request(self):
+        p = self._selected_player()
+        if not p:
+            return self.say("Select a player first.")
+        fr = self.data["friend_requests"]
+        name = p["name"]
+        if name in self.data["friends"]:
+            return self.say(f"You and {name} are already friends!")
+        if name in fr["received"]:
+            return self.accept_friend_request()
+        if name in fr["sent"]:
+            return self.say(f"You already sent {name} a friend request. Waiting for an answer.")
+        fr["sent"].append(name)
+        self.notify(f"You sent a friend request to {name}.", "friend_request")
+        self.save()
+        self.refresh_friends()
+        self.say(f"Friend request sent to {name}. You will get a notification when they answer.")
+        GLib.timeout_add(4000 + random.randint(0, 3000), lambda: self.accept_sent_request(name) and False)
+
+    def accept_sent_request(self, name, quiet=False):
+        fr = self.data["friend_requests"]
+        if name not in fr["sent"]:
+            return False
+        fr["sent"].remove(name)
+        if name not in self.data["friends"]:
+            self.data["friends"].append(name)
+        self.notify(f"{name} accepted your friend request! You are now friends.", None if quiet else "friend_accept")
+        self.save()
+        self.refresh_friends()
+        if not quiet:
+            self.say(f"{name} accepted your friend request!", urgent=False)
+        return False
+
+    def accept_friend_request(self):
+        p = self._selected_player()
+        fr = self.data["friend_requests"]
+        if p is None or p["name"] not in fr["received"]:
+            if fr["received"]:
+                return self.say("Friend requests waiting for you: " + ", ".join(fr["received"]) +
+                                ". Select one of them in the list, then press Accept.")
+            return self.say("Nobody has sent you a friend request right now.")
+        fr["received"].remove(p["name"])
+        if p["name"] not in self.data["friends"]:
+            self.data["friends"].append(p["name"])
+        if self.snd():
+            self.sound.effect_named("friend_accept", 0.7)
+        add_notification(self.data, f"You accepted {p['name']}'s friend request.")
+        self.save()
+        self.refresh_friends()
+        self.refresh_notifications()
+        self.say(f"You and {p['name']} are now Open World friends!")
+
+    def decline_friend_request(self):
+        p = self._selected_player()
+        fr = self.data["friend_requests"]
+        if p is None or p["name"] not in fr["received"]:
+            return self.say("Select a player who sent you a friend request first.")
+        fr["received"].remove(p["name"])
+        self.save()
+        self.refresh_friends()
+        self.say(f"You declined {p['name']}'s friend request.")
+
+    # ---- Pregnancy page -----------------------------------------------------
+    def build_pregnancy(self):
+        sc_win, box = self._page_box("preg_title", "preg_info")
+        self.preg_start_row = self._button_row(box, [
+            ("Start a family: traditional 9 months", "40 weeks in real days, like real life",
+             lambda: self.start_pregnancy("months")),
+            ("Start a family: quick 9 days", "Each day is one month, so each trimester lasts 3 days",
+             lambda: self.start_pregnancy("days")),
+        ])
+        self._heading(box, "Pregnancy tracker:")
+        self.preg_tracker = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.preg_tracker, False, False, 0)
+        self.preg_actions = self._button_row(box, [
+            ("Go to next doctor appointment", "Attend the next appointment that is due", self.attend_appointment),
+            ("Satisfy today's craving", f"Buy the food you are craving for {money(CRAVING_PRICE)}", self.satisfy_craving),
+            ("Feel the baby kick", "Count the baby's kicks (from week 18)", self.feel_kick),
+            ("Talk about baby names", "Discuss baby names with your spouse", self.talk_baby_names),
+            ("Suggest a baby name", "Type a name you like and hear what your spouse thinks", self.suggest_baby_name),
+            ("Pregnancy tip", "Hear a healthy pregnancy tip", self.pregnancy_tip),
+            ("Have the baby", "Go to the hospital when the due date comes", self.have_baby),
+        ])
+        self._heading(box, "Doctor appointments:")
+        self.preg_appt_list = self._list(box, "Doctor appointments", "Done, due now, or upcoming", 200)
+        self._heading(box, "Baby names you both like:")
+        self.preg_names_list = self._list(box, "Baby name shortlist", "Names you and your spouse talked about", 110)
+        self._heading(box, "Get ready for baby (nursery and hospital bag):")
+        self.preg_nursery_list = self._list(box, "Nursery shopping", "Press Enter to buy the selected item",
+                                            150, self.buy_nursery_selected)
+        self._button_row(box, [("Buy selected baby item", "Buy the selected nursery item", self.buy_nursery_selected)])
+        self._heading(box, "Your children:")
+        self.preg_kids = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.preg_kids, False, False, 0)
+        return sc_win
+
+    def refresh_pregnancy(self):
+        p = self.data["pregnancy"]
+        spouse = self.data.get("spouse")
+        kids = self.data.get("children", [])
+        self.preg_kids.set_text("; ".join(f"{k['name']}, a baby {k['sex']}, born {nice_date(k['born'])}"
+                                          for k in kids) or "No children yet.")
+        self.preg_start_row.set_visible(not p.get("active"))
+        self.preg_actions.set_visible(bool(p.get("active")))
+        for lst in (self.preg_appt_list, self.preg_names_list, self.preg_nursery_list):
+            lst.get_parent().get_parent().set_visible(bool(p.get("active")))
+        if not p.get("active"):
+            self.preg_title.set_text("Pregnancy: not expecting right now")
+            if spouse:
+                self.preg_info.set_text(
+                    f"You are married to {spouse}. When you both are ready to start a family, choose how long "
+                    "the pregnancy lasts: the traditional 9 months (40 weeks in real days), or quick 9 days "
+                    "where each day is one month and each trimester lasts 3 days.")
+            else:
+                self.preg_info.set_text("You need to be married to start a family. Buy a Marriage License in the "
+                                        "Store (Alt+E) and marry a friend on the Friends tab (Alt+F).")
+            self.preg_tracker.set_text("")
+            return
+        prog = pregnancy_progress(p)
+        craving = todays_craving(p)
+        mode = PREGNANCY_MODES[p["mode"]]["name"]
+        sex = f" It's a {p['sex']}!" if p.get("sex_known") else ""
+        self.preg_title.set_text(f"Pregnancy: week {prog['week']} of 40, month {prog['month']}, "
+                                 f"trimester {prog['trimester']}")
+        self.preg_info.set_text(f"You and {p['partner']} are expecting a baby!{sex} Length: {mode}.")
+        left = "The baby is ready to be born! Press Have the baby." if prog["ready"] else \
+            f"{prog['days_left']} day{'s' if prog['days_left'] != 1 else ''} until the due date"
+        self.preg_tracker.set_text(
+            f"{prog['percent']} percent of the way. {left} (due {nice_date(prog['due'])}). "
+            f"The baby is about the size of {baby_size(prog['week'])}. "
+            f"{TRIMESTER_SYMPTOMS[prog['trimester']]} "
+            f"Today's craving: {craving}{' (satisfied)' if p.get('craving_fed') else ''}. "
+            f"Cravings satisfied: {p.get('cravings_satisfied', 0)}. Kicks counted: {p.get('kicks', 0)}.")
+        labels = {"done": "Done", "due": "DUE NOW", "upcoming": "Upcoming"}
+        self._fill_list(self.preg_appt_list, [f"Week {a['week']}: {a['name']} - {labels[st]}"
+                                              + (f" ({money(a['cost'])} copay)" if st != "done" else "")
+                                              for a, st in appointment_status(p, prog)])
+        self._fill_list(self.preg_names_list, p.get("names") or ["No names yet. Press Talk about baby names."])
+        self._fill_list(self.preg_nursery_list, [
+            f"{it['name']} - " + ("Ready" if it["id"] in p.get("nursery", []) else
+                                  ("free" if not it["price"] else money(it["price"])))
+            for it in NURSERY_ITEMS])
+
+    def check_pregnancy_updates(self):
+        p = self.data["pregnancy"]
+        if not p.get("active"):
+            return
+        prog = pregnancy_progress(p)
+        note = p.setdefault("notified", [])
+        key = f"tri{prog['trimester']}"
+        if key not in note:
+            note.append(key)
+            if prog["trimester"] > 1:
+                self.notify(f"You are now in trimester {prog['trimester']}! "
+                            f"{TRIMESTER_SYMPTOMS[prog['trimester']]}")
+        for a, st in appointment_status(p, prog):
+            if st == "due" and ("appt_" + a["id"]) not in note:
+                note.append("appt_" + a["id"])
+                self.notify(f"Doctor appointment due: {a['name']}. Go to the Pregnancy tab (Alt+Y).")
+        if prog["ready"] and "ready" not in note:
+            note.append("ready")
+            self.notify("It's time! The baby is ready to be born. Go to the Pregnancy tab (Alt+Y).")
+
+    def start_pregnancy(self, mode):
+        spouse = self.data.get("spouse")
+        if not spouse:
+            return self.say("You need to be married first. Marry a friend on the Friends tab (Alt+F).")
+        p = new_pregnancy()
+        p.update({"active": True, "mode": mode, "start": today_str(), "partner": spouse,
+                  "sex": random.choice(["girl", "boy"])})
+        self.data["pregnancy"] = p
+        if self.snd():
+            self.sound.effect_named("baby_heartbeat", 0.8)
+            self.sound.later(2300, self.sound.fanfare)
+        prog = pregnancy_progress(p)
+        self.notify(f"Positive pregnancy test! You and {spouse} are expecting. Due {nice_date(prog['due'])}.", None)
+        self.check_pregnancy_updates()
+        self.save()
+        self.refresh_pregnancy()
+        self.say(f"The test is positive! You and {spouse} are having a baby. "
+                 f"{PREGNANCY_MODES[mode]['name']}. The due date is {nice_date(prog['due'])}. "
+                 "Your first doctor appointment is at week 8.")
+
+    def attend_appointment(self):
+        p = self.data["pregnancy"]
+        if not p.get("active"):
+            return self.say("You are not expecting right now.")
+        prog = pregnancy_progress(p)
+        due = [a for a, st in appointment_status(p, prog) if st == "due"]
+        if not due:
+            nxt = next((a for a, st in appointment_status(p, prog) if st == "upcoming"), None)
+            return self.say(f"No appointment is due right now. Next: {nxt['name']} at week {nxt['week']}."
+                            if nxt else "All your doctor appointments are done.")
+        a = due[0]
+        if not self._pay(a["cost"], f"The {a['name']} copay"):
+            return
+        p["done_appts"].append(a["id"])
+        extra = ""
+        if a["hear"] and self.snd():
+            self.sound.effect_named("baby_heartbeat", 0.85)
+        if a["hear"]:
+            extra += f" You hear the baby's heartbeat, strong and fast at about {random.randint(135, 160)} beats a minute."
+        if a["id"] == "anatomy":
+            p["sex_known"] = True
+            extra += f" The ultrasound tech smiles: it's a {p['sex']}!"
+        if a["id"] == "glucose":
+            extra += " You drink the sweet orange drink and wait an hour. The results are normal."
+        if a["id"] == "nipt":
+            extra += " The blood test comes back low risk."
+        self.notify(f"Appointment done: {a['name']}.", None)
+        self.save()
+        self.refresh_pregnancy()
+        self.say(f"The doctor sees you for: {a['name']}. You paid {money(a['cost'])}. "
+                 f"Mom and baby look healthy.{extra}")
+
+    def satisfy_craving(self):
+        p = self.data["pregnancy"]
+        if not p.get("active"):
+            return self.say("You are not expecting right now.")
+        craving = todays_craving(p)
+        if p.get("craving_fed"):
+            return self.say(f"You already had your {craving} today. A new craving comes tomorrow.")
+        if not self._pay(CRAVING_PRICE, craving.capitalize()):
+            return
+        p["craving_fed"] = True
+        p["cravings_satisfied"] = p.get("cravings_satisfied", 0) + 1
+        if self.snd():
+            self.sound.eat_meal()
+        self.save()
+        self.refresh_pregnancy()
+        self.say(f"{p['partner']} ran out and got {craving}. It hits the spot! You paid {money(CRAVING_PRICE)}.")
+
+    def feel_kick(self):
+        p = self.data["pregnancy"]
+        if not p.get("active"):
+            return self.say("You are not expecting right now.")
+        week = pregnancy_progress(p)["week"]
+        if week < 18:
+            return self.say(f"It's week {week}. Most people feel the first flutters around week 18 to 20.")
+        p["kicks"] = p.get("kicks", 0) + 1
+        if self.snd():
+            self.sound.tone(85, 110, -0.2, 0.35)
+            self.sound.later(260, lambda: self.sound.tone(70, 90, 0.2, 0.3))
+        self.save()
+        self.refresh_pregnancy()
+        self.say(random.choice(["A big kick!", "A little flutter.", "The baby rolls over.", "Hiccups! Tap tap tap.",
+                                "A kick right under the ribs!"]) +
+                 f" {p['partner']} puts a hand on the bump and feels it too. Kicks counted: {p['kicks']}.")
+
+    def _name_ideas(self):
+        p = self.data["pregnancy"]
+        if p.get("sex_known"):
+            return BABY_NAME_IDEAS[p["sex"]]
+        return BABY_NAME_IDEAS["girl"] + BABY_NAME_IDEAS["boy"]
+
+    def talk_baby_names(self):
+        p = self.data["pregnancy"]
+        if not p.get("active"):
+            return self.say("You are not expecting right now.")
+        ideas = [n for n in self._name_ideas() if n not in p["names"]] or self._name_ideas()
+        name = random.choice(ideas)
+        p["talks"] = p.get("talks", 0) + 1
+        if name not in p["names"]:
+            p["names"].append(name)
+        fav = f" Your shortlist so far: {', '.join(p['names'])}." if len(p["names"]) > 1 else ""
+        if self.snd():
+            self.sound.couch_sit()
+        self.save()
+        self.refresh_pregnancy()
+        self.say(f"You sit on the couch with {p['partner']} and talk about names. {p['partner']} says: "
+                 f"'What about {name}? {random.choice(NAME_OPINIONS)}'{fav}")
+
+    def suggest_baby_name(self):
+        p = self.data["pregnancy"]
+        if not p.get("active"):
+            return self.say("You are not expecting right now.")
+        name = self._ask_text("Suggest a baby name", f"What name would you like to suggest to {p['partner']}?")
+        if not name:
+            return self.say("No name suggested.")
+        name = name[:30].title()
+        if name not in p["names"]:
+            p["names"].append(name)
+        p["talks"] = p.get("talks", 0) + 1
+        self.save()
+        self.refresh_pregnancy()
+        self.say(f"{p['partner']} says: '{name}? {random.choice(NAME_OPINIONS)}'")
+
+    def pregnancy_tip(self):
+        self.say("Tip: " + random.choice(PREGNANCY_TIPS))
+
+    def buy_nursery_selected(self):
+        p = self.data["pregnancy"]
+        row = self.preg_nursery_list.get_selected_row()
+        if not p.get("active") or row is None:
+            return self.say("Select a baby item first.")
+        it = NURSERY_ITEMS[row.get_index()]
+        if it["id"] in p["nursery"]:
+            return self.say(f"{it['name']} is already ready for the baby.")
+        if not self._pay(it["price"], it["name"]):
+            return
+        p["nursery"].append(it["id"])
+        if self.snd():
+            self.sound.shopping_bag()
+        self.save()
+        self.refresh_pregnancy()
+        ready = len(p["nursery"])
+        self.say(f"{it['name']} is ready. {ready} of {len(NURSERY_ITEMS)} baby things done.")
+
+    def have_baby(self):
+        p = self.data["pregnancy"]
+        if not p.get("active"):
+            return self.say("You are not expecting right now.")
+        prog = pregnancy_progress(p)
+        if not prog["ready"]:
+            return self.say(f"It's not time yet. {prog['days_left']} days until the due date.")
+        default = p["names"][0] if p.get("names") else random.choice(BABY_NAME_IDEAS[p["sex"]])
+        name = self._ask_text("Your baby is here!", f"It's a {p['sex']}! What is the baby's name?", default)
+        name = (name or default)[:30].title()
+        self.data.setdefault("children", []).append({"name": name, "sex": p["sex"], "born": today_str(),
+                                                     "parents": [self.data["driver"], p["partner"]]})
+        self.data["pregnancy"] = new_pregnancy()
+        if self.snd():
+            self.sound.effect_named("baby_heartbeat", 0.8)
+            self.sound.later(2300, self.sound.fanfare)
+            self.sound.later(3600, lambda: self.sound.effect_named("applause"))
+        self.notify(f"Welcome to the world, {name}! Your baby {p['sex']} was born today.", None)
+        self.save()
+        self.refresh_all()
+        self.say(f"After a long labor at the hospital, baby {name} is born, healthy and beautiful! "
+                 f"Congratulations to you and {p['partner']}!")
+
+    # ---- Build your own home or farm page -------------------------------------
+    def build_build(self):
+        sc_win, box = self._page_box("build_title", "build_info")
+        self._heading(box, "1. Buy land and start building:")
+        self.build_lot_combo, _ = self._combo(box, "_Land lot:", [f"{l['name']} ({l['city']}) - {money(l['price'])}"
+                                                                  for l in BUILD_LOTS], "Where to build")
+        self.build_size_combo, _ = self._combo(box, "Si_ze:", [s["name"] for s in BUILD_SIZES],
+                                               "Bigger costs more; a bigger farm has more fields")
+        self._button_row(box, [
+            ("Build a home here", "Buy the lot and plan your own home", lambda: self.start_build("home")),
+            ("Build a farm here", "Buy the lot and plan your own farm", lambda: self.start_build("farm")),
+        ])
+        self._heading(box, "2. Your building projects:")
+        self.build_list = self._list(box, "Your homes and farms", "Select one, then work on it or move in", 140)
+        self._button_row(box, [
+            ("Work on next stage", "Pay for and build the next stage", self.work_build_stage),
+            ("Move in", "Live in the selected finished home or farm", self.move_into_build),
+        ])
+        self._heading(box, "3. Farm work (on a finished farm):")
+        self.crop_combo, _ = self._combo(box, "C_rop:", [f"{c['name']}: seeds {money(c['seed'])} a field, sells "
+                                                          f"{money(c['sell'])}, ready in {c['minutes']} min"
+                                                          for c in CROPS], "What to plant")
+        self.animal_combo, _ = self._combo(box, "Farm _animal:", [f"{a['name']} - {money(a['price'])}, gives "
+                                                                   f"{a['product']}" for a in FARM_ANIMALS],
+                                           "Animal to buy")
+        self._button_row(box, [
+            ("Plant crops", "Plant the chosen crop in every empty field", self.plant_crops),
+            ("Harvest and sell", "Harvest ripe fields and sell the crop", self.harvest_crops),
+            ("Buy farm animal", "Buy the chosen animal for your farm", self.buy_farm_animal),
+            ("Collect eggs and milk", "Collect and sell what your animals made", self.collect_farm_goods),
+        ])
+        return sc_win
+
+    def _selected_build(self):
+        row = self.build_list.get_selected_row()
+        builds = self.data.get("builds", [])
+        if row is None or not builds:
+            return None
+        return builds[min(row.get_index(), len(builds) - 1)]
+
+    def refresh_build(self):
+        builds = self.data.get("builds", [])
+        done = sum(1 for b in builds if b.get("done"))
+        self.build_title.set_text(f"Build Your Own Home or Farm  -  {money(self.data['money'])} cash")
+        self.build_info.set_text(f"Buy a lot, then build your own place one stage at a time. Finished homes and "
+                                 f"farms show up on the Home tab too. You have {len(builds)} project"
+                                 f"{'s' if len(builds) != 1 else ''}, {done} finished.")
+        texts = []
+        now = time.time()
+        for b in builds:
+            stages = BUILD_STAGES[b["kind"]]
+            if b.get("done"):
+                status = "Finished"
+                if b["kind"] == "farm":
+                    ripe = sum(1 for f in b["fields"] if farm_crop_ready(f, now))
+                    planted = sum(1 for f in b["fields"] if f)
+                    animals = ", ".join(f"{n} {k}" for k, n in b["animals"].items() if n) or "no animals"
+                    status += f". Fields: {planted} of {len(b['fields'])} planted, {ripe} ready. Animals: {animals}"
+            else:
+                nxt = stages[b["stage"]]
+                status = (f"Stage {b['stage'] + 1} of {len(stages)} next: {nxt[0]} "
+                          f"({money(build_stage_cost(b, b['stage']))})")
+            here = " (you live here)" if self.data["home"].get("active") == b["id"] else ""
+            texts.append(f"{b['name']}: {b['size']} {b['kind']} in {b['city']}{here}. {status}.")
+        self._fill_list(self.build_list, texts or ["No projects yet. Choose a lot above."])
+
+    def start_build(self, kind):
+        if self.trip:
+            return self.say("Finish your drive first.")
+        lot = BUILD_LOTS[max(0, self.build_lot_combo.get_active())]
+        size = BUILD_SIZES[max(0, self.build_size_combo.get_active())]
+        default = f"{self.data['driver'] or 'My'}'s {'Farm' if kind == 'farm' else 'Home'}".replace("My's", "My")
+        name = self._ask_text("Name your place", f"What do you want to call your new {kind} in {lot['city']}?",
+                              default)
+        if name is None:
+            return self.say("Building cancelled.")
+        if not self._pay(lot["price"], lot["name"]):
+            return
+        n = len(self.data["builds"]) + 1
+        b = {"id": f"built_{n}_{int(time.time())}", "kind": kind, "name": (name or default)[:40],
+             "city": lot["city"], "size": size["id"], "stage": 0, "done": False,
+             "fields": [None] * size["fields"] if kind == "farm" else [],
+             "animals": {a["id"]: 0 for a in FARM_ANIMALS} if kind == "farm" else {}, "collected": time.time()}
+        self.data["builds"].append(b)
+        if self.snd():
+            self.sound.lease_sign()
+            self.sound.later(800, lambda: self.sound.scene("page_build", 0.25, loop=True))
+        self.notify(f"You bought {lot['name']} to build {b['name']}.", None)
+        self.save()
+        self.refresh_build()
+        self.build_list.select_row(self.build_list.get_row_at_index(len(self.data["builds"]) - 1))
+        self.say(f"You bought the {lot['name']} for {money(lot['price'])}. Now press Work on next stage to "
+                 f"start building {b['name']}.")
+
+    def work_build_stage(self):
+        b = self._selected_build()
+        if b is None:
+            return self.say("Start a project first, then select it.")
+        if b.get("done"):
+            return self.say(f"{b['name']} is already finished.")
+        stage_name, _ = BUILD_STAGES[b["kind"]][b["stage"]]
+        cost = build_stage_cost(b, b["stage"])
+        if not self._pay(cost, stage_name):
+            return
+        if self.snd():
+            for i in range(4):
+                self.sound.later(i * 380, lambda: self.sound.effect_named("build_hammer", 0.75))
+            self.sound.later(1600, lambda: self.sound.effect_named("build_saw", 0.65))
+        b["stage"] += 1
+        msg = f"Done: {stage_name} at {b['name']} for {money(cost)}."
+        if b["stage"] >= len(BUILD_STAGES[b["kind"]]):
+            b["done"] = True
+            b["collected"] = time.time()
+            self.data["home"].setdefault("owned", []).append(b["id"])
+            msg += f" {b['name']} is finished! Press Move in to live there."
+            self.notify(f"{b['name']} in {b['city']} is finished!", None)
+            if self.snd():
+                self.sound.later(4000, self.sound.fanfare)
+        self.save()
+        self.refresh_build()
+        self.refresh_home()
+        self.say(msg)
+
+    def move_into_build(self):
+        b = self._selected_build()
+        if b is None or not b.get("done"):
+            return self.say("Select a finished home or farm first.")
+        self.buy_or_switch_home(b["id"])
+
+    def _selected_farm(self):
+        b = self._selected_build()
+        if b is None or b["kind"] != "farm" or not b.get("done"):
+            self.say("Select a finished farm in the list first.")
+            return None
+        return b
+
+    def plant_crops(self):
+        b = self._selected_farm()
+        if not b:
+            return
+        crop = CROPS[max(0, self.crop_combo.get_active())]
+        empty = [i for i, f in enumerate(b["fields"]) if not f]
+        if not empty:
+            return self.say("Every field is already planted. Harvest first.")
+        if not self._pay(crop["seed"] * len(empty), f"Seeds for {len(empty)} fields"):
+            return
+        for i in empty:
+            b["fields"][i] = {"crop": crop["id"], "ready_at": time.time() + crop["minutes"] * 60}
+        if self.snd():
+            self.sound.two_steps("grass_step")
+        self.save()
+        self.refresh_build()
+        self.say(f"You planted {crop['name']} in {len(empty)} field{'s' if len(empty) != 1 else ''}. "
+                 f"They will be ready in {crop['minutes']} minutes.")
+
+    def harvest_crops(self):
+        b = self._selected_farm()
+        if not b:
+            return
+        now = time.time()
+        total, count = 0, 0
+        for i, f in enumerate(b["fields"]):
+            if farm_crop_ready(f, now):
+                total += next(c["sell"] for c in CROPS if c["id"] == f["crop"])
+                count += 1
+                b["fields"][i] = None
+        if not count:
+            waiting = [f for f in b["fields"] if f]
+            if waiting:
+                mins = max(1, round((min(f["ready_at"] for f in waiting) - now) / 60))
+                return self.say(f"Nothing is ripe yet. The first field is ready in about {mins} minute{'s' if mins != 1 else ''}.")
+            return self.say("Nothing is planted. Choose a crop and press Plant crops.")
+        self.data["money"] = round(self.data["money"] + total, 2)
+        if self.snd():
+            self.sound.cash()
+        self.save()
+        self.refresh_build()
+        self.say(f"You harvested {count} field{'s' if count != 1 else ''} and sold the crop for {money(total)}.")
+
+    def buy_farm_animal(self):
+        b = self._selected_farm()
+        if not b:
+            return
+        a = FARM_ANIMALS[max(0, self.animal_combo.get_active())]
+        if not self._pay(a["price"], a["name"]):
+            return
+        b["animals"][a["id"]] = b["animals"].get(a["id"], 0) + 1
+        if self.snd():
+            self.sound.effect_named(a["sound"], 0.75)
+        self.save()
+        self.refresh_build()
+        self.say(f"You bought a {a['name']} for {b['name']}. It will give you {a['product']}.")
+
+    def collect_farm_goods(self):
+        b = self._selected_farm()
+        if not b:
+            return
+        herd = [(a, b["animals"].get(a["id"], 0)) for a in FARM_ANIMALS if b["animals"].get(a["id"], 0)]
+        if not herd:
+            return self.say("You have no farm animals yet. Buy chickens, goats, or cows first.")
+        wait = FARM_COLLECT_SECONDS - (time.time() - b.get("collected", 0))
+        if wait > 0:
+            return self.say(f"The animals need more time. Come back in about {max(1, round(wait / 60))} minutes.")
+        b["collected"] = time.time()
+        total = sum(a["value"] * n for a, n in herd)
+        self.data["money"] = round(self.data["money"] + total, 2)
+        if self.snd():
+            for i, (a, _n) in enumerate(herd):
+                self.sound.later(i * 1300, lambda a=a: self.sound.effect_named(a["sound"], 0.75))
+            self.sound.later(len(herd) * 1300, self.sound.cash)
+        self.save()
+        self.refresh_build()
+        self.say("You collected " + ", ".join(f"{a['product']} from {n} {a['name'].lower()}{'s' if n > 1 else ''}"
+                                               for a, n in herd) + f" and sold it all for {money(total)}.")
+
+    # ---- Pets: shelter, groomer, vet and pet store ----------------------------
+    def build_pets(self):
+        sc_win, box = self._page_box("pets_title", "pets_info")
+        self._heading(box, "Your pets:")
+        self.pets_list = self._list(box, "Your pets", "Select a pet to care for it", 140)
+        self._button_row(box, [
+            ("Feed", f"Feed your pet (earn {money(PET_CARE_REWARD)})", lambda: self.care_pet("feed")),
+            ("Play", f"Play with your pet (earn {money(PET_CARE_REWARD)})", lambda: self.care_pet("play")),
+            ("Walk or brush", f"Walk a dog or brush a cat (earn {money(PET_CARE_REWARD)})", lambda: self.care_pet("walk")),
+            ("Give a treat", f"Give a treat (earn {money(PET_CARE_REWARD)})", lambda: self.care_pet("treat")),
+            ("Cuddle", f"Cuddle your pet (earn {money(PET_CARE_REWARD)})", lambda: self.care_pet("cuddle")),
+            ("Check on pet", "Hear how your pet is doing", self.check_pet),
+        ])
+        self._heading(box, "Animal shelter: adopt a pet")
+        self.shelter_list = self._list(box, "Animal shelter", "Press Enter to adopt the selected animal",
+                                       180, self.adopt_selected)
+        self._button_row(box, [("Adopt selected animal", "Pay the adoption fee and take them home", self.adopt_selected)])
+        self._heading(box, "Groomer:")
+        self.groom_combo, _ = self._combo(box, "_Grooming:", [f"{g['name']} - {money(g['price'])}"
+                                                               for g in GROOMER_SERVICES], "Grooming service")
+        self._button_row(box, [("Book groomer", f"Groom your selected pet (earn {money(PET_CARE_REWARD)})", self.groom_pet)])
+        self._heading(box, "Vet:")
+        self.vet_combo, _ = self._combo(box, "V_et visit:", [f"{v['name']} - {money(v['price'])}"
+                                                              for v in VET_SERVICES], "Vet service")
+        self._button_row(box, [("See the vet", f"Take your selected pet to the vet (earn {money(PET_CARE_REWARD)})", self.vet_pet)])
+        self._heading(box, "Pet store:")
+        self.petstore_combo, _ = self._combo(box, "Pet _store:", [f"{it['name']} - {money(it['price'])}"
+                                                                   for it in PET_STORE_ITEMS], "What to buy")
+        self._button_row(box, [("Buy at pet store", "Buy the chosen pet supply", self.buy_pet_supply)])
+        return sc_win
+
+    def _selected_pet(self):
+        pets = self.data.get("pets", [])
+        row = self.pets_list.get_selected_row()
+        if not pets or row is None:
+            self.say("Adopt a pet from the shelter first, then select it.")
+            return None
+        return pets[min(row.get_index(), len(pets) - 1)]
+
+    def _shelter_animals(self):
+        return [a for a in SHELTER_ANIMALS if a["name"] not in self.data.get("adopted_names", [])]
+
+    def _pet_voice(self, pet, delay=0):
+        name = {"dog": "dog_bark", "cat": "cat_meow"}.get(pet["species"], "pet_eat")
+        if self.snd():
+            self.sound.later(delay, lambda: self.sound.effect_named(name, 0.7))
+
+    def refresh_pets(self):
+        pets = self.data.get("pets", [])
+        sup = self.data["pet_supplies"]
+        for pet in pets:
+            decay_pet(pet)
+        earned = self.data["stats"].get("pet_care_earned", 0)
+        self.pets_title.set_text(f"Pets, Animal Shelter, Groomer and Vet  -  {money(self.data['money'])} cash")
+        self.pets_info.set_text(
+            f"Every time you care for a pet you earn {money(PET_CARE_REWARD)}. You have earned {money(earned)} "
+            f"so far. Supplies: {sup.get('food', 0)} meals of pet food, {sup.get('treats', 0)} treats"
+            + (", a squeaky toy" if sup.get("toy") else "") + (", a pet bed" if sup.get("bed") else "")
+            + (", a leash" if sup.get("leash") else "") + (", a litter box" if sup.get("litter") else "") + ".")
+        self._fill_list(self.pets_list, [
+            f"{p['name']}, {p['breed']} {p['species']}: {pet_mood(p)}. Food {p['hunger']}, happy {p['happy']}, "
+            f"clean {p['clean']}, health {p['health']}. Cared for {p.get('cared', 0)} times."
+            for p in pets] or ["No pets yet. Adopt one from the shelter below."])
+        self._fill_list(self.shelter_list, [
+            f"{a['name']}, {a['age']} old {a['breed']} {a['species']}. {a['about']} Adoption fee {money(a['fee'])}."
+            for a in self._shelter_animals()] or ["Every animal at the shelter has found a home. Thank you!"])
+
+    def adopt_selected(self):
+        animals = self._shelter_animals()
+        row = self.shelter_list.get_selected_row()
+        if not animals or row is None:
+            return self.say("There are no animals waiting at the shelter right now.")
+        a = animals[min(row.get_index(), len(animals) - 1)]
+        if not self._pay(a["fee"], f"Adopting {a['name']}"):
+            return
+        self.data["pets"].append(new_pet(a))
+        self.data["adopted_names"].append(a["name"])
+        if self.snd():
+            self.sound.effect_named("pet_adopt", 0.75)
+        self._pet_voice(a, 1300)
+        self.notify(f"You adopted {a['name']} the {a['breed']} from the animal shelter!", None)
+        self.save()
+        self.refresh_pets()
+        self.say(f"You adopted {a['name']} for {money(a['fee'])}! {a['about']} Welcome home, {a['name']}.")
+
+    def care_pet(self, action):
+        pet = self._selected_pet()
+        if not pet:
+            return
+        decay_pet(pet)
+        sup = self.data["pet_supplies"]
+        n = pet["name"]
+        if action == "feed":
+            if sup.get("food", 0) <= 0:
+                return self.say("You are out of pet food. Buy a bag at the pet store below.")
+            sup["food"] -= 1
+            pet["hunger"] = min(100, pet["hunger"] + 35)
+            text = f"You pour food in {n}'s bowl. {n} eats every bite."
+            if self.snd():
+                self.sound.effect_named("pet_bowl", 0.6)
+                self.sound.later(900, lambda: self.sound.effect_named("pet_eat", 0.75))
+        elif action == "treat":
+            if sup.get("treats", 0) <= 0:
+                return self.say("You are out of treats. Buy a box at the pet store below.")
+            sup["treats"] -= 1
+            pet["happy"] = min(100, pet["happy"] + 15)
+            pet["hunger"] = min(100, pet["hunger"] + 5)
+            text = f"{n} sits nicely and gobbles up the treat."
+            if self.snd():
+                self.sound.effect_named("pet_eat", 0.75)
+        elif action == "play":
+            pet["happy"] = min(100, pet["happy"] + (30 if sup.get("toy") else 20))
+            text = (f"You squeak the toy and {n} goes wild!" if sup.get("toy")
+                    else f"You play with {n}. A squeaky toy from the pet store would make it even more fun.")
+            if self.snd():
+                self.sound.effect_named("pet_toy", 0.7)
+            self._pet_voice(pet, 1500)
+        elif action == "walk":
+            pet["happy"] = min(100, pet["happy"] + 20)
+            pet["health"] = min(100, pet["health"] + 5)
+            if pet["species"] == "dog":
+                text = f"You clip on the leash and take {n} for a walk around the block."
+                if self.snd():
+                    for i in range(4):
+                        self.sound.later(i * 420, lambda i=i: self.sound.footstep(-0.3 if i % 2 else 0.3))
+                    self._pet_voice(pet, 1900)
+            else:
+                pet["clean"] = min(100, pet["clean"] + 10)
+                text = f"You brush {n} gently. {n} leans into the brush."
+                self._pet_voice(pet, 0)
+        else:
+            pet["happy"] = min(100, pet["happy"] + 15)
+            text = f"You cuddle {n}. " + ("A happy purr." if pet["species"] == "cat" else f"{n} snuggles close.")
+            self._pet_voice(pet, 0)
+        paid = pet_care_pay(self.data, pet)
+        if self.snd():
+            self.sound.later(2200, self.sound.cash)
+        self.save()
+        self.refresh_pets()
+        self.say(f"{text} You earned {money(paid)} for caring for {n}. {n} is {pet_mood(pet)}.")
+
+    def check_pet(self):
+        pet = self._selected_pet()
+        if not pet:
+            return
+        decay_pet(pet)
+        self._pet_voice(pet)
+        self.say(f"{pet['name']} is {pet_mood(pet)}. Food {pet['hunger']}, happy {pet['happy']}, "
+                 f"clean {pet['clean']}, health {pet['health']} out of 100.")
+
+    def groom_pet(self):
+        pet = self._selected_pet()
+        if not pet:
+            return
+        g = GROOMER_SERVICES[max(0, self.groom_combo.get_active())]
+        if not self._pay(g["price"], g["name"]):
+            return
+        pet["clean"] = min(100, pet["clean"] + g["clean"])
+        pet["happy"] = min(100, pet["happy"] + g["happy"])
+        if self.snd():
+            self.sound.effect_named("groom_bath", 0.65)
+            self.sound.later(3300, lambda: self.sound.effect_named("groom_dryer", 0.55))
+        self._pet_voice(pet, 7600)
+        paid = pet_care_pay(self.data, pet)
+        if self.snd():
+            self.sound.later(8600, self.sound.cash)
+        self.save()
+        self.refresh_pets()
+        self.say(f"The groomer gives {pet['name']} a {g['name'].lower()} for {money(g['price'])}. "
+                 f"{pet['name']} looks great! You earned {money(paid)} for caring for your pet.")
+
+    def vet_pet(self):
+        pet = self._selected_pet()
+        if not pet:
+            return
+        v = VET_SERVICES[max(0, self.vet_combo.get_active())]
+        if not self._pay(v["price"], v["name"]):
+            return
+        pet["health"] = min(100, pet["health"] + v["health"])
+        if self.snd():
+            self.sound.door_open()
+            self.sound.later(700, lambda: self.sound.effect_named("baby_heartbeat", 0.5))
+        self._pet_voice(pet, 2900)
+        paid = pet_care_pay(self.data, pet)
+        if self.snd():
+            self.sound.later(3800, self.sound.cash)
+        self.save()
+        self.refresh_pets()
+        self.say(f"The vet does {pet['name']}'s {v['name'].lower()} for {money(v['price'])}. "
+                 f"The vet says {pet['name']} is in {'great' if pet['health'] >= 75 else 'better'} health. "
+                 f"You earned {money(paid)} for caring for your pet.")
+
+    def buy_pet_supply(self):
+        it = PET_STORE_ITEMS[max(0, self.petstore_combo.get_active())]
+        key, qty = it["adds"]
+        sup = self.data["pet_supplies"]
+        if qty == 1 and key not in ("food", "treats") and sup.get(key):
+            return self.say(f"You already have the {it['name'].lower()}.")
+        if not self._pay(it["price"], it["name"]):
+            return
+        sup[key] = sup.get(key, 0) + qty
+        if self.snd():
+            self.sound.cash()
+            if key == "toy":
+                self.sound.later(500, lambda: self.sound.effect_named("pet_toy", 0.7))
+        self.save()
+        self.refresh_pets()
+        self.say(f"Bought {it['name']} for {money(it['price'])} at the pet store.")
+
+    # ---- everyday life ----------------------------------------------------------
+    def _routine_today(self):
+        r = self.data.setdefault("routine", {"day": "", "done": []})
+        if r.get("day") != today_str():
+            r["day"] = today_str()
+            r["done"] = []
+        return r
+
+    def do_routine(self, rid):
+        if self.trip:
+            return self.say("Finish your drive first.")
+        h = self.data["home"]
+        if not (h.get("apt_rented") or h.get("owned")):
+            return self.say("You need a home first. Rent the Starter Apartment on the Home tab.")
+        if not h.get("inside") and rid not in ("mail", "trash"):
+            return self.say("Go inside your home first.")
+        step = next(x for x in DAILY_ROUTINE if x["id"] == rid)
+        inv = self.data["inventory"]
+        if step.get("uses") == "groceries":
+            if inv.get("groceries", 0) <= 0:
+                return self.say("Your fridge is empty. Buy groceries at the Mall (Alt+A).")
+            inv["groceries"] -= 1
+        if self.snd():
+            for name, delay in step["sounds"]:
+                self.sound.later(delay, lambda n=name: self.sound.effect_named(n, 0.72))
+        r = self._routine_today()
+        first = rid not in r["done"]
+        if first:
+            r["done"].append(rid)
+        extra = ""
+        if first and len(r["done"]) == len(DAILY_ROUTINE):
+            extra = " That's your whole daily routine done today!"
+            self.notify("You finished your whole daily routine today. Nice job!", None)
+        self.save()
+        self.refresh_home()
+        self.say(step["text"] + extra)
+
+    def everyday_tick(self, dt):
+        if (self.trip or not self.snd() or not self.data["settings"].get("everyday", True)
+                or self.data["law"].get("in_jail")):
+            return
+        self.everyday_timer = getattr(self, "everyday_timer", 30.0) - dt
+        if self.everyday_timer > 0:
+            return
+        self.everyday_timer = random.uniform(35, 90)
+        name = everyday_life_sound(city=self.data.get("city", "Maple Ridge"))
+        if name:
+            quiet = 0.22 if self.data["home"].get("inside") else 0.38
+            self.sound.effect_named(name, quiet, random.uniform(-0.7, 0.7))
+
+    # ---- things to check when the game starts and once a minute --------------
+    def life_checks(self, announce=False):
+        self.finish_pending_requests()
+        self.check_new_players()
+        msg = self.check_daily_streak(announce=announce)
+        self.check_pregnancy_updates()
+        sick = [p for p in self.data.get("pets", []) if (decay_pet(p) or True) and p["health"] < 40]
+        for p in sick:
+            key = f"sick_{p['name']}_{today_str()}"
+            if key not in self.data.setdefault("pet_alerts", []):
+                self.data["pet_alerts"] = (self.data["pet_alerts"] + [key])[-50:]
+                self.notify(f"{p['name']} is not feeling well. Take {p['name']} to the vet (Alt+V).")
+        self.save()
+        return msg
 
     # ---- keyboard --------------------------------------------------------
     def on_switch_page(self, _nb, _page, num):
@@ -4923,6 +6471,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             if key in ("jobs", "store", "mall", "combat", "plane", "bank", "friends", "garage", "school", "jail", "court", "map"):
                 scene_name = "mall_food_court" if (key == "mall" and self.data.get("mall_area", 0) % len(MALL_AREAS) == 3) else "page_" + key
                 self.sound.scene(scene_name, 0.34, loop=True)
+            elif key in ("pets", "build") and not self.trip:
+                self.sound.scene("page_" + key, 0.3 if key == "pets" else 0.22, loop=True)
             elif key == "home" and not self.trip:
                 self.room_sound(250)
             elif not self.trip:
@@ -5254,6 +6804,17 @@ class TruckWindow(Gtk.ApplicationWindow):
         dt = min(0.1, now - self.last_tick)
         self.last_tick = now
         self.speaker.pump()
+        self.life_timer = getattr(self, "life_timer", 0.0) + dt
+        if self.life_timer >= 60 and self.data.get("driver"):
+            self.life_timer = 0.0
+            msg = self.life_checks(announce=False)
+            if msg and not self.trip:
+                self.say(msg, urgent=False)
+            if not self.trip:
+                self.refresh_pets()
+                self.refresh_pregnancy()
+                self.refresh_build()
+        self.everyday_tick(dt)
         law = self.data["law"]
         if law.get("in_jail") and law.get("jail_seconds", 0) > 0:
             self.jail_tick_acc += dt
