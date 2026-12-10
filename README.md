@@ -26,6 +26,16 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.8.0
+
+- **Notifications tab** (Alt+N): friend requests, new players, daily streak rewards, pregnancy updates, building progress and pet alerts.
+- **Friends tab**: a Send friend request button, Accept and Decline buttons, and a list of everyone who has joined Open World.
+- **Daily Streak tab** (Alt+K): every day you join on your account you get $6,000.
+- **Pregnancy tab** (Alt+Y): married couples choose the traditional 9 months (40 weeks) or quick 9 days (each day is one month, so each trimester is 3 days). Tracker with weeks, months, trimester, baby size, symptoms, daily cravings, 15 doctor appointments (hear the heartbeat, find out boy or girl), kick counting, baby name talks with your spouse, nursery shopping, and the birth.
+- **Build Your Own Home or Farm tab** (Alt+W): buy a lot, build in six stages, move in. Farms grow crops and keep chickens, goats and cows.
+- **Pets, Shelter & Vet tab** (Alt+V): adopt from the animal shelter, pet store, groomer and vet. Every time you care for your pet you earn $800.
+- 26 new real recorded CC0 sounds: cats, dogs, pet bowls and toys, bath and dryer, hammers, saw, construction site, chickens, cows, goats, the baby's heartbeat and notification chimes.
+
 ## Keys while driving
 
 | Key | Action |
@@ -47,7 +57,7 @@ Made for **blind and sighted players**:
 | S | save |
 | P or Esc | pause |
 | F1 | help, F6 focus the road |
-| Alt+D/J/G/P/L/O/E/A/C/F/I/U/B/M/S/T/H | Drive, Jobs, Garage, Plane, School, Home, Store, Mall, Combat, Friends, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help |
+| Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/I/U/B/M/S/T/H | Drive, Jobs, Garage, Plane, School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build, Pets, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help |
 
 ## Build and run on NixOS
 
