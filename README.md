@@ -72,9 +72,9 @@ Or for development: `nix-shell --run "python3 open_world.py"`.
 
 Your saved game is in `~/.local/share/open-world/save.json`.
 
-## Android phone app
+## Android and Windows
 
-For the Android version, see [open-world-android](https://github.com/sona-groop/open-world-android).
+The Android and Windows versions are in [open-world-android](https://github.com/sona-groop/open-world-android). Windows uses the same game as the phone, in a window that works with NVDA, JAWS and Narrator.
 
 ## License
 
