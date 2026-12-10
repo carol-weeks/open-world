@@ -372,6 +372,7 @@ Daily Streak (Alt+K): every day you join on your account you get $6,000. Play ev
 Pregnancy (Alt+Y): once married, choose the traditional 9 months (40 weeks) or quick 9 days, where each day is one month and each trimester lasts 3 days. Track the weeks, baby size, symptoms, daily cravings, doctor appointments with the baby's heartbeat, kicks, baby name talks with your spouse, and the nursery, then have the baby.
 Build Your Own Home or Farm (Alt+W): buy land, build in six stages with real hammer and saw sounds, then move in. On a farm, plant and harvest crops and keep chickens, goats, and cows.
 Pets, Shelter & Vet (Alt+V): adopt a dog, cat, or rabbit from the animal shelter, shop at the pet store, book the groomer, and see the vet. Every time you care for your pet you earn $800.
+Everyday life: on the Home tab, the Daily Routine buttons let you wake up, use the bathroom, shower, brush your teeth, get dressed, take vitamins, make toast, microwave a meal, wash the dishes, get the mail, take out the trash, and go to bed, each with real sounds. When you are not driving you will hear the neighborhood now and then: church bells, kids at the playground, dogs, traffic, and more, depending on the time of day. Turn this off in Settings.
 
 Biometric Fingerprint Door Locks & Constant Soundscapes:
 Every home front door uses a Biometric Fingerprint Smart Lock: scan your fingerprint on the Home tab (Alt+O) to unlock or lock before driving, or verify with Check Fingerprint Lock. Realistic building interiors, rooms, weather, and town natural scapes loop seamlessly behind every screen and route.
@@ -1229,7 +1230,7 @@ def new_save():
         "stats": {"deliveries": 0, "km": 0.0, "earned": 0, "fines": 0, "crashes": 0, "on_time": 0},
         "settings": {"speech": not screen_reader_running(), "rate": 175, "sounds": True,
                      "engine": True, "large": False, "contrast": False,
-                     "autobrake": True, "traffic": 2, "chatty": True},
+                     "autobrake": True, "traffic": 2, "chatty": True, "everyday": True},
         "school": {"lessons": [], "written": False, "cdl": False},
         "home": {
             "owned": [], "active": "apt", "inside": False, "locked": True,
@@ -1272,6 +1273,7 @@ def new_save():
         "streak": {"last_day": "", "count": 0, "best": 0, "days": 0, "total": 0, "history": []},
         "pregnancy": new_pregnancy(), "children": [],
         "builds": [],
+        "routine": {"day": "", "done": []},
         "pets": [], "adopted_names": [],
         "pet_supplies": {"food": 5, "treats": 0, "toy": 0, "bed": 0, "leash": 0, "litter": 0},
     }
@@ -1287,7 +1289,7 @@ def load_save():
     for k, v in base.items():
         data.setdefault(k, v)
     for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane",
-                "combat", "friend_requests", "streak", "pregnancy", "pet_supplies"):
+                "combat", "friend_requests", "streak", "pregnancy", "pet_supplies", "routine"):
         if not isinstance(data.get(sec), dict):
             data[sec] = {}
         for k, v in base[sec].items():
@@ -1691,6 +1693,59 @@ def pet_mood(pet):
     if pet["clean"] < 45:
         return "dirty, needs a bath"
     return "lonely, wants to play"
+
+
+# ---- everyday life: morning routine and neighborhood sounds ----------------
+DAILY_ROUTINE = [
+    {"id": "wake", "name": "Wake up", "sounds": [("alarm_clock", 0), ("light_switch", 2600), ("indoor_step", 3300)],
+     "text": "Your alarm clock rings. You stretch, turn on the light, and get out of bed."},
+    {"id": "bathroom", "name": "Use the bathroom", "sounds": [("toilet_flush", 0), ("sink_faucet", 7000)],
+     "text": "You use the bathroom, flush, and wash your hands."},
+    {"id": "shower", "name": "Take a shower", "sounds": [("shower", 0)],
+     "text": "You take a nice hot shower with the bathroom fan humming. You feel fresh."},
+    {"id": "teeth", "name": "Brush your teeth", "sounds": [("sink_faucet", 0)],
+     "text": "You brush your teeth for two minutes and rinse."},
+    {"id": "dressed", "name": "Get dressed", "sounds": [("get_dressed", 0)],
+     "text": "You slide hangers across the closet rod and pick today's outfit."},
+    {"id": "vitamins", "name": "Take your vitamins", "sounds": [("vitamins", 0)],
+     "text": "You twist open the bottle and take your daily vitamin with a glass of water."},
+    {"id": "toast", "name": "Make toast", "sounds": [("toaster", 0), ("toaster_2", 2500)],
+     "text": "You push down the toaster. A minute later it pops up golden brown."},
+    {"id": "microwave", "name": "Microwave a meal", "sounds": [("microwave", 0), ("ding", 6200)],
+     "text": "You heat up leftovers in the microwave until it beeps.", "uses": "groceries"},
+    {"id": "dishes", "name": "Wash the dishes", "sounds": [("sink_faucet", 0), ("dishes", 1200), ("dishes", 2600), ("dishes", 3800)],
+     "text": "You run the water and wash, rinse, and stack the dishes."},
+    {"id": "mail", "name": "Get the mail", "sounds": [("door_open", 0), ("footstep", 900), ("mail_open", 2000), ("page_turn", 2700)],
+     "text": "You walk to the mailbox and open today's mail: a few bills and a postcard from Uncle Ray."},
+    {"id": "trash", "name": "Take out the trash", "sounds": [("door_open", 0), ("trash_bin", 900), ("door_close", 3600)],
+     "text": "You roll the trash bin down to the curb for pickup day."},
+    {"id": "bed", "name": "Go to bed", "sounds": [("light_switch_2", 0), ("couch_sit", 900)],
+     "text": "You turn off the lights and climb into bed. Good night!"},
+]
+
+CITY_TOWNS = {town for town, snd in PLACE_SOUNDS.items() if snd == "place_city"}
+
+
+def everyday_life_sound(now=None, city="Maple Ridge", rng=random):
+    """Pick a background sound of everyday life for this time and place (or None)."""
+    now = now or datetime.datetime.now()
+    hour, wd, month = now.hour, now.weekday(), now.month
+    choices = []
+    if (wd == 6 and 8 <= hour < 12) or (hour in (12, 18) and now.minute < 15):
+        choices += ["life_church_bells"] * 3
+    if 8 <= hour < 19 and (wd >= 5 or hour >= 15 or hour < 9):
+        choices += ["life_playground"] * 2
+    if 7 <= hour < 22:
+        choices += ["dog_bark", "car_horn"] if city in CITY_TOWNS else ["dog_bark"]
+    if city in CITY_TOWNS or 6 <= hour < 21:
+        choices += ["life_highway"]
+    if 5 <= month <= 9 and 10 <= hour < 21:
+        choices += ["life_ac_unit"]
+    if hour >= 22 or hour < 6:
+        choices = [c for c in choices if c in ("dog_bark", "life_highway")]
+    if not choices or rng.random() < 0.15:
+        return None
+    return rng.choice(choices)
 
 
 def pet_care_pay(d, pet):
@@ -3432,6 +3487,12 @@ class TruckWindow(Gtk.ApplicationWindow):
         for b in (self.coffee_btn, self.fridge_btn, self.kitchen_check_btn):
             kitchen_row.pack_start(b, False, False, 0)
         box.pack_start(kitchen_row, False, False, 0)
+        self.routine_label = Gtk.Label(xalign=0, wrap=True)
+        box.pack_start(self.routine_label, False, False, 0)
+        routine_row = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, column_spacing=8)
+        for r in DAILY_ROUTINE:
+            routine_row.add(big_button(r["name"], r["text"], self.do_routine, r["id"]))
+        box.pack_start(routine_row, False, False, 0)
         box.pack_start(Gtk.Label(label="Street vehicles parked outside (unlock front door, step outside, break in, then hotwire):", xalign=0), False, False, 0)
         self.street_list = Gtk.ListBox()
         name_widget(self.street_list, "Street vehicles", "Select a parked vehicle outside to break into or hotwire and steal")
@@ -3475,6 +3536,10 @@ class TruckWindow(Gtk.ApplicationWindow):
         if hasattr(self, "rent_apt_btn"):
             self.rent_apt_btn.set_sensitive(not h.get("apt_rented"))
         self.home_lock_btn.set_label("Scan _Fingerprint to Unlock" if h.get("locked") else "_Lock Door (Fingerprint)")
+        r = self._routine_today()
+        left = [x["name"].lower() for x in DAILY_ROUTINE if x["id"] not in r["done"]]
+        self.routine_label.set_text(f"Daily routine: {len(r['done'])} of {len(DAILY_ROUTINE)} done today."
+                                    + (f" Still to do: {', '.join(left)}." if left else " All done. Great day!"))
         self.home_door_btn.set_label("Step _outside" if h.get("inside") else "Enter _home")
         for c in self.houses_box.get_children():
             self.houses_box.remove(c)
@@ -3577,6 +3642,10 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.sound.door_open()
             self.sound.later(700, self.sound.indoor_step if h["inside"] else self.sound.footstep)
             self.sound.later(1150, self.sound.door_close)
+            if h["inside"]:
+                self.sound.later(1700, lambda: self.sound.effect_named("light_switch", 0.6))
+            else:
+                self.sound.later(1600, lambda: self.sound.effect_named("keys_jingle", 0.65))
         self.save()
         self.refresh_home()
         if h["inside"]:
@@ -5250,6 +5319,8 @@ class TruckWindow(Gtk.ApplicationWindow):
         check("Speak road _signs and stops", "chatty", "Announce signs, cameras and fuel stations ahead")
         check("_Large text", "large", "Make all text bigger")
         check("_High contrast", "contrast", "Yellow on black colours")
+        check("Everyday neighborhood sounds", "everyday",
+              "Church bells, kids at the playground, dogs, traffic and more, now and then when you are not driving")
 
         box.pack_start(app_voices.voice_row(before=self.speaker.stop, get_rate=lambda: self.speaker.rate),
                        False, False, 0)
@@ -6327,6 +6398,56 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_pets()
         self.say(f"Bought {it['name']} for {money(it['price'])} at the pet store.")
 
+    # ---- everyday life ----------------------------------------------------------
+    def _routine_today(self):
+        r = self.data.setdefault("routine", {"day": "", "done": []})
+        if r.get("day") != today_str():
+            r["day"] = today_str()
+            r["done"] = []
+        return r
+
+    def do_routine(self, rid):
+        if self.trip:
+            return self.say("Finish your drive first.")
+        h = self.data["home"]
+        if not (h.get("apt_rented") or h.get("owned")):
+            return self.say("You need a home first. Rent the Starter Apartment on the Home tab.")
+        if not h.get("inside") and rid not in ("mail", "trash"):
+            return self.say("Go inside your home first.")
+        step = next(x for x in DAILY_ROUTINE if x["id"] == rid)
+        inv = self.data["inventory"]
+        if step.get("uses") == "groceries":
+            if inv.get("groceries", 0) <= 0:
+                return self.say("Your fridge is empty. Buy groceries at the Mall (Alt+A).")
+            inv["groceries"] -= 1
+        if self.snd():
+            for name, delay in step["sounds"]:
+                self.sound.later(delay, lambda n=name: self.sound.effect_named(n, 0.72))
+        r = self._routine_today()
+        first = rid not in r["done"]
+        if first:
+            r["done"].append(rid)
+        extra = ""
+        if first and len(r["done"]) == len(DAILY_ROUTINE):
+            extra = " That's your whole daily routine done today!"
+            self.notify("You finished your whole daily routine today. Nice job!", None)
+        self.save()
+        self.refresh_home()
+        self.say(step["text"] + extra)
+
+    def everyday_tick(self, dt):
+        if (self.trip or not self.snd() or not self.data["settings"].get("everyday", True)
+                or self.data["law"].get("in_jail")):
+            return
+        self.everyday_timer = getattr(self, "everyday_timer", 30.0) - dt
+        if self.everyday_timer > 0:
+            return
+        self.everyday_timer = random.uniform(35, 90)
+        name = everyday_life_sound(city=self.data.get("city", "Maple Ridge"))
+        if name:
+            quiet = 0.22 if self.data["home"].get("inside") else 0.38
+            self.sound.effect_named(name, quiet, random.uniform(-0.7, 0.7))
+
     # ---- things to check when the game starts and once a minute --------------
     def life_checks(self, announce=False):
         self.finish_pending_requests()
@@ -6693,6 +6814,7 @@ class TruckWindow(Gtk.ApplicationWindow):
                 self.refresh_pets()
                 self.refresh_pregnancy()
                 self.refresh_build()
+        self.everyday_tick(dt)
         law = self.data["law"]
         if law.get("in_jail") and law.get("jail_seconds", 0) > 0:
             self.jail_tick_acc += dt

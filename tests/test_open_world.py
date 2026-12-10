@@ -311,6 +311,26 @@ class OpenWorldTests(unittest.TestCase):
             finally:
                 ow.DATA_DIR, ow.SAVE_FILE = old
 
+    def test_everyday_life_sounds(self):
+        import datetime
+        import random
+        import open_world as ow
+
+        rng = random.Random(1)
+        sunday = datetime.datetime(2026, 12, 13, 9, 30)
+        picks = {ow.everyday_life_sound(sunday, "Maple Ridge", rng) for _ in range(200)}
+        self.assertIn("life_church_bells", picks)
+        self.assertIn("life_playground", picks)
+        night = datetime.datetime(2026, 12, 10, 2, 0)
+        picks = {ow.everyday_life_sound(night, "Ironport", rng) for _ in range(200)}
+        self.assertTrue(picks <= {None, "dog_bark", "life_highway"})
+        for step in ow.DAILY_ROUTINE:
+            for name, _delay in step["sounds"]:
+                self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, name + ".wav")), name)
+        for name in ("life_church_bells", "life_playground", "life_highway", "life_ac_unit",
+                     "keys_jingle", "alarm_clock", "shower", "toilet_flush"):
+            self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, name + ".wav")), name)
+
 
 if __name__ == "__main__":
     unittest.main()

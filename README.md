@@ -34,7 +34,9 @@ Made for **blind and sighted players**:
 - **Pregnancy tab** (Alt+Y): married couples choose the traditional 9 months (40 weeks) or quick 9 days (each day is one month, so each trimester is 3 days). Tracker with weeks, months, trimester, baby size, symptoms, daily cravings, 15 doctor appointments (hear the heartbeat, find out boy or girl), kick counting, baby name talks with your spouse, nursery shopping, and the birth.
 - **Build Your Own Home or Farm tab** (Alt+W): buy a lot, build in six stages, move in. Farms grow crops and keep chickens, goats and cows.
 - **Pets, Shelter & Vet tab** (Alt+V): adopt from the animal shelter, pet store, groomer and vet. Every time you care for your pet you earn $800.
-- 26 new real recorded CC0 sounds: cats, dogs, pet bowls and toys, bath and dryer, hammers, saw, construction site, chickens, cows, goats, the baby's heartbeat and notification chimes.
+- **Everyday life**: a Daily Routine row on the Home tab (wake up to an alarm clock, use the bathroom, shower, brush your teeth, get dressed, take vitamins, make toast, microwave a meal, wash the dishes, get the mail, take out the trash, go to bed). Keys jingle when you head out and the light switch clicks when you come home.
+- **Everyday neighborhood sounds** now and then when you are not driving, matched to the time of day: Sunday and noon church bells, kids at the playground after school and on weekends, neighbors' dogs, highway traffic, car horns in the city, and air conditioners in summer. Turn them off in Settings.
+- 52 new real recorded CC0 sounds, including 26 everyday-life recordings, plus: cats, dogs, pet bowls and toys, bath and dryer, hammers, saw, construction site, chickens, cows, goats, the baby's heartbeat and notification chimes.
 
 ## Keys while driving
 
