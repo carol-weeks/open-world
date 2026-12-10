@@ -26,6 +26,15 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.10.0: College Degree Careers
+
+- **Degree jobs on the Jobs tab** (Alt+J): earning a college degree on the Classes tab (Alt+R) unlocks two specialized, higher-paying career jobs for that major with degree-specific shift work and sound effects, alongside the 20 percent shift pay bonus per degree:
+  - **Education**: Elementary School Teacher ($620/shift) and Special Education Teacher ($720/shift).
+  - **Business**: Staff Accountant ($680/shift) and Marketing Manager ($780/shift).
+  - **Nursing**: Registered Nurse ($760/shift) and Emergency Room Nurse ($880/shift).
+  - **Computer Science**: Software Developer ($820/shift) and Accessibility Engineer ($900/shift).
+  - **Criminal Justice**: Police Detective ($740/shift) and Courtroom Legal Specialist ($800/shift).
+
 ## New in 2.9.0: Classes
 
 - **Classes tab** (Alt+R on Linux, the Classes button on Android and Windows), with an archery range and a college.

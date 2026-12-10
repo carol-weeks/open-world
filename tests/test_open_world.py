@@ -429,6 +429,77 @@ class OpenWorldTests(unittest.TestCase):
             finally:
                 ow.SAVE_FILE = old
 
+    def test_degree_jobs(self):
+        import random
+        import open_world as ow
+        d = ow.new_save()
+        major_degrees = {m["degree"] for m in ow.COLLEGE_MAJORS}
+        for m in ow.COLLEGE_MAJORS:
+            jobs = ow.degree_jobs_for(m["degree"])
+            self.assertGreaterEqual(len(jobs), 2, m["name"])
+        for role in ow.EMPLOYMENT_ROLES:
+            if "degree" in role:
+                self.assertIn(role["degree"], major_degrees, role["id"])
+                self.assertTrue(role.get("tasks"), role["id"])
+            if "sound" in role:
+                self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, role["sound"] + ".wav")), role["sound"])
+        # Starter jobs stay open without a degree
+        for sid in ("courier", "clerk", "freight"):
+            role = ow.find_role(sid)
+            self.assertIsNotNone(role)
+            self.assertTrue(ow.has_degree_for_role(d, role))
+        # Degree job is locked before earning the Education degree
+        teacher = ow.find_role("elem_teacher")
+        spec_ed = ow.find_role("special_ed_teacher")
+        nurse = ow.find_role("registered_nurse")
+        ok, msg = ow.hire_career_role(d, teacher)
+        self.assertFalse(ok)
+        self.assertIn("Bachelor of Arts in Education", msg)
+        self.assertIn("Education", msg)
+        self.assertFalse(d["employment"]["hired"])
+        # Starter job can still be hired
+        ok, msg = ow.hire_career_role(d, ow.find_role("courier"))
+        self.assertTrue(ok, msg)
+        # Earn the Education degree through lectures and exams
+        rng = random.Random(2)
+        self.assertTrue(ow.college_enroll(d, "education")[0])
+        m = ow.find_major("education")
+        for course in m["courses"]:
+            self.assertTrue(ow.college_pay(d)[0])
+            for _ in course["lessons"]:
+                self.assertTrue(ow.college_lecture(d)[0])
+            self.assertTrue(ow.college_start_exam(d, rng)[0])
+            for _ in course["lessons"]:
+                q, answers = ow.exam_question(d)
+                lesson = next(l for l in course["lessons"] if l[1] == q)
+                res = ow.college_answer(d, answers.index(lesson[2]))
+        self.assertTrue(res["graduated"])
+        self.assertIn("Elementary School Teacher", res["msg"])
+        self.assertIn("Special Education Teacher", res["msg"])
+        self.assertTrue(ow.has_degree_for_role(d, teacher))
+        self.assertTrue(ow.has_degree_for_role(d, spec_ed))
+        self.assertFalse(ow.has_degree_for_role(d, nurse))
+        # Hire as Elementary School Teacher and complete shifts cycling through tasks
+        ok, msg = ow.hire_career_role(d, teacher)
+        self.assertTrue(ok, msg)
+        self.assertEqual(d["employment"]["role_id"], "elem_teacher")
+        money_before = d["money"]
+        res1 = ow.complete_career_shift(d)
+        self.assertTrue(res1["ok"])
+        self.assertEqual(res1["pay"], 744)
+        self.assertEqual(res1["sound"], "class_bell")
+        self.assertEqual(res1["task"], teacher["tasks"][0])
+        self.assertIn(teacher["tasks"][0], res1["msg"])
+        self.assertEqual(d["money"], money_before + 744)
+        res2 = ow.complete_career_shift(d)
+        self.assertEqual(res2["task"], teacher["tasks"][1])
+        # Legacy or unknown role_id still completes shifts cleanly
+        d["employment"]["role_id"] = "custom_unknown_role"
+        res3 = ow.complete_career_shift(d)
+        self.assertTrue(res3["ok"])
+        self.assertEqual(res3["task"], "")
+        self.assertIsNone(res3["sound"])
+
 
 if __name__ == "__main__":
     unittest.main()

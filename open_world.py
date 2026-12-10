@@ -299,6 +299,86 @@ EMPLOYMENT_ROLES = [
      "desc": "Manage store stock and dispatch logs for $220 per shift."},
     {"id": "freight", "title": "Commercial Route Driver", "employer": "Sonagroop Logistics", "pay": 320,
      "desc": "Haul freight between cities for $320 per shift with direct deposit."},
+    {"id": "elem_teacher", "title": "Elementary School Teacher", "employer": "Maple Ridge Elementary School", "pay": 620,
+     "degree": "Bachelor of Arts in Education", "sound": "class_bell",
+     "desc": "Teach reading, math, and inclusive lesson plans to young students for $620 per shift. Requires Bachelor of Arts in Education.",
+     "tasks": [
+         "You taught a phonics and reading lesson and checked in with every student.",
+         "You led hands-on math activities and reviewed student progress.",
+         "You ran a story circle and updated your class lesson plans for tomorrow.",
+     ]},
+    {"id": "special_ed_teacher", "title": "Special Education Teacher", "employer": "Sunvale Inclusive Academy", "pay": 720,
+     "degree": "Bachelor of Arts in Education", "sound": "class_book",
+     "desc": "Guide IEP plans, braille literacy, and Universal Design classrooms for $720 per shift. Requires Bachelor of Arts in Education.",
+     "tasks": [
+         "You coached students in braille reading and adapted today's worksheet.",
+         "You updated an IEP plan with parents and ran small-group learning stations.",
+         "You set up tactile math tools and celebrated a student reaching their learning goal.",
+     ]},
+    {"id": "accountant", "title": "Staff Accountant", "employer": "Lakeshore Accounting Partners", "pay": 680,
+     "degree": "Bachelor of Business Administration", "sound": "page_turn",
+     "desc": "Prepare balance sheets, budgets, and client payrolls for $680 per shift. Requires Bachelor of Business Administration.",
+     "tasks": [
+         "You balanced the monthly ledger and finalized a client's balance sheet.",
+         "You audited quarterly expenses and prepared a clean income statement.",
+         "You built a small-business budget and calculated loan interest savings.",
+     ]},
+    {"id": "marketing_manager", "title": "Marketing Manager", "employer": "Cedar Falls Brand Group", "pay": 780,
+     "degree": "Bachelor of Business Administration", "sound": "computer_on",
+     "desc": "Lead product launches, target-market campaigns, and brand strategy for $780 per shift. Requires Bachelor of Business Administration.",
+     "tasks": [
+         "You launched a local ad campaign and grew customer reach across town.",
+         "You reviewed product pricing and presented a fresh brand strategy.",
+         "You analyzed target-market feedback and planned next month's promotion.",
+     ]},
+    {"id": "registered_nurse", "title": "Registered Nurse", "employer": "Maple Ridge General Hospital", "pay": 760,
+     "degree": "Bachelor of Science in Nursing", "sound": "vitamins",
+     "desc": "Check vital signs, give safe medication, and care for hospital patients for $760 per shift. Requires Bachelor of Science in Nursing.",
+     "tasks": [
+         "You checked patient vital signs, verified medication doses, and updated charts.",
+         "You comforted patients on the recovery ward and coordinated care with doctors.",
+         "You completed safety rounds, monitored blood pressure, and prepared discharge notes.",
+     ]},
+    {"id": "er_nurse", "title": "Emergency Room Nurse", "employer": "Ironport Trauma Center", "pay": 880,
+     "degree": "Bachelor of Science in Nursing", "sound": "baby_heartbeat",
+     "desc": "Handle urgent triage, critical patient care, and rapid response for $880 per shift. Requires Bachelor of Science in Nursing.",
+     "tasks": [
+         "You triaged incoming patients swiftly and kept the trauma bay ready.",
+         "You stabilized an emergency patient and assisted the ER physician.",
+         "You led rapid vital-sign checks and helped a family through an urgent visit.",
+     ]},
+    {"id": "software_dev", "title": "Software Developer", "employer": "Ironport Tech Labs", "pay": 820,
+     "degree": "Bachelor of Science in Computer Science", "sound": "computer_on",
+     "desc": "Write programs, debug systems, and ship reliable software for $820 per shift. Requires Bachelor of Science in Computer Science.",
+     "tasks": [
+         "You wrote clean new code, ran the test suite, and fixed a tricky bug.",
+         "You debugged a slow service and shipped a smooth software update.",
+         "You reviewed pull requests and designed a new feature with your team.",
+     ]},
+    {"id": "a11y_engineer", "title": "Accessibility Engineer", "employer": "Open World Digital Lab", "pay": 900,
+     "degree": "Bachelor of Science in Computer Science", "sound": "computer_on",
+     "desc": "Build screen-reader, braille, and keyboard-first apps for $900 per shift. Requires Bachelor of Science in Computer Science.",
+     "tasks": [
+         "You added clear alt text and verified full keyboard navigation on a web app.",
+         "You tested an app with screen readers and fixed focus traps for blind users.",
+         "You audited contrast, ARIA labels, and braille output for a new release.",
+     ]},
+    {"id": "police_detective", "title": "Police Detective", "employer": "Maple Ridge Police Department", "pay": 740,
+     "degree": "Bachelor of Science in Criminal Justice", "sound": "page_turn",
+     "desc": "Investigate cases, protect constitutional rights, and keep towns safe for $740 per shift. Requires Bachelor of Science in Criminal Justice.",
+     "tasks": [
+         "You interviewed witnesses, followed Fourth Amendment rules, and logged key evidence.",
+         "You tracked down leads on a theft case and briefed the shift sergeant.",
+         "You advised a suspect of their Miranda rights and closed an active investigation.",
+     ]},
+    {"id": "court_paralegal", "title": "Courtroom Legal Specialist", "employer": "Sunvale District Courthouse", "pay": 800,
+     "degree": "Bachelor of Science in Criminal Justice", "sound": "gavel",
+     "desc": "Prepare trial briefs, jury filings, and criminal defense research for $800 per shift. Requires Bachelor of Science in Criminal Justice.",
+     "tasks": [
+         "You prepared trial briefs and organized witness exhibits for the courtroom.",
+         "You researched constitutional precedent and assisted attorneys before jury selection.",
+         "You filed court motions on time and summarized today's verdict for the docket.",
+     ]},
 ]
 
 PHONE_CONTACTS = [
@@ -364,6 +444,9 @@ M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
 Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+
+New in 2.10.0, College Degree Careers:
+Graduate from Open World College on the Classes tab (Alt+R) to unlock specialized career jobs on the Jobs tab (Alt+J) for your degree. Education unlocks Elementary School Teacher and Special Education Teacher; Business unlocks Staff Accountant and Marketing Manager; Nursing unlocks Registered Nurse and Emergency Room Nurse; Computer Science unlocks Software Developer and Accessibility Engineer; Criminal Justice unlocks Police Detective and Courtroom Legal Specialist. Every degree also makes every job shift pay 20 percent more.
 
 New in 2.9.0, Classes (Alt+R):
 Archery range: take five archery classes with a coach, from 10 meters up to 70 meters, or shoot a $15 practice end. Each end is 6 arrows. Before every arrow the coach tells you the wind. Press Shoot aiming left, Shoot at center, or Shoot aiming right. You hear the bow, the arrow fly to the left or right, and it hit the target, and your score is spoken: 10 for a bullseye, down to 0 for a miss. Pass a class to unlock the next one.
@@ -2058,6 +2141,77 @@ def degree_pay(d, pay):
     return int(round(pay * (1 + DEGREE_PAY_BONUS * len(d.get("college", {}).get("degrees", [])))))
 
 
+def find_role(role_id):
+    return next((r for r in EMPLOYMENT_ROLES if r["id"] == role_id), None)
+
+
+def degree_jobs_for(degree):
+    return [r for r in EMPLOYMENT_ROLES if r.get("degree") == degree]
+
+
+def major_for_degree(degree):
+    return next((m for m in COLLEGE_MAJORS if m["degree"] == degree), None)
+
+
+def has_degree_for_role(d, role):
+    req = role.get("degree")
+    if not req:
+        return True
+    return req in d.get("college", {}).get("degrees", [])
+
+
+def hire_career_role(d, role):
+    """Apply for an employment role, checking any required college degree."""
+    if not has_degree_for_role(d, role):
+        major = major_for_degree(role["degree"])
+        mname = major["name"] if major else role["degree"]
+        return False, (
+            f"You need a {role['degree']} to get hired as a {role['title']}. "
+            f"Go to Classes and study {mname} at Open World College to earn it."
+        )
+    emp = d["employment"]
+    emp["hired"] = True
+    emp["role_id"] = role["id"]
+    emp["role_title"] = role["title"]
+    emp["employer"] = role["employer"]
+    emp["pay"] = role["pay"]
+    eff = degree_pay(d, role["pay"])
+    return True, (
+        f"You're hired as a {role['title']} at {role['employer']} paying {money(eff)} per shift! "
+        "You can now work shifts and verify employment for a bank account."
+    )
+
+
+def complete_career_shift(d):
+    """Work one career shift and deposit or pay out wages. Returns a result dict."""
+    emp = d["employment"]
+    if not emp.get("hired"):
+        return {"ok": False, "msg": "You are not hired yet! Choose a job opening and press Apply & Get Hired first."}
+    pay = degree_pay(d, int(emp.get("pay", 180)))
+    emp["shifts"] = int(emp.get("shifts", 0)) + 1
+    d["stats"]["earned"] += pay
+    bank = d["bank"]
+    if bank.get("opened") and bank.get("direct_deposit", True):
+        bank["checking"] += pay
+        bank["history"].insert(0, f"Payroll deposit ({emp['employer']}): +{money(pay)}")
+        bank["history"] = bank["history"][:15]
+        deposit = True
+        where = f"deposited directly into Bank Checking ({money(bank['checking'])})"
+    else:
+        d["money"] += pay
+        deposit = False
+        where = f"paid in cash ({money(d['money'])} cash on hand)"
+    role = find_role(emp.get("role_id"))
+    tasks = role.get("tasks") if role else None
+    task = tasks[(emp["shifts"] - 1) % len(tasks)] if tasks else ""
+    role_sound = role.get("sound") if role else None
+    if task:
+        msg = f"Completed shift as {emp['role_title']}! {task} Earned {money(pay)}, {where}."
+    else:
+        msg = f"Completed shift as {emp['role_title']}! {money(pay)} {where}."
+    return {"ok": True, "pay": pay, "deposit": deposit, "task": task, "sound": role_sound, "msg": msg}
+
+
 def college_status(d):
     c = d["college"]
     m = find_major(c.get("major"))
@@ -2203,7 +2357,9 @@ def college_answer(d, pos):
     if c["course"] >= len(m["courses"]):
         c["degrees"].append(m["degree"])
         res["graduated"] = True
-        res["msg"] += (f" Congratulations, graduate! You earned your {m['degree']}. Every job shift now pays "
+        unlocked = ", ".join(r["title"] for r in degree_jobs_for(m["degree"]))
+        jobs_note = f" New jobs unlocked on the Jobs board: {unlocked}." if unlocked else ""
+        res["msg"] += (f" Congratulations, graduate! You earned your {m['degree']}.{jobs_note} Every job shift also pays "
                        f"{int(DEGREE_PAY_BONUS * 100 * len(c['degrees']))} percent more.")
     else:
         res["msg"] += f" Next course: {m['courses'][c['course']]['name']}. Pay tuition to start it."
@@ -3275,18 +3431,13 @@ class TruckWindow(Gtk.ApplicationWindow):
         box.pack_start(row, False, False, 0)
         self.emp_status = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.emp_status, False, False, 0)
-        self.emp_list = Gtk.ListBox()
-        name_widget(self.emp_list, "Career employment openings", "Choose a steady job to get hired (needed before opening a bank account)")
-        for role in EMPLOYMENT_ROLES:
-            r = Gtk.ListBoxRow()
-            txt = f"{role['title']} at {role['employer']} - {money(role['pay'])} per shift. {role['desc']}"
-            r.add(Gtk.Label(label=txt, xalign=0, margin=5, wrap=True))
-            name_widget(r, txt)
-            self.emp_list.add(r)
-        first_e = self.emp_list.get_row_at_index(0)
-        if first_e:
-            self.emp_list.select_row(first_e)
-        box.pack_start(self.emp_list, False, False, 0)
+        self.emp_list = self._list(
+            box,
+            "Career employment openings",
+            "Choose a steady job to get hired. Starter jobs need no degree; degree jobs unlock after you graduate from College on the Classes tab. Press Enter or Apply & Get Hired.",
+            180,
+            self.apply_career_job,
+        )
         emp_row = Gtk.Box(spacing=8)
         emp_row.pack_start(big_button("Apply & _Get Hired", "Get hired at the selected job", self.apply_career_job), False, False, 0)
         emp_row.pack_start(big_button("Work _Shift", "Work a paid shift at your job", self.work_career_shift), False, False, 0)
@@ -3329,11 +3480,24 @@ class TruckWindow(Gtk.ApplicationWindow):
 
     def refresh_jobs(self):
         emp = self.data["employment"]
-        emp_txt = (f"Employment: {emp['role_title']} at {emp['employer']} ({money(emp['pay'])}/shift, {emp['shifts']} shifts)"
-                   if emp.get("hired") else "Employment: Unemployed (apply below to get hired)")
+        emp_pay = degree_pay(self.data, int(emp.get("pay", 180))) if emp.get("hired") else 0
+        emp_txt = (f"Employment: {emp['role_title']} at {emp['employer']} ({money(emp_pay)}/shift, {emp['shifts']} shifts)"
+                   if emp.get("hired") else "Employment: Unemployed (apply below to get hired; earn college degrees on the Classes tab to unlock degree careers)")
         self.jobs_title.set_text(f"Job board in {self.data['city']}  -  {money(self.data['money'])}")
         if hasattr(self, "emp_status"):
             self.emp_status.set_text(emp_txt)
+        if hasattr(self, "emp_list"):
+            rows = []
+            for role in EMPLOYMENT_ROLES:
+                if emp.get("hired") and emp.get("role_id") == role["id"]:
+                    tag = "Current job"
+                elif role.get("degree"):
+                    tag = "Degree unlocked" if has_degree_for_role(self.data, role) else f"Locked (needs {role['degree']})"
+                else:
+                    tag = "Open job"
+                eff = degree_pay(self.data, role["pay"])
+                rows.append(f"{tag}: {role['title']} at {role['employer']} - {money(eff)} per shift. {role['desc']}")
+            self._fill_list(self.emp_list, rows)
         for child in self.job_list.get_children():
             self.job_list.remove(child)
         for j in self.data["jobs"]:
@@ -3357,45 +3521,36 @@ class TruckWindow(Gtk.ApplicationWindow):
         if row is None:
             return False
         role = EMPLOYMENT_ROLES[row.get_index()]
-        emp = self.data["employment"]
-        emp["hired"] = True
-        emp["role_id"] = role["id"]
-        emp["role_title"] = role["title"]
-        emp["employer"] = role["employer"]
-        emp["pay"] = role["pay"]
+        ok, msg = hire_career_role(self.data, role)
+        if not ok:
+            if self.snd():
+                self.sound.effect_named("warning", 0.6)
+            self.say(msg)
+            return False
         if self.snd():
             self.sound.job_hired()
         self.save()
         self.refresh_all()
-        self.say(f"You're hired as a {role['title']} at {role['employer']} paying {money(role['pay'])} per shift! You can now work shifts and verify employment for a bank account.")
+        self.say(msg)
         return True
 
     def work_career_shift(self):
         if not self.check_not_handcuffed():
             return False
-        emp = self.data["employment"]
-        if not emp.get("hired"):
-            self.say("You are not hired yet! Choose a job opening and press Apply & Get Hired first.")
+        res = complete_career_shift(self.data)
+        if not res["ok"]:
+            self.say(res["msg"])
             return False
-        pay = degree_pay(self.data, int(emp.get("pay", 180)))
-        emp["shifts"] = int(emp.get("shifts", 0)) + 1
-        self.data["stats"]["earned"] += pay
-        bank = self.data["bank"]
-        if bank.get("opened") and bank.get("direct_deposit", True):
-            bank["checking"] += pay
-            bank["history"].insert(0, f"Payroll deposit ({emp['employer']}): +{money(pay)}")
-            bank["history"] = bank["history"][:15]
-            if self.snd():
-                self.sound.bank_atm()
-            where = f"deposited directly into Bank Checking ({money(bank['checking'])})"
-        else:
-            self.data["money"] += pay
-            if self.snd():
-                self.sound.cash()
-            where = f"paid in cash ({money(self.data['money'])} cash on hand)"
+        if self.snd():
+            pay_fn = self.sound.bank_atm if res["deposit"] else self.sound.cash
+            if res.get("sound"):
+                self.sound.effect_named(res["sound"], 0.6)
+                self.sound.later(500, pay_fn)
+            else:
+                pay_fn()
         self.save()
         self.refresh_all()
-        self.say(f"Completed shift as {emp['role_title']}! {money(pay)} {where}.")
+        self.say(res["msg"])
         return True
 
     def paid_new_jobs(self):
@@ -6693,7 +6848,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         degrees = c.get("degrees", [])
         self.classes_info.set_text(
             "Take archery classes with a coach, and college courses that lead to a degree. "
-            f"Each degree makes every job shift pay {int(DEGREE_PAY_BONUS * 100)} percent more. "
+            f"Each degree unlocks specialized career jobs on the Jobs board and makes every job shift pay {int(DEGREE_PAY_BONUS * 100)} percent more. "
             + (f"Your degrees: {', '.join(degrees)}." if degrees else "No degrees yet."))
         end = a.get("end")
         if end:
@@ -6719,8 +6874,10 @@ class TruckWindow(Gtk.ApplicationWindow):
                 tag = "Your major"
             else:
                 tag = "Major"
+            unlocks = ", ".join(r["title"] for r in degree_jobs_for(m["degree"]))
+            unlock_txt = f" Unlocks jobs: {unlocks}." if unlocks else ""
             rows.append(f"{tag}: {m['name']}, leads to a {m['degree']}. {len(m['courses'])} courses: "
-                        + ", ".join(k["name"] for k in m["courses"]) + ".")
+                        + ", ".join(k["name"] for k in m["courses"]) + "." + unlock_txt)
         self._fill_list(self.college_list, rows)
         qa = exam_question(self.data)
         if qa:
@@ -6833,7 +6990,11 @@ class TruckWindow(Gtk.ApplicationWindow):
             elif res.get("passed"):
                 self.sound.later(700, lambda: self.sound.effect_named("class_bell", 0.45))
         if res.get("graduated"):
-            self.notify(f"You graduated from Open World College with a {self.data['college']['degrees'][-1]}!", None)
+            deg = self.data["college"]["degrees"][-1]
+            unlocked = ", ".join(r["title"] for r in degree_jobs_for(deg))
+            jobs_note = f" Unlocked jobs on the Jobs board: {unlocked}." if unlocked else ""
+            self.notify(f"You graduated from Open World College with a {deg}!{jobs_note}", None)
+            self.refresh_jobs()
         elif res.get("passed"):
             self.notify(self.data["college"]["grades"][-1].replace(":", " passed, grade") + ".", None)
         self._classes_done(res["msg"])
