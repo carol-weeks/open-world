@@ -26,6 +26,14 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.9.0: Classes
+
+- **Classes tab** (Alt+R on Linux, the Classes button on Android and Windows), with an archery range and a college.
+- **Archery classes**: five classes with a coach, from Safety and Stance at 10 meters to Master Archer at 70 meters, plus $15 practice ends. Each end is 6 arrows. The coach tells you the wind before every arrow; shoot aiming left, at the center, or aiming right. You hear the bow, the arrow fly left or right, and it strike the target, and your score is spoken, 10 for a bullseye down to 0 for a miss. Pass a class to unlock the next.
+- **College classes**: five majors (Business, Nursing, Computer Science, Education, Criminal Justice), each with 3 courses. Pay $1,500 tuition per course, attend 3 lectures with the class bell and real note-taking sounds, review your notes, then take a 3-question final exam (2 right to pass, A or B grade, 4 credits). Pass all 3 courses to graduate. Every degree makes each job shift pay 20 percent more.
+- Fully accessible on Linux, Android and Windows: every class, answer and button is a labeled list row or button, results are spoken and shown in the status line, and nothing needs sight or a mouse.
+- 8 new real recorded sounds: a classroom, an old school bell, pen writing, a textbook, the archer's sleeve and arrows striking the target.
+
 ## New in 2.8.0
 
 - **Notifications tab** (Alt+N): friend requests, new players, daily streak rewards, pregnancy updates, building progress and pet alerts.
