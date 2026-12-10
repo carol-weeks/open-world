@@ -363,7 +363,11 @@ C: check wanted level and handcuffs.  8: list every key.
 M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
-Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+
+New in 2.9.0, Classes (Alt+R):
+Archery range: take five archery classes with a coach, from 10 meters up to 70 meters, or shoot a $15 practice end. Each end is 6 arrows. Before every arrow the coach tells you the wind. Press Shoot aiming left, Shoot at center, or Shoot aiming right. You hear the bow, the arrow fly to the left or right, and it hit the target, and your score is spoken: 10 for a bullseye, down to 0 for a miss. Pass a class to unlock the next one.
+College: choose a major (Business, Nursing, Computer Science, Education, or Criminal Justice). Each has 3 courses. Pay $1,500 tuition, attend 3 lectures, then take a 3-question final exam; get 2 right to pass. Review notes any time. Pass all 3 courses to graduate. Every degree makes each job shift pay 20 percent more.
 
 New in 2.8.0:
 Notifications (Alt+N): friend requests, new players, your daily streak, pregnancy updates, building, and pets.
@@ -1276,6 +1280,7 @@ def new_save():
         "routine": {"day": "", "done": []},
         "pets": [], "adopted_names": [],
         "pet_supplies": {"food": 5, "treats": 0, "toy": 0, "bed": 0, "leash": 0, "litter": 0},
+        "archery": new_archery(), "college": new_college(),
     }
 
 
@@ -1289,7 +1294,7 @@ def load_save():
     for k, v in base.items():
         data.setdefault(k, v)
     for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane",
-                "combat", "friend_requests", "streak", "pregnancy", "pet_supplies", "routine"):
+                "combat", "friend_requests", "streak", "pregnancy", "pet_supplies", "routine", "archery", "college"):
         if not isinstance(data.get(sec), dict):
             data[sec] = {}
         for k, v in base[sec].items():
@@ -1754,6 +1759,455 @@ def pet_care_pay(d, pet):
     pet["cared"] = pet.get("cared", 0) + 1
     d["stats"]["pet_care_earned"] = d["stats"].get("pet_care_earned", 0) + PET_CARE_REWARD
     return PET_CARE_REWARD
+
+
+# ---- classes: archery range and college (2.9.0) ----------------------------
+# Plain functions that change the save and return the words to say, so the
+# Linux window, the phone and Windows apps and the tests all share one logic.
+ARCHERY_ARROWS = 6            # arrows in one end
+ARCHERY_PRACTICE_FEE = 15
+ARCHERY_CLASSES = [
+    {"id": "safety", "name": "Archery 1: Safety and Stance", "coach": "Coach Rosa", "price": 45, "distance": 10,
+     "pass": 30, "tip": "Stand sideways to the target with your feet shoulder width apart. "
+                        "Only draw the bow when it points down the range, and walk to the target only when the whistle says so."},
+    {"id": "draw", "name": "Archery 2: Nock, Draw and Anchor", "coach": "Coach Rosa", "price": 60, "distance": 18,
+     "pass": 33, "tip": "Clip the arrow's nock onto the string, pull back with three fingers, "
+                        "and anchor your hand at the same spot under your chin every time."},
+    {"id": "wind", "name": "Archery 3: Aiming and Reading the Wind", "coach": "Coach Malik", "price": 80, "distance": 30,
+     "pass": 36, "tip": "Listen for the wind. When it pushes arrows to the right, aim a little left, "
+                        "and the wind carries the arrow back to the gold."},
+    {"id": "recurve", "name": "Archery 4: Olympic Recurve", "coach": "Coach Malik", "price": 120, "distance": 50,
+     "pass": 39, "tip": "Keep your bow arm still, wait for the clicker at full draw, and follow through after the release."},
+    {"id": "master", "name": "Archery 5: Master Archer", "coach": "Coach Ingrid", "price": 200, "distance": 70,
+     "pass": 42, "tip": "Breathe in, breathe half out, hold, and release. Olympic archers shoot from 70 meters "
+                        "at a gold ring only 12 centimeters wide."},
+]
+COLLEGE_TUITION = 1500        # dollars per course
+COLLEGE_CREDITS = 4           # credits per course passed
+DEGREE_PAY_BONUS = 0.2        # each degree adds 20 percent to every job shift
+COLLEGE_PASS = 2              # right answers out of 3 to pass a final exam
+# Each lesson: (what the professor teaches, exam question, right answer, two wrong answers).
+COLLEGE_MAJORS = [
+    {"id": "business", "name": "Business", "degree": "Bachelor of Business Administration", "professor": "Professor Chen",
+     "courses": [
+         {"name": "Business 101: Introduction to Business", "lessons": [
+             ["A business makes a profit when its revenue, the money it takes in, is more than its expenses.",
+              "When does a business make a profit?", "When revenue is more than expenses",
+              "When expenses are more than revenue", "When it hires more workers"],
+             ["Supply and demand: when many people want something and there is little of it, the price usually goes up.",
+              "When demand is high and supply is low, prices usually...", "Go up", "Go down", "Never change"],
+             ["A budget is a plan for how money will be earned and spent over a period of time.",
+              "What is a budget?", "A plan for earning and spending money", "A kind of bank loan", "A tax form"]]},
+         {"name": "Accounting 110: Principles of Accounting", "lessons": [
+             ["The basic accounting equation is: assets equal liabilities plus owner's equity.",
+              "Assets equal liabilities plus...", "Owner's equity", "Revenue", "Payroll"],
+             ["A balance sheet shows what a business owns and owes on one day. An income statement shows profit or loss over a period.",
+              "Which report shows what a business owns and owes on one day?", "The balance sheet",
+              "The income statement", "The job application"],
+             ["Interest is the cost of borrowing money. Simple interest is the amount borrowed times the rate times the years.",
+              "What is the simple interest on $1,000 at 5 percent for one year?", "$50", "$5", "$500"]]},
+         {"name": "Marketing 220: Principles of Marketing", "lessons": [
+             ["The four Ps of marketing are product, price, place, and promotion.",
+              "Which one is one of the four Ps of marketing?", "Promotion", "Paperwork", "Parking"],
+             ["A target market is the group of customers a business most wants to reach.",
+              "What is a target market?", "The customers a business most wants to reach",
+              "A store that sells targets", "The yearly sales goal"],
+             ["A brand is the name, logo, and feeling that set a company's products apart from others.",
+              "What do we call the name, logo, and feeling that set a company apart?", "Its brand", "Its invoice", "Its warehouse"]]},
+     ]},
+    {"id": "nursing", "name": "Nursing", "degree": "Bachelor of Science in Nursing", "professor": "Professor Okafor",
+     "courses": [
+         {"name": "Anatomy 101: Human Anatomy", "lessons": [
+             ["The heart has four chambers: two atria on top and two ventricles below.",
+              "How many chambers does the human heart have?", "Four", "Two", "Six"],
+             ["An adult human skeleton has 206 bones.",
+              "How many bones are in an adult human skeleton?", "206", "106", "306"],
+             ["The lungs bring oxygen into the blood and take carbon dioxide out.",
+              "Which gas do the lungs bring into the blood?", "Oxygen", "Carbon dioxide", "Helium"]]},
+         {"name": "Nursing 120: Vital Signs", "lessons": [
+             ["A normal resting heart rate for an adult is 60 to 100 beats per minute.",
+              "What is a normal resting heart rate for an adult?", "60 to 100 beats per minute",
+              "20 to 40 beats per minute", "150 to 200 beats per minute"],
+             ["Normal body temperature is about 98.6 degrees Fahrenheit, which is 37 degrees Celsius.",
+              "Normal body temperature in Celsius is about...", "37 degrees", "27 degrees", "47 degrees"],
+             ["Blood pressure is written as two numbers, systolic over diastolic, such as 120 over 80.",
+              "In a blood pressure of 120 over 80, what is the top number called?", "Systolic pressure",
+              "Diastolic pressure", "The pulse"]]},
+         {"name": "Nursing 210: Patient Safety and Care", "lessons": [
+             ["Washing your hands is the most important way to stop infections from spreading.",
+              "What is the most important way to stop infections from spreading?", "Washing your hands",
+              "Wearing a hat", "Drinking coffee"],
+             ["Before giving medicine, nurses check the rights: the right patient, drug, dose, route, and time.",
+              "Before giving medicine, a nurse checks the right patient, drug, dose, route, and...", "Time", "Color", "Price"],
+             ["Adult CPR uses hard, fast chest compressions at 100 to 120 a minute.",
+              "How fast should adult CPR chest compressions be?", "100 to 120 a minute",
+              "10 to 20 a minute", "200 to 250 a minute"]]},
+     ]},
+    {"id": "computers", "name": "Computer Science", "degree": "Bachelor of Science in Computer Science",
+     "professor": "Professor Alvarez",
+     "courses": [
+         {"name": "CS 101: Introduction to Programming", "lessons": [
+             ["A variable is a named place in a program that stores a value.",
+              "In programming, what is a variable?", "A named place that stores a value",
+              "A broken program", "A computer screen"],
+             ["A loop repeats a set of instructions until a condition is met.",
+              "What does a loop do?", "Repeats instructions", "Deletes files", "Turns off the computer"],
+             ["A bug is a mistake in a program. Finding and fixing bugs is called debugging.",
+              "What is finding and fixing mistakes in a program called?", "Debugging", "Compiling", "Downloading"]]},
+         {"name": "CS 150: Computer Systems", "lessons": [
+             ["Computers store everything in binary, using only ones and zeros.",
+              "Which digits does binary use?", "Ones and zeros", "One through nine", "Only the letters A to F"],
+             ["Eight bits make one byte.", "How many bits are in one byte?", "8", "4", "16"],
+             ["The CPU, the central processing unit, runs the instructions of a program.",
+              "Which part of a computer runs a program's instructions?", "The CPU", "The monitor", "The keyboard"]]},
+         {"name": "CS 230: Accessibility and the Web", "lessons": [
+             ["A screen reader speaks or shows in braille what is on the screen, for people who are blind or have low vision.",
+              "What does a screen reader do?", "Speaks or brailles what is on the screen",
+              "Cleans the screen", "Only makes the screen brighter"],
+             ["Pictures on a web page need alt text, a short description that a screen reader reads aloud.",
+              "What lets a screen reader describe a picture?", "Alt text", "A bigger picture", "A faster internet connection"],
+             ["Every button and control should work with the keyboard alone, not only with a mouse.",
+              "Accessible controls should work with...", "The keyboard alone", "Only a mouse", "Only a touch screen"]]},
+     ]},
+    {"id": "education", "name": "Education", "degree": "Bachelor of Arts in Education", "professor": "Professor Whitfield",
+     "courses": [
+         {"name": "EDU 101: Foundations of Teaching", "lessons": [
+             ["A lesson plan sets out the goals, activities, and checks for understanding in one class.",
+              "What sets out the goals and activities for one class?", "A lesson plan", "A report card", "A hall pass"],
+             ["Formative assessment checks learning during a unit. Summative assessment, like a final exam, checks it at the end.",
+              "A final exam at the end of a unit is which kind of assessment?", "Summative", "Formative", "Optional"],
+             ["Braille is a reading and writing system of raised dots, invented by Louis Braille in the 1820s.",
+              "Who invented the braille reading system?", "Louis Braille", "Thomas Edison", "Noah Webster"]]},
+         {"name": "EDU 140: Child Development", "lessons": [
+             ["Jean Piaget described four stages of how children's thinking grows.",
+              "Who described four stages of children's thinking?", "Jean Piaget", "Isaac Newton", "Charles Dickens"],
+             ["Most children say their first words at about 12 months old.",
+              "Most children say their first words at about...", "12 months", "3 months", "5 years"],
+             ["Play helps children learn language, solve problems, and get along with others.",
+              "What does play help children learn?", "Language and problem solving", "Nothing useful", "Only how to sleep"]]},
+         {"name": "EDU 250: Inclusive Classrooms", "lessons": [
+             ["In the United States, the IDEA law gives students with disabilities the right to a free, appropriate public education.",
+              "Which United States law protects the education of students with disabilities?", "IDEA",
+              "The Highway Act", "The Farm Bill"],
+             ["An IEP, or Individualized Education Program, is a written plan for a student who gets special education.",
+              "What does IEP stand for?", "Individualized Education Program", "International Exam Paper",
+              "Indoor Exercise Period"],
+             ["Universal Design for Learning means giving students more than one way to learn, take part, and show what they know.",
+              "Universal Design for Learning gives students...", "More than one way to learn and show what they know",
+              "One test for everyone", "No homework at all"]]},
+     ]},
+    {"id": "justice", "name": "Criminal Justice", "degree": "Bachelor of Science in Criminal Justice",
+     "professor": "Professor Reyes",
+     "courses": [
+         {"name": "CJ 101: Introduction to Criminal Justice", "lessons": [
+             ["The criminal justice system has three main parts: police, courts, and corrections.",
+              "Which one is a main part of the criminal justice system?", "The courts", "The banks", "The hospitals"],
+             ["In the United States, a person accused of a crime is presumed innocent until proven guilty.",
+              "In the United States, an accused person is presumed...", "Innocent until proven guilty",
+              "Guilty until proven innocent", "Neither innocent nor guilty"],
+             ["A felony is a serious crime. A misdemeanor is a less serious one.",
+              "What is a less serious crime called?", "A misdemeanor", "A felony", "A verdict"]]},
+         {"name": "CJ 150: Constitutional Law", "lessons": [
+             ["The Fourth Amendment protects people from unreasonable searches and seizures.",
+              "Which amendment protects against unreasonable searches?", "The Fourth Amendment",
+              "The First Amendment", "The Tenth Amendment"],
+             ["The Fifth Amendment gives you the right not to be a witness against yourself, often called taking the Fifth.",
+              "What does taking the Fifth mean?", "Not being a witness against yourself",
+              "Asking for five lawyers", "Paying a five dollar fine"],
+             ["Miranda rights, from a 1966 Supreme Court case, tell a suspect they have the right to remain silent and to a lawyer.",
+              "Miranda rights include the right to...", "Remain silent", "Choose the judge", "Skip the trial"]]},
+         {"name": "CJ 230: Courts and Trials", "lessons": [
+             ["In a criminal trial, guilt must be proven beyond a reasonable doubt.",
+              "In a criminal trial, guilt must be proven...", "Beyond a reasonable doubt",
+              "By a coin toss", "By the police alone"],
+             ["A jury in a criminal trial usually has 12 members.",
+              "How many members does a criminal trial jury usually have?", "12", "3", "50"],
+             ["A verdict is the jury's decision. A sentence is the punishment the judge gives.",
+              "What is the jury's decision called?", "The verdict", "The sentence", "The warrant"]]},
+     ]},
+]
+
+
+def new_archery():
+    return {"passed": 0, "arrows": 0, "bullseyes": 0, "best": 0, "ends": 0, "end": None}
+
+
+def new_college():
+    return {"major": "", "course": 0, "lesson": 0, "paid": False, "exam": None,
+            "credits": 0, "degrees": [], "grades": []}
+
+
+def archery_wind(rng=random):
+    """-1: the wind pushes arrows left, 0: calm, 1: it pushes them right."""
+    return rng.choice([-1, 0, 0, 1])
+
+
+def wind_text(drift):
+    if drift > 0:
+        return "A breeze from the left is pushing arrows to the right. Aim a little left."
+    if drift < 0:
+        return "A breeze from the right is pushing arrows to the left. Aim a little right."
+    return "The air is calm. Aim at the center."
+
+
+def archery_skill(a):
+    return a.get("passed", 0) + min(3, a.get("arrows", 0) // 60)
+
+
+def shot_ring(skill, aim, drift, distance, rng=random):
+    """Score one arrow from 0 (miss) to 10 (bullseye). Returns (ring, offset)."""
+    off = aim + drift
+    wobble = rng.randint(0, max(0, 4 + distance // 25 - skill))
+    return max(0, 10 - 3 * abs(off) - wobble), off
+
+
+def ring_text(ring):
+    if ring >= 10:
+        return "Bullseye! Inner gold, 10 points"
+    if ring == 0:
+        return "Miss! The arrow landed in the grass behind the target, 0 points"
+    colour = {9: "gold", 8: "red", 7: "red", 6: "blue", 5: "blue", 4: "black", 3: "black"}.get(ring, "white")
+    return f"{colour} ring, {ring} point{'s' if ring != 1 else ''}"
+
+
+def archery_class_status(a, i):
+    if i < a.get("passed", 0):
+        return "passed"
+    return "next" if i == a.get("passed", 0) else "locked"
+
+
+def archery_distance(a):
+    passed = min(a.get("passed", 0), len(ARCHERY_CLASSES))
+    return ARCHERY_CLASSES[passed - 1]["distance"] if passed else 10
+
+
+def archery_begin(d, idx=None, rng=random):
+    """Start a class (idx) or a practice end (idx None). Returns (ok, message)."""
+    a = d["archery"]
+    if a.get("end"):
+        return False, "Finish the end you are shooting first, or press Stop this end."
+    if idx is None:
+        price, dist, name = ARCHERY_PRACTICE_FEE, archery_distance(a), "Practice end"
+        intro = f"Practice end at {dist} meters. "
+    else:
+        c = ARCHERY_CLASSES[idx]
+        if archery_class_status(a, idx) == "locked":
+            return False, f"Pass {ARCHERY_CLASSES[idx - 1]['name']} first."
+        price, dist, name = c["price"], c["distance"], c["name"]
+        intro = (f"{c['name']} with {c['coach']}, {dist} meters. {c['coach']} says: {c['tip']} "
+                 f"Score {c['pass']} or more out of {ARCHERY_ARROWS * 10} to pass. ")
+    if price > d["money"]:
+        return False, f"{name} costs {money(price)}. You have {money(d['money'])}."
+    d["money"] = round(d["money"] - price, 2)
+    a["end"] = {"cls": idx, "distance": dist, "scores": [], "drift": archery_wind(rng)}
+    return True, (f"You paid {money(price)}. {intro}Arrow 1 of {ARCHERY_ARROWS}. {wind_text(a['end']['drift'])} "
+                  "Shoot aiming left, at the center, or aiming right.")
+
+
+def archery_shoot(d, aim, rng=random):
+    """Shoot one arrow. aim is -1 left, 0 center, 1 right. Returns a result dict with 'msg'."""
+    a = d["archery"]
+    end = a.get("end")
+    if not end:
+        return {"ok": False, "msg": "Take a class or start a practice end first."}
+    ring, off = shot_ring(archery_skill(a), aim, end["drift"], end["distance"], rng)
+    end["scores"].append(ring)
+    a["arrows"] = a.get("arrows", 0) + 1
+    if ring == 10:
+        a["bullseyes"] = a.get("bullseyes", 0) + 1
+    side = "" if ring in (0, 10) or off == 0 else (" to the right of center." if off > 0 else " to the left of center.")
+    n, total = len(end["scores"]), sum(end["scores"])
+    msg = f"Arrow {n}: {ring_text(ring)}{side or '.'} Total {total}."
+    res = {"ok": True, "ring": ring, "off": off, "n": n, "total": total, "finished": False,
+           "passed_class": False, "failed_class": False}
+    if n < ARCHERY_ARROWS:
+        end["drift"] = archery_wind(rng)
+        res["msg"] = f"{msg} Arrow {n + 1}. {wind_text(end['drift'])}"
+        return res
+    res["finished"] = True
+    a["ends"] = a.get("ends", 0) + 1
+    a["best"] = max(a.get("best", 0), total)
+    a["end"] = None
+    idx = end["cls"]
+    if idx is None:
+        res["msg"] = f"{msg} End finished: {total} out of {ARCHERY_ARROWS * 10}. Your best end is {a['best']}."
+        return res
+    c = ARCHERY_CLASSES[idx]
+    if total >= c["pass"]:
+        first = idx == a.get("passed", 0)
+        if first:
+            a["passed"] = idx + 1
+        res["passed_class"] = first
+        nxt = (f" Next up: {ARCHERY_CLASSES[idx + 1]['name']}." if idx + 1 < len(ARCHERY_CLASSES)
+               else " You are now a Master Archer!")
+        res["msg"] = (f"{msg} You scored {total} and passed {c['name']}! {c['coach']} hands you your certificate."
+                      + (nxt if first else ""))
+    else:
+        res["failed_class"] = True
+        res["msg"] = (f"{msg} You scored {total}, and you need {c['pass']} to pass. "
+                      f"{c['coach']} says: good effort, listen to the wind and try again.")
+    return res
+
+
+def find_major(mid):
+    return next((m for m in COLLEGE_MAJORS if m["id"] == mid), None)
+
+
+def degree_pay(d, pay):
+    """Every college degree adds 20 percent to the pay of a job shift."""
+    return int(round(pay * (1 + DEGREE_PAY_BONUS * len(d.get("college", {}).get("degrees", [])))))
+
+
+def college_status(d):
+    c = d["college"]
+    m = find_major(c.get("major"))
+    if not m:
+        return "You are not enrolled yet. Choose a major and press Enroll."
+    if c["course"] >= len(m["courses"]):
+        return f"You graduated in {m['name']}. Choose another major to study more."
+    course = m["courses"][c["course"]]
+    where = f"Major: {m['name']}. Course {c['course'] + 1} of {len(m['courses'])}: {course['name']}. "
+    if not c.get("paid"):
+        return where + f"Pay {money(COLLEGE_TUITION)} tuition to start it."
+    if c.get("exam"):
+        return where + f"Final exam, question {c['exam']['q'] + 1} of {len(course['lessons'])}."
+    n = len(course["lessons"])
+    if c["lesson"] < n:
+        return where + f"{c['lesson']} of {n} lectures attended."
+    return where + "All lectures done. Take the final exam."
+
+
+def college_enroll(d, mid):
+    c = d["college"]
+    m = find_major(mid)
+    if not m:
+        return False, "Choose a major first."
+    if m["degree"] in c["degrees"]:
+        return False, f"You already have a {m['degree']}. Choose a different major."
+    if c.get("paid") and c.get("major") and c["major"] != mid:
+        return False, "Finish the course you paid for before you change your major."
+    if c.get("major") == mid:
+        return False, f"You are already studying {m['name']}. {college_status(d)}"
+    c.update({"major": mid, "course": 0, "lesson": 0, "paid": False, "exam": None})
+    return True, (f"Welcome to Open World College! You enrolled in {m['name']}. {m['professor']} is your professor. "
+                  f"There are {len(m['courses'])} courses. Each costs {money(COLLEGE_TUITION)} tuition and has 3 lectures "
+                  "and a final exam. Press Pay tuition to start the first course.")
+
+
+def college_pay(d):
+    c = d["college"]
+    m = find_major(c.get("major"))
+    if not m:
+        return False, "Enroll in a major first."
+    if c["course"] >= len(m["courses"]):
+        return False, "You already graduated in this major. Choose another one."
+    if c.get("paid"):
+        return False, f"Your tuition is already paid. {college_status(d)}"
+    if COLLEGE_TUITION > d["money"]:
+        return False, f"Tuition costs {money(COLLEGE_TUITION)}. You have {money(d['money'])}."
+    d["money"] = round(d["money"] - COLLEGE_TUITION, 2)
+    c.update({"paid": True, "lesson": 0, "exam": None})
+    return True, (f"You paid {money(COLLEGE_TUITION)} tuition for {m['courses'][c['course']]['name']}. "
+                  "Press Attend lecture for lecture 1 of 3.")
+
+
+def college_lecture(d):
+    c = d["college"]
+    m = find_major(c.get("major"))
+    if not m or c["course"] >= len(m["courses"]) or not c.get("paid"):
+        return False, college_status(d) if m else "Enroll in a major first."
+    course = m["courses"][c["course"]]
+    n = len(course["lessons"])
+    if c["lesson"] >= n:
+        return False, "You have been to every lecture. Take the final exam, or press Review notes."
+    fact = course["lessons"][c["lesson"]][0]
+    c["lesson"] += 1
+    end = (" That was the last lecture. Take the final exam when you are ready." if c["lesson"] == n
+           else " Press Attend lecture for the next one.")
+    return True, f"Lecture {c['lesson']} of {n}, {course['name']}. {m['professor']} says: {fact}{end}"
+
+
+def college_notes(d):
+    c = d["college"]
+    m = find_major(c.get("major"))
+    if not m or c["course"] >= len(m["courses"]) or not c.get("lesson"):
+        return "You have no notes yet. Attend a lecture first."
+    course = m["courses"][c["course"]]
+    return "Your notes: " + " ".join(l[0] for l in course["lessons"][:c["lesson"]])
+
+
+def exam_question(d):
+    """Return (question, answers in the order shown) for the current exam question, or None."""
+    c = d["college"]
+    ex = c.get("exam")
+    m = find_major(c.get("major"))
+    if not ex or not m:
+        return None
+    lesson = m["courses"][c["course"]]["lessons"][ex["q"]]
+    return lesson[1], [lesson[2 + i] for i in ex["order"][ex["q"]]]
+
+
+def college_start_exam(d, rng=random):
+    c = d["college"]
+    m = find_major(c.get("major"))
+    if not m or c["course"] >= len(m["courses"]) or not c.get("paid"):
+        return False, college_status(d) if m else "Enroll in a major first."
+    course = m["courses"][c["course"]]
+    if c["lesson"] < len(course["lessons"]):
+        return False, f"Attend all {len(course['lessons'])} lectures first. You have been to {c['lesson']}."
+    if c.get("exam"):
+        q, answers = exam_question(d)
+        return False, f"Your exam has started. {q} " + " ".join(f"{i + 1}: {a}." for i, a in enumerate(answers))
+    c["exam"] = {"q": 0, "right": 0, "order": [rng.sample(range(3), 3) for _ in course["lessons"]]}
+    q, answers = exam_question(d)
+    return True, (f"Final exam for {course['name']}. {len(course['lessons'])} questions, get {COLLEGE_PASS} right to pass. "
+                  f"Question 1: {q} " + " ".join(f"{i + 1}: {a}." for i, a in enumerate(answers)))
+
+
+def college_answer(d, pos):
+    """Answer the current exam question with the answer shown at position pos."""
+    c = d["college"]
+    ex = c.get("exam")
+    if not ex:
+        return {"ok": False, "msg": "There is no exam right now. Attend the lectures, then take the final exam."}
+    m = find_major(c["major"])
+    course = m["courses"][c["course"]]
+    lesson = course["lessons"][ex["q"]]
+    correct = ex["order"][ex["q"]][pos] == 0
+    if correct:
+        ex["right"] += 1
+    msg = "Correct!" if correct else f"Not quite. The answer is: {lesson[2]}."
+    res = {"ok": True, "correct": correct, "finished": False, "passed": False, "graduated": False}
+    ex["q"] += 1
+    n = len(course["lessons"])
+    if ex["q"] < n:
+        q, answers = exam_question(d)
+        res["msg"] = f"{msg} Question {ex['q'] + 1}: {q} " + " ".join(f"{i + 1}: {a}." for i, a in enumerate(answers))
+        return res
+    right = ex["right"]
+    c["exam"] = None
+    res["finished"] = True
+    if right < COLLEGE_PASS:
+        res["msg"] = (f"{msg} You got {right} of {n}. You need {COLLEGE_PASS} to pass. "
+                      "Press Review notes, then take the exam again. There is no extra tuition.")
+        return res
+    grade = "A" if right == n else "B"
+    c["grades"].append(f"{course['name']}: {grade}")
+    c["credits"] += COLLEGE_CREDITS
+    c["course"] += 1
+    c["paid"] = False
+    c["lesson"] = 0
+    res["passed"] = True
+    res["msg"] = (f"{msg} You got {right} of {n} and passed {course['name']} with an {grade}! "
+                  f"You earned {COLLEGE_CREDITS} credits, {c['credits']} in total.")
+    if c["course"] >= len(m["courses"]):
+        c["degrees"].append(m["degree"])
+        res["graduated"] = True
+        res["msg"] += (f" Congratulations, graduate! You earned your {m['degree']}. Every job shift now pays "
+                       f"{int(DEGREE_PAY_BONUS * 100 * len(c['degrees']))} percent more.")
+    else:
+        res["msg"] += f" Next course: {m['courses'][c['course']]['name']}. Pay tuition to start it."
+    return res
 
 
 # --------------------------------------------------------------------------
@@ -2625,6 +3079,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             ("pregnancy", "Pregnanc_y", self.build_pregnancy),
             ("build", "Build Your O_wn Home or Farm", self.build_build),
             ("pets", "Pets, Shelter & _Vet", self.build_pets),
+            ("classes", "Classes: A_rchery and College", self.build_classes),
             ("jail", "Ja_il", self.build_jail), ("court", "Co_urthouse", self.build_court),
             ("bank_phone", "_Bank & Phone", self.build_bank_phone),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
@@ -2922,7 +3377,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         if not emp.get("hired"):
             self.say("You are not hired yet! Choose a job opening and press Apply & Get Hired first.")
             return False
-        pay = int(emp.get("pay", 180))
+        pay = degree_pay(self.data, int(emp.get("pay", 180)))
         emp["shifts"] = int(emp.get("shifts", 0)) + 1
         self.data["stats"]["earned"] += pay
         bank = self.data["bank"]
@@ -5298,7 +5753,10 @@ class TruckWindow(Gtk.ApplicationWindow):
             f"Speeding fines {money(s['fines'])}. Crashes {s['crashes']}. "
             f"Vehicles passed {law.get('passed', 0)}, stolen {law.get('stolen', 0)}, arrests {law.get('arrests', 0)}. "
             f"Handcuffs: {'LOCKED' if law.get('handcuffed') else 'off'}. "
-            f"Trucks owned: {', '.join(TRUCKS[i][0] for i in self.data['owned'])}.")
+            f"Trucks owned: {', '.join(TRUCKS[i][0] for i in self.data['owned'])}. "
+            f"Archery classes passed {self.data['archery'].get('passed', 0)}, best end {self.data['archery'].get('best', 0)}. "
+            f"College credits {self.data['college'].get('credits', 0)}, degrees: "
+            f"{', '.join(self.data['college'].get('degrees', [])) or 'none yet'}.")
 
     def build_settings(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
@@ -5402,6 +5860,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_pregnancy()
         self.refresh_build()
         self.refresh_pets()
+        self.refresh_classes()
         self.refresh_map()
         self.refresh_stats()
         self.update_hud_labels()
@@ -6190,6 +6649,195 @@ class TruckWindow(Gtk.ApplicationWindow):
                                                for a, n in herd) + f" and sold it all for {money(total)}.")
 
     # ---- Pets: shelter, groomer, vet and pet store ----------------------------
+    # ---- Classes page: archery range and college (2.9.0) --------------------
+    def build_classes(self):
+        sc_win, box = self._page_box("classes_title", "classes_info")
+        self._heading(box, "Archery range:")
+        self.archery_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.archery_info, False, False, 0)
+        self.archery_list = self._list(box, "Archery classes", "Press Enter to take the selected class", 150,
+                                       self.take_archery_class)
+        self._button_row(box, [
+            ("Take selected class", "Pay for the selected archery class and shoot an end of 6 arrows", self.take_archery_class),
+            ("Practice end", f"Shoot 6 practice arrows for {money(ARCHERY_PRACTICE_FEE)}", self.archery_practice),
+        ])
+        self._heading(box, "Shoot:")
+        self._button_row(box, [
+            ("Shoot aiming left", "Aim a little left, for wind that pushes arrows right", lambda: self.archery_fire(-1)),
+            ("Shoot at center", "Aim at the center, for calm air", lambda: self.archery_fire(0)),
+            ("Shoot aiming right", "Aim a little right, for wind that pushes arrows left", lambda: self.archery_fire(1)),
+            ("Listen to the wind", "Hear the wind and your score again", self.archery_listen),
+            ("Stop this end", "Stop shooting this end. The fee is not given back.", self.archery_stop),
+        ])
+        self._heading(box, "College:")
+        self.college_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.college_info, False, False, 0)
+        self.college_list = self._list(box, "College majors", "Press Enter to enroll in the selected major", 150,
+                                       self.enroll_college)
+        self._button_row(box, [
+            ("Enroll in selected major", "Choose this major. Enrolling is free.", self.enroll_college),
+            ("Pay tuition", f"Pay {money(COLLEGE_TUITION)} to start your next course", self.pay_college),
+            ("Attend lecture", "Go to the next lecture and hear the lesson", self.attend_lecture),
+            ("Review notes", "Hear your notes from this course's lectures", self.review_notes),
+            ("Take final exam", "Start the final exam for this course", self.take_exam),
+        ])
+        self.exam_label = self._heading(box, "Final exam: not started.")
+        self.exam_list = self._list(box, "Exam answers", "Press Enter to choose the selected answer", 110,
+                                    self.answer_exam)
+        self._button_row(box, [("Submit answer", "Choose the selected answer", self.answer_exam)])
+        return sc_win
+
+    def refresh_classes(self):
+        a, c = self.data["archery"], self.data["college"]
+        self.classes_title.set_text(f"Classes: Archery Range and College  -  {money(self.data['money'])} cash")
+        degrees = c.get("degrees", [])
+        self.classes_info.set_text(
+            "Take archery classes with a coach, and college courses that lead to a degree. "
+            f"Each degree makes every job shift pay {int(DEGREE_PAY_BONUS * 100)} percent more. "
+            + (f"Your degrees: {', '.join(degrees)}." if degrees else "No degrees yet."))
+        end = a.get("end")
+        if end:
+            shot = (f"Shooting now: arrow {len(end['scores']) + 1} of {ARCHERY_ARROWS} at {end['distance']} meters, "
+                    f"total {sum(end['scores'])}. {wind_text(end['drift'])}")
+        else:
+            shot = "Not shooting. Take a class or a practice end."
+        self.archery_info.set_text(
+            f"Classes passed: {a.get('passed', 0)} of {len(ARCHERY_CLASSES)}. Arrows shot {a.get('arrows', 0)}, "
+            f"bullseyes {a.get('bullseyes', 0)}, best end {a.get('best', 0)} out of {ARCHERY_ARROWS * 10}. {shot}")
+        words = {"passed": "Passed", "next": "Next class", "locked": "Locked"}
+        self._fill_list(self.archery_list, [
+            f"{words[archery_class_status(a, i)]}: {k['name']} with {k['coach']}, {k['distance']} meters, "
+            f"{money(k['price'])}. Pass with {k['pass']} of {ARCHERY_ARROWS * 10}."
+            for i, k in enumerate(ARCHERY_CLASSES)])
+        self.college_info.set_text(f"{college_status(self.data)} Credits {c.get('credits', 0)}."
+                                   + (f" Grades: {'; '.join(c['grades'][-3:])}." if c.get("grades") else ""))
+        rows = []
+        for m in COLLEGE_MAJORS:
+            if m["degree"] in degrees:
+                tag = "Graduated"
+            elif m["id"] == c.get("major"):
+                tag = "Your major"
+            else:
+                tag = "Major"
+            rows.append(f"{tag}: {m['name']}, leads to a {m['degree']}. {len(m['courses'])} courses: "
+                        + ", ".join(k["name"] for k in m["courses"]) + ".")
+        self._fill_list(self.college_list, rows)
+        qa = exam_question(self.data)
+        if qa:
+            self.exam_label.set_text(f"Final exam, question {c['exam']['q'] + 1}: {qa[0]}")
+            self._fill_list(self.exam_list, [f"{i + 1}: {t}" for i, t in enumerate(qa[1])], keep_index=False)
+        else:
+            self.exam_label.set_text("Final exam: not started.")
+            self._fill_list(self.exam_list, ["No exam right now."])
+
+    def _classes_done(self, msg):
+        self.save()
+        self.refresh_classes()
+        self.say(msg)
+
+    def take_archery_class(self):
+        row = self.archery_list.get_selected_row()
+        idx = row.get_index() if row is not None else self.data["archery"].get("passed", 0)
+        idx = min(idx, len(ARCHERY_CLASSES) - 1)
+        ok, msg = archery_begin(self.data, idx)
+        if ok and self.snd():
+            self.sound.cash()
+            self.sound.later(500, lambda: self.sound.effect_named("chime", 0.5))
+        self._classes_done(msg)
+
+    def archery_practice(self):
+        ok, msg = archery_begin(self.data, None)
+        if ok and self.snd():
+            self.sound.cash()
+        self._classes_done(msg)
+
+    def archery_fire(self, aim):
+        res = archery_shoot(self.data, aim)
+        if res["ok"] and self.snd():
+            pan = max(-0.8, min(0.8, res["off"] * 0.45))
+            self.sound.effect_named("archery_draw", 0.6)
+            self.sound.later(1100, lambda: self.sound.effect_named("pass_whoosh", 0.55, pan))
+            if res["ring"] > 0:
+                self.sound.later(1500, lambda: self.sound.effect_named("archery_hit", 0.8, pan))
+            else:
+                self.sound.later(1600, lambda: self.sound.effect_named("grass_step", 0.6, pan))
+            if res["ring"] == 10:
+                self.sound.later(2000, lambda: self.sound.effect_named("ding", 0.6))
+            if res["passed_class"]:
+                self.sound.later(2300, lambda: self.sound.effect_named("applause", 0.6))
+                self.sound.later(2500, lambda: self.sound.effect_named("fanfare", 0.6))
+        if res.get("passed_class"):
+            self.notify(f"You passed {ARCHERY_CLASSES[self.data['archery']['passed'] - 1]['name']} at the archery range!", None)
+        self._classes_done(res["msg"])
+
+    def archery_listen(self):
+        end = self.data["archery"].get("end")
+        if not end:
+            return self.say("You are not shooting right now. Take a class or a practice end.")
+        self.say(f"Arrow {len(end['scores']) + 1} of {ARCHERY_ARROWS}, total so far {sum(end['scores'])}. "
+                 f"{wind_text(end['drift'])}")
+
+    def archery_stop(self):
+        if not self.data["archery"].get("end"):
+            return self.say("You are not shooting an end right now.")
+        self.data["archery"]["end"] = None
+        self._classes_done("You put your bow away and stopped this end.")
+
+    def enroll_college(self):
+        row = self.college_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a major in the list first.")
+        ok, msg = college_enroll(self.data, COLLEGE_MAJORS[row.get_index()]["id"])
+        if ok and self.snd():
+            self.sound.effect_named("page_turn", 0.6)
+        self._classes_done(msg)
+
+    def pay_college(self):
+        ok, msg = college_pay(self.data)
+        if ok and self.snd():
+            self.sound.cash()
+            self.sound.later(700, lambda: self.sound.effect_named("class_book", 0.7))
+        self._classes_done(msg)
+
+    def attend_lecture(self):
+        ok, msg = college_lecture(self.data)
+        if ok and self.snd():
+            self.sound.effect_named("class_bell", 0.5)
+            self.sound.later(3200, lambda: self.sound.effect_named("class_writing", 0.55))
+        self._classes_done(msg)
+
+    def review_notes(self):
+        if self.snd():
+            self.sound.effect_named("page_turn", 0.6)
+        self.say(college_notes(self.data))
+
+    def take_exam(self):
+        ok, msg = college_start_exam(self.data)
+        if ok and self.snd():
+            self.sound.effect_named("class_book", 0.6)
+            self.sound.later(600, lambda: self.sound.effect_named("class_writing", 0.4))
+        self._classes_done(msg)
+        if ok:
+            self.exam_list.grab_focus()
+
+    def answer_exam(self):
+        row = self.exam_list.get_selected_row()
+        if not self.data["college"].get("exam") or row is None:
+            return self.say("There is no exam right now. Attend all the lectures, then press Take final exam.")
+        res = college_answer(self.data, min(row.get_index(), 2))
+        if self.snd():
+            self.sound.effect_named("chime" if res.get("correct") else "warning", 0.6)
+            if res.get("graduated"):
+                self.sound.later(700, lambda: self.sound.effect_named("fanfare", 0.7))
+                self.sound.later(1200, lambda: self.sound.effect_named("applause", 0.7))
+            elif res.get("passed"):
+                self.sound.later(700, lambda: self.sound.effect_named("class_bell", 0.45))
+        if res.get("graduated"):
+            self.notify(f"You graduated from Open World College with a {self.data['college']['degrees'][-1]}!", None)
+        elif res.get("passed"):
+            self.notify(self.data["college"]["grades"][-1].replace(":", " passed, grade") + ".", None)
+        self._classes_done(res["msg"])
+
     def build_pets(self):
         sc_win, box = self._page_box("pets_title", "pets_info")
         self._heading(box, "Your pets:")
@@ -6473,6 +7121,8 @@ class TruckWindow(Gtk.ApplicationWindow):
                 self.sound.scene(scene_name, 0.34, loop=True)
             elif key in ("pets", "build") and not self.trip:
                 self.sound.scene("page_" + key, 0.3 if key == "pets" else 0.22, loop=True)
+            elif key == "classes" and not self.trip:
+                self.sound.scene("page_college", 0.2, loop=True)
             elif key == "home" and not self.trip:
                 self.room_sound(250)
             elif not self.trip:

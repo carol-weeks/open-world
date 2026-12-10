@@ -332,5 +332,103 @@ class OpenWorldTests(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, name + ".wav")), name)
 
 
+    def test_archery_classes(self):
+        import random
+        import open_world as ow
+        d = ow.new_save()
+        self.assertEqual(d["archery"]["passed"], 0)
+        ok, msg = ow.archery_begin(d, 1)
+        self.assertFalse(ok)
+        self.assertIn("Pass Archery 1", msg)
+        rng = random.Random(4)
+        ok, msg = ow.archery_begin(d, 0, rng)
+        self.assertTrue(ok, msg)
+        self.assertEqual(d["money"], 50000 - 45)
+        self.assertFalse(ow.archery_begin(d, 0, rng)[0])       # one end at a time
+        for _ in range(ow.ARCHERY_ARROWS):
+            res = ow.archery_shoot(d, -d["archery"]["end"]["drift"], rng)   # always aim into the wind
+            self.assertTrue(res["msg"])
+        self.assertTrue(res["finished"])
+        self.assertTrue(res["passed_class"], res["msg"])
+        self.assertEqual(d["archery"]["passed"], 1)
+        self.assertIsNone(d["archery"]["end"])
+        self.assertEqual(d["archery"]["arrows"], 6)
+        # perfect aim at skill 9 and short range always hits the gold; aiming the wrong way scores less
+        self.assertEqual(ow.shot_ring(9, 1, -1, 10, rng)[0], 10)
+        self.assertLess(max(ow.shot_ring(0, 1, 1, 70, rng)[0] for _ in range(50)), 5)
+        self.assertEqual(ow.ring_text(0)[:4], "Miss")
+        self.assertIn("Bullseye", ow.ring_text(10))
+        self.assertFalse(ow.archery_shoot(d, 0)["ok"])
+        ok, _ = ow.archery_begin(d, None, rng)                  # practice end at 10 meters
+        self.assertTrue(ok)
+        self.assertEqual(d["archery"]["end"]["distance"], 10)
+        for name in ("archery_draw", "archery_hit", "pass_whoosh", "grass_step", "page_college", "class_bell",
+                     "class_writing", "class_book"):
+            self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, name + ".wav")), name)
+
+    def test_college_degree(self):
+        import random
+        import open_world as ow
+        d = ow.new_save()
+        self.assertFalse(ow.college_pay(d)[0])
+        self.assertTrue(ow.college_enroll(d, "nursing")[0])
+        self.assertFalse(ow.college_lecture(d)[0])              # tuition first
+        rng = random.Random(1)
+        m = ow.find_major("nursing")
+        for ci, course in enumerate(m["courses"]):
+            ok, msg = ow.college_pay(d)
+            self.assertTrue(ok, msg)
+            self.assertFalse(ow.college_start_exam(d, rng)[0])  # lectures first
+            for _ in course["lessons"]:
+                ok, msg = ow.college_lecture(d)
+                self.assertTrue(ok, msg)
+            self.assertFalse(ow.college_lecture(d)[0])
+            self.assertIn(course["lessons"][0][0], ow.college_notes(d))
+            self.assertTrue(ow.college_start_exam(d, rng)[0])
+            if ci == 0:                                          # fail once on purpose, then retake for free
+                for _ in course["lessons"]:
+                    q, answers = ow.exam_question(d)
+                    lesson = next(l for l in course["lessons"] if l[1] == q)
+                    res = ow.college_answer(d, next(i for i, a in enumerate(answers) if a != lesson[2]))
+                self.assertTrue(res["finished"])
+                self.assertFalse(res["passed"])
+                self.assertTrue(ow.college_start_exam(d, rng)[0])
+            for _ in course["lessons"]:
+                q, answers = ow.exam_question(d)
+                lesson = next(l for l in course["lessons"] if l[1] == q)
+                res = ow.college_answer(d, answers.index(lesson[2]))
+                self.assertTrue(res["correct"])
+            self.assertTrue(res["passed"], res["msg"])
+        self.assertTrue(res["graduated"])
+        self.assertEqual(d["money"], 50000 - 3 * ow.COLLEGE_TUITION)
+        self.assertEqual(d["college"]["credits"], 12)
+        self.assertEqual(d["college"]["degrees"], ["Bachelor of Science in Nursing"])
+        self.assertEqual(ow.degree_pay(d, 200), 240)
+        self.assertFalse(ow.college_enroll(d, "nursing")[0])
+        self.assertTrue(ow.college_enroll(d, "business")[0])
+        for m in ow.COLLEGE_MAJORS:                              # every question has three different answers
+            for course in m["courses"]:
+                for lesson in course["lessons"]:
+                    self.assertEqual(len(lesson), 5)
+                    self.assertEqual(len(set(lesson[2:])), 3, lesson[1])
+
+    def test_old_save_gets_classes(self):
+        import json
+        import open_world as ow
+        with tempfile.TemporaryDirectory() as tmp:
+            old = ow.SAVE_FILE
+            try:
+                ow.SAVE_FILE = os.path.join(tmp, "save.json")
+                d = ow.new_save()
+                del d["archery"], d["college"]
+                with open(ow.SAVE_FILE, "w") as f:
+                    json.dump(d, f)
+                d = ow.load_save()
+                self.assertEqual(d["archery"]["passed"], 0)
+                self.assertEqual(d["college"]["degrees"], [])
+            finally:
+                ow.SAVE_FILE = old
+
+
 if __name__ == "__main__":
     unittest.main()
