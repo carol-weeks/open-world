@@ -26,6 +26,15 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.14.0: Library, Marina, Arcade and written license tests
+
+- **Library** (Alt+4): free audiobooks from LibriVox: a bookshelf of 33 classics, or search any title or author. Bookmarks for every player, and books keep playing while you play.
+- **Marina and Yacht Club** (Alt+5): 14 boats and ships from kayaks to a superyacht; take them out for work or fun. Boating and Ship Captain's License written tests.
+- **Arcade** (Alt+6): four games played by sound (Sound Whack, Tone Memory, Stop the Climb, Skee-Ball), tickets and a prize counter.
+- **Driving School**: Driver's License and CDL written tests, 6 questions, 4 right to pass.
+- **Mall**: a liquor store and a day spa; every store is fully stocked.
+- New real recordings at 44.1 kHz (sources in `sounds/SOURCES.md`).
+
 ## New in 2.13.0: Livestock Market
 
 - On the Store tab (Alt+E), the Willow Farm Livestock Market sells ten kinds of farm animals. If you have no farm yet, your first animal can come with a ready Starter Farm at Willow Farm for $2,500.
