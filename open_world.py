@@ -29,6 +29,8 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.parse
+import urllib.request
 import wave
 
 import gi
@@ -40,6 +42,7 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 import app_voices  # noqa: E402
 import life_world  # noqa: E402
 import city_life  # noqa: E402
+import fun_world  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -114,8 +117,11 @@ SCHOOL_LESSONS = [
     {"id": "l3", "title": "Lesson 3: Fuel Stops, Cameras, and Roadworks", "kind": "drive", "km": 3.0, "reward": 450,
      "desc": "Watch for a speed camera and a closed left-lane roadworks zone. Pull into the right lane at "
              "40 km/h or less and press R at the fuel station."},
-    {"id": "written", "title": "CDL Written Exam (6 questions)", "kind": "written", "reward": 500,
-     "desc": "Answer at least 5 of 6 commercial driving safety questions correctly to pass."},
+    {"id": "drivers", "title": "Driver's License Written Test (6 questions, 4 right to pass)", "kind": "license",
+     "license": "drivers", "reward": 100,
+     "desc": "No driving needed: answer 6 multiple-choice questions about road rules. Get 4 right to earn your Driver's License."},
+    {"id": "written", "title": "CDL Written Test (6 questions, 4 right to pass)", "kind": "license", "license": "cdl", "reward": 500,
+     "desc": "No road test needed: answer 6 multiple-choice commercial driving questions. Get 4 right to earn your CDL."},
     {"id": "cdl", "title": "CDL Road Test", "kind": "drive", "km": 4.2, "reward": 1500,
      "desc": "Full graded check-ride with speed zones, traffic, roadworks, speed cameras, and a fuel stop. "
              "Finish with zero crashes and zero speeding fines to earn your CDL Certificate and $1,500 bonus."},
@@ -447,6 +453,15 @@ V: built-in voice on or off.  S: save the game.  F: what town you are driving to
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
 Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Daily Journal and Life, Town Plaza, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
 Alt+1: Restaurants, Bars and Clubs.  Alt+2: Airport, Train and Bus.  Alt+3: Music and Movies.
+
+Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.
+
+New in 2.14.0:
+Library (Alt+4): listen to free audiobooks read by people, from LibriVox. Choose a book from the bookshelf of 33 classics, or type any title or author and press Enter to search thousands more. Open a book, choose a chapter and press Enter. Buttons: Play or pause, Resume my bookmark, Back or Forward 30 seconds, Previous or Next chapter, Where am I, and Stop. The book keeps playing while you play the rest of the game, the next chapter starts by itself, and every player keeps their own bookmarks. Needs an internet connection.
+Marina and Yacht Club (Alt+5): buy kayaks, paddleboards, jet skis, fishing boats, pontoons, sailboats, speedboats, cabin cruisers, yachts, fishing trawlers, tugboats, ferries, cargo ships and superyachts. Take your boat out for a work trip to earn money, or for fun: a sunset cruise, a picnic on Gull Island, a swim, fishing, or dolphin watching. Motorboats need a Boating License and yachts and ships need a Ship Captain's License; both are written tests here. Large boats and ships dock at the yacht club. The marina has jobs too.
+Arcade (Alt+6): buy tokens and play Sound Whack, Tone Memory, Stop the Climb and Skee-Ball, all by sound, with the screen showing what you hear. Use the buttons or the keys 1, 2, 3 and Space. Win tickets and trade them at the prize counter.
+Driving School (Alt+L): the Driver's License and the CDL are now written tests: 6 multiple-choice questions, get 4 right. No driving needed. The driving lessons and road test are still there for practice.
+Mall (Alt+A): a liquor store and a day spa, and every store now has many more products on its shelves.
 
 New in 2.13.0, Livestock Market:
 On the Store tab (Alt+E), the Willow Farm Livestock Market sells chickens, ducks, angora rabbits, goats, sheep, pigs, honeybee hives, dairy cows, alpacas and horses. Select an animal and press Hear this animal to hear it. If you have no farm yet, your first animal can come with a ready Starter Farm at Willow Farm for $2,500. Collect and sell what your animals make on the Build tab (Alt+W). Every farm animal now has its own clear, full-quality recording.
@@ -1417,6 +1432,7 @@ def new_save():
         "archery": new_archery(), "college": new_college(),
         "life": life_world.new_life(), "journal": life_world.new_journal(),
         "city_life": city_life.new_city_life(),
+        "licenses": {}, "library": fun_world.new_library(), "marina": fun_world.new_marina(), "arcade": fun_world.new_arcade(),
     }
 
 
@@ -1431,7 +1447,7 @@ def load_save():
         data.setdefault(k, v)
     for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane",
                 "combat", "friend_requests", "streak", "pregnancy", "pet_supplies", "routine", "archery", "college",
-                "life", "journal", "city_life"):
+                "life", "journal", "city_life", "licenses", "library", "marina", "arcade"):
         if not isinstance(data.get(sec), dict):
             data[sec] = {}
         for k, v in base[sec].items():
@@ -2082,6 +2098,8 @@ def new_college():
 life_world.merge_into_game(sys.modules[__name__])
 # 2.12.0: seven more majors and jobs at schools, the hospital, doctor's offices, stores, restaurants, travel and more.
 city_life.merge_into_game(sys.modules[__name__])
+# 2.14.0: liquor store, spa, more stock in every store, marina jobs.
+fun_world.merge_into_game(sys.modules[__name__])
 
 
 def archery_wind(rng=random):
@@ -3256,7 +3274,8 @@ class RoadView(Gtk.DrawingArea):
 # job interviews, the journal's 8 questions, places on the map, and texting players.
 # --------------------------------------------------------------------------
 MESSAGES_FILE = os.path.join(DATA_DIR, "messages.json")
-CITY_SCENES = {"restaurants": ("restaurant", 0.30), "travel": ("airport", 0.26), "fun": ("concert_crowd", 0.16)}
+CITY_SCENES = {"restaurants": ("restaurant", 0.30), "travel": ("airport", 0.26), "fun": ("concert_crowd", 0.16),
+               "marina": ("marina", 0.30), "arcade": ("arcade", 0.18)}
 
 
 class CityLifePages:
@@ -4085,7 +4104,765 @@ class CityLifePages:
         return True
 
 
-class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
+# --------------------------------------------------------------------------
+# 2.14.0: the Library (audiobooks), the Marina and Yacht Club, the Arcade, and written license tests.
+# --------------------------------------------------------------------------
+class BookPlayer:
+    """Plays one audiobook chapter at a time from the internet with GStreamer."""
+
+    def __init__(self, on_end=None):
+        self.pipe = None
+        self.on_end = on_end
+        self._seek_to = 0
+        self.playing = False
+
+    @property
+    def ok(self):
+        return Gst is not None
+
+    def play(self, url, start=0):
+        if not self.ok:
+            return False
+        self.stop()
+        self.pipe = Gst.ElementFactory.make("playbin", "book")
+        if self.pipe is None:
+            return False
+        self.pipe.set_property("uri", url)
+        self.pipe.set_property("volume", 1.0)
+        bus = self.pipe.get_bus()
+        bus.add_signal_watch()
+        bus.connect("message::eos", lambda *_a: self._ended())
+        bus.connect("message::error", lambda *_a: self._ended(error=True))
+        bus.connect("message::async-done", lambda *_a: self._do_seek())
+        self._seek_to = int(start)
+        self.pipe.set_state(Gst.State.PLAYING)
+        self.playing = True
+        return True
+
+    def _do_seek(self):
+        if self.pipe is not None and self._seek_to > 0:
+            t, self._seek_to = self._seek_to, 0
+            self.pipe.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT, t * Gst.SECOND)
+
+    def _ended(self, error=False):
+        self.playing = False
+        if self.on_end:
+            GLib.idle_add(self.on_end, error)
+
+    def pause(self):
+        if self.pipe is not None:
+            self.pipe.set_state(Gst.State.PAUSED)
+            self.playing = False
+
+    def resume(self):
+        if self.pipe is not None:
+            self.pipe.set_state(Gst.State.PLAYING)
+            self.playing = True
+
+    def stop(self):
+        if self.pipe is not None:
+            self.pipe.get_bus().remove_signal_watch()
+            self.pipe.set_state(Gst.State.NULL)
+        self.pipe = None
+        self.playing = False
+
+    def position(self):
+        if self.pipe is None:
+            return 0
+        ok, pos = self.pipe.query_position(Gst.Format.TIME)
+        return int(pos / Gst.SECOND) if ok and pos >= 0 else 0
+
+    def skip(self, seconds):
+        if self.pipe is None:
+            return 0
+        t = max(0, self.position() + seconds)
+        self.pipe.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT, t * Gst.SECOND)
+        return t
+
+
+def fetch_json(url, done):
+    """Download JSON in the background; done(result or None) runs on the main thread."""
+    def work():
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "OpenWorldLibrary/2.14 (accessible game)"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                res = json.load(r)
+        except Exception:  # noqa: BLE001 - no network or a bad answer
+            res = None
+        GLib.idle_add(done, res)
+    threading.Thread(target=work, daemon=True).start()
+
+
+class FunPages:
+    """Pages added in 2.14.0. Mixed into TruckWindow."""
+
+    # ---- written license tests ----------------------------------------------------
+    def run_license_test(self, kind, reward=0):
+        t = fun_world.LICENSE_TESTS[kind]
+        if fun_world.has_license(self.data, kind):
+            self.say(f"You already have your {t['name']}.")
+            return True
+        if not self._checkout(t["fee"], f"the {t['name']} test fee"):
+            return False
+        qs = fun_world.license_test(kind)
+        choices = []
+        for i, q in enumerate(qs):
+            c = self._ask_choice(f"{t['name']} written test", f"Question {i + 1} of {len(qs)}: {q['q']}", q["options"],
+                                 f"{t['name']} written test. {len(qs)} questions; get {fun_world.TEST_PASS} right to pass." if i == 0 else "")
+            if c is None:
+                self.say("Test cancelled. Your fee covers one more try today.")
+                return False
+            choices.append(c)
+            if self.snd():
+                self.sound.effect_named("chime" if c == q["answer"] else "warning", 0.5)
+        right, passed = fun_world.grade_test(qs, choices)
+        msg = f"{t['name']} written test: {right} of {len(qs)} correct. "
+        if passed:
+            fun_world.grant_license(self.data, kind)
+            if reward:
+                self.data["money"] = round(self.data["money"] + reward, 2)
+                msg += f"You earned a {money(reward)} bonus. "
+            msg += f"You passed! Your {t['name']} is ready."
+            if self.snd():
+                self.sound.fanfare()
+                self.sound.later(1300, lambda: self.sound.effect_named("applause", 0.6))
+            self.notify(f"You earned your {t['name']}.", None)
+        else:
+            msg += f"You need {fun_world.TEST_PASS} to pass. Study and try again."
+            if self.snd():
+                self.sound.effect_named("bank_denied", 0.6)
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return passed
+
+    # ---- Library ----------------------------------------------------------------
+    def build_library(self):
+        sc_win, box = self._page_box("lib_title", "lib_info")
+        row = Gtk.Box(spacing=8)
+        lab = Gtk.Label.new_with_mnemonic("Find _any book:")
+        self.lib_search = Gtk.SearchEntry()
+        self.lib_search.set_placeholder_text("A title or an author, then press Enter")
+        lab.set_mnemonic_widget(self.lib_search)
+        name_widget(self.lib_search, "Find any book", "Type a title or author and press Enter to search thousands of free audiobooks")
+        self.lib_search.connect("activate", lambda _e: self.library_search())
+        row.pack_start(lab, False, False, 0)
+        row.pack_start(self.lib_search, True, True, 0)
+        box.pack_start(row, False, False, 0)
+        self._button_row(box, [("Search", "Search the whole LibriVox collection", self.library_search),
+                               ("Show the bookshelf", "Go back to the library's bookshelf", self.library_show_shelf)])
+        self.lib_books_heading = self._heading(box, "Bookshelf:")
+        self.lib_books = self._list(box, "Books", "Select a book and press Enter to open it", 220, self.library_open)
+        self._heading(box, "Chapters:")
+        self.lib_chapters = self._list(box, "Chapters", "Select a chapter and press Enter to listen", 200, self.library_play_selected)
+        self.lib_now = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.lib_now, False, False, 0)
+        self._button_row(box, [
+            ("Play or pause", "Play the selected chapter, or pause and resume", self.library_toggle),
+            ("Resume my bookmark", "Go back to where you stopped in the last book", self.library_resume),
+            ("Back 30 seconds", "Go back 30 seconds", lambda: self.library_skip(-30)),
+            ("Forward 30 seconds", "Go forward 30 seconds", lambda: self.library_skip(30)),
+            ("Previous chapter", "Go to the chapter before", lambda: self.library_chapter_step(-1)),
+            ("Next chapter", "Go to the next chapter", lambda: self.library_chapter_step(1)),
+            ("Where am I", "Hear the book, chapter and time", self.library_where),
+            ("Stop", "Stop listening and save your place", self.library_stop),
+        ])
+        self._lib_books = list(fun_world.SHELF)
+        self._lib_book = None
+        self._lib_chapters = []
+        self._lib_ch = 0
+        self.book_player = BookPlayer(self._library_chapter_ended)
+        GLib.timeout_add_seconds(15, self._library_autosave)
+        return sc_win
+
+    def _lib(self):
+        return self.data["library"]
+
+    def refresh_library(self):
+        if not hasattr(self, "lib_books"):
+            return
+        lib = self._lib()
+        self.lib_title.set_text(f"{fun_world.LIBRARY_NAME}: listen to any book")
+        last = lib["bookmarks"].get(lib.get("last_book"))
+        self.lib_info.set_text(
+            "Free audiobooks read by volunteers from LibriVox, kept by the Internet Archive. Choose from the bookshelf or search "
+            "for any title or author. The book keeps playing while you play the rest of the game, and each player keeps their "
+            f"own bookmarks. Books you are listening to: {len(lib['bookmarks'])}. Time listened: {fun_world.time_text(lib['listened_seconds'])}. "
+            + (f"Your bookmark: {last['title']}, chapter {last['chapter'] + 1}, at {fun_world.time_text(last['seconds'])}." if last else ""))
+        rows = []
+        for b in self._lib_books:
+            bm = lib["bookmarks"].get(b["id"])
+            rows.append(f"{b['title']} by {b['author']}" + (f" ({b['genre']})" if b.get("genre") not in (None, "search") else "")
+                        + (f". Bookmarked at chapter {bm['chapter'] + 1}." if bm else "."))
+        self._fill_list(self.lib_books, rows or ["No books found. Try another title or author."])
+        self._library_now_text()
+
+    def _library_now_text(self):
+        if self._lib_book and self._lib_chapters:
+            ch = self._lib_chapters[self._lib_ch]
+            state = "Playing" if self.book_player.playing else "Paused"
+            self.lib_now.set_text(f"{state}: {self._lib_book['title']}, {ch['title']} "
+                                  f"({self._lib_ch + 1} of {len(self._lib_chapters)}).")
+        else:
+            self.lib_now.set_text("Nothing playing. Open a book, choose a chapter and press Enter.")
+
+    def library_show_shelf(self):
+        self._lib_books = list(fun_world.SHELF)
+        self.lib_books_heading.set_text("Bookshelf:")
+        self.refresh_library()
+        self.say(f"The bookshelf has {len(self._lib_books)} books.", urgent=False)
+
+    def library_search(self):
+        q = self.lib_search.get_text().strip()
+        if not q:
+            return self.say("Type a title or an author first.")
+        self.say(f"Searching the library for {q}.")
+        if self.snd():
+            self.sound.effect_named("page_turn", 0.5)
+
+        def got(res):
+            if res is None:
+                return self.say("The library could not be reached. Check your internet connection and try again.")
+            books = fun_world.parse_search(res)
+            self._lib_books = books
+            self.lib_books_heading.set_text(f"Search results for {q}:")
+            self.refresh_library()
+            self.say(f"Found {len(books)} audiobooks for {q}." + (f" First: {books[0]['title']} by {books[0]['author']}." if books else ""))
+            if books:
+                self.lib_books.grab_focus()
+        fetch_json(fun_world.search_url(q), got)
+
+    def library_open(self, then=None):
+        row = self.lib_books.get_selected_row()
+        if row is None or row.get_index() >= len(self._lib_books):
+            return self.say("Choose a book first.")
+        book = self._lib_books[row.get_index()]
+        return self._library_load(book, then)
+
+    def _library_load(self, book, then=None):
+        self.say(f"Opening {book['title']} by {book['author']}.")
+        if self.snd():
+            self.sound.effect_named("class_book", 0.5)
+
+        def got(meta):
+            chs = fun_world.chapters(meta) if meta else []
+            if not chs:
+                return self.say("That book could not be opened. Check your internet connection, or choose another book.")
+            self._lib_book, self._lib_chapters = book, chs
+            bm = self._lib()["bookmarks"].get(book["id"])
+            self._lib_ch = min(bm["chapter"], len(chs) - 1) if bm else 0
+            self._fill_list(self.lib_chapters, [f"{i + 1}. {c['title']}" + (f", {fun_world.time_text(c['seconds'])}" if c["seconds"] else "")
+                                                for i, c in enumerate(chs)], keep_index=False)
+            self.lib_chapters.select_row(self.lib_chapters.get_row_at_index(self._lib_ch))
+            self._library_now_text()
+            if then:
+                return then()
+            self.lib_chapters.grab_focus()
+            self.say(f"{book['title']} has {len(chs)} chapters." + (f" Your bookmark is chapter {self._lib_ch + 1}." if bm else "")
+                     + " Press Enter on a chapter to listen.")
+        fetch_json(fun_world.META_URL + urllib.parse.quote(book["id"]), got)
+
+    def library_play_selected(self):
+        row = self.lib_chapters.get_selected_row()
+        if not self._lib_chapters or row is None:
+            return self.say("Open a book first.")
+        self._library_play(row.get_index(), 0)
+
+    def _library_play(self, idx, start):
+        self._library_save_place()
+        self._lib_ch = max(0, min(idx, len(self._lib_chapters) - 1))
+        ch = self._lib_chapters[self._lib_ch]
+        self.sound.hush()
+        if not self.book_player.play(ch["url"], start):
+            return self.say("Audio playback is not available on this computer.")
+        fun_world.bookmark(self._lib(), self._lib_book, self._lib_ch, start)
+        self._lib_started = time.monotonic()
+        self.save()
+        self._library_now_text()
+        self.say(f"Now playing {self._lib_book['title']}, {ch['title']}." + (f" From {fun_world.time_text(start)}." if start else ""),
+                 urgent=False)
+
+    def library_toggle(self):
+        if not self._lib_book:
+            return self.library_open(self.library_play_selected)
+        if self.book_player.pipe is None:
+            return self.library_play_selected()
+        if self.book_player.playing:
+            self.book_player.pause()
+            self._library_save_place()
+            self.say("Paused. Your place is saved.")
+        else:
+            self.book_player.resume()
+            self._lib_started = time.monotonic()
+            self.say("Playing.", urgent=False)
+        self._library_now_text()
+
+    def library_resume(self):
+        lib = self._lib()
+        bm = lib["bookmarks"].get(lib.get("last_book"))
+        if not bm:
+            return self.say("No bookmark yet. Open a book and start listening.")
+        book = next((b for b in fun_world.SHELF if b["id"] == lib["last_book"]), None) or \
+            {"id": lib["last_book"], "title": bm["title"], "author": bm["author"]}
+        self._library_load(book, lambda: self._library_play(bm["chapter"], bm["seconds"]))
+
+    def library_skip(self, secs):
+        if not self.book_player.pipe:
+            return self.say("Nothing is playing.")
+        t = self.book_player.skip(secs)
+        self.say(f"{'Back' if secs < 0 else 'Forward'} 30 seconds, now at {fun_world.time_text(t)}.", urgent=False)
+
+    def library_chapter_step(self, step):
+        if not self._lib_chapters:
+            return self.say("Open a book first.")
+        idx = self._lib_ch + step
+        if not 0 <= idx < len(self._lib_chapters):
+            return self.say("That is the " + ("first" if step < 0 else "last") + " chapter.")
+        self.lib_chapters.select_row(self.lib_chapters.get_row_at_index(idx))
+        self._library_play(idx, 0)
+
+    def library_where(self):
+        if not self._lib_book:
+            return self.say("Nothing is open. Choose a book.")
+        ch = self._lib_chapters[self._lib_ch]
+        self.say(f"{self._lib_book['title']} by {self._lib_book['author']}, {ch['title']}, chapter {self._lib_ch + 1} of "
+                 f"{len(self._lib_chapters)}, at {fun_world.time_text(self.book_player.position())}"
+                 + (f" of {fun_world.time_text(ch['seconds'])}." if ch["seconds"] else "."))
+
+    def library_stop(self):
+        self._library_save_place()
+        self.book_player.stop()
+        self._library_now_text()
+        self.save()
+        self.say("Stopped. Your place is saved. Press Resume my bookmark to pick up where you left off.")
+
+    def _library_save_place(self):
+        if self._lib_book and self.book_player.pipe is not None:
+            lib = self._lib()
+            fun_world.bookmark(lib, self._lib_book, self._lib_ch, self.book_player.position())
+            if self.book_player.playing and getattr(self, "_lib_started", None):
+                lib["listened_seconds"] += int(time.monotonic() - self._lib_started)
+                self._lib_started = time.monotonic()
+
+    def _library_autosave(self):
+        if self.book_player.playing:
+            self._library_save_place()
+            self.save()
+        return True
+
+    def _library_chapter_ended(self, error):
+        if error:
+            self.say("The audiobook stopped. Check your internet connection, then press Play or pause.")
+            return False
+        if self._lib_ch + 1 < len(self._lib_chapters):
+            self.lib_chapters.select_row(self.lib_chapters.get_row_at_index(self._lib_ch + 1))
+            self._library_play(self._lib_ch + 1, 0)
+        else:
+            lib = self._lib()
+            if self._lib_book["id"] not in lib["finished"]:
+                lib["finished"].append(self._lib_book["id"])
+            self.data["life"]["mental"] = min(100, self.data["life"]["mental"] + 10)
+            self.save()
+            self.notify(f"You finished listening to {self._lib_book['title']}!", "applause")
+        return False
+
+    # ---- Marina and Yacht Club ----------------------------------------------------
+    def build_marina(self):
+        sc_win, box = self._page_box("marina_title", "marina_info")
+        self._pay_with_row(box)
+        self._button_row(box, [
+            ("Boating License written test", "6 questions, 4 right to pass. Needed for motorboats", lambda: self.run_license_test("boating")),
+            ("Ship Captain's License written test", "6 questions, 4 right to pass. Needed for yachts and ships",
+             lambda: self.run_license_test("captain")),
+            ("Join the yacht club", f"One-time membership, {money(fun_world.YACHT_CLUB_FEE)}. Needed for large boats and ships",
+             self.marina_join),
+        ])
+        self._heading(box, "Boats and ships for sale:")
+        self.boat_shop = self._list(box, "Boats and ships for sale", "Select a boat and press Enter or Buy this boat", 220, self.marina_buy)
+        self._button_row(box, [("Buy this boat", "Buy the selected boat or ship", self.marina_buy)])
+        self._heading(box, "Your boats:")
+        self.my_boats = self._list(box, "Your boats", "Select one of your boats to take out", 120)
+        self.boat_trip_combo, _ = self._combo(box, "_Trip:", ["Work trip: earn money"] + [t["name"] for t in fun_world.FUN_TRIPS],
+                                              "Take your boat out for work or for fun")
+        self._button_row(box, [("Take it out on the water", "Take the selected boat on the chosen trip", self.marina_trip)])
+        return sc_win
+
+    def _marina(self):
+        return self.data["marina"]
+
+    def refresh_marina(self):
+        if not hasattr(self, "boat_shop"):
+            return
+        m = self._marina()
+        lic = [fun_world.LICENSE_TESTS[k]["name"] for k in ("boating", "captain") if fun_world.has_license(self.data, k)]
+        self.marina_title.set_text(fun_world.MARINA_NAME)
+        self.marina_info.set_text(f"Licenses: {', '.join(lic) or 'none yet'}. Yacht club: {'member' if m['club'] else 'not a member'}. "
+                                  f"Trips: {m['trips']}. Earned on the water: {money(m['earned'])}. Cash {money(self.data['money'])}.")
+        rows = []
+        for b in fun_world.BOATS:
+            need = fun_world.LICENSE_TESTS[b["license"]]["name"] if b.get("license") else "no license"
+            own = " You own this." if b["id"] in m["boats"] else ""
+            rows.append(f"{b['name']} ({b['size']}) - {money(b['price'])}. Needs {need}. {b['about']}{own}")
+        self._fill_list(self.boat_shop, rows)
+        mine = [fun_world.boat(x) for x in m["boats"] if fun_world.boat(x)]
+        self._fill_list(self.my_boats, [f"{b['name']}: fuel per trip {money(b['fuel'])}" + (f", work trips pay about {money(b['work'])}"
+                                         if b["work"] else ", for fun only") for b in mine] or ["You do not own a boat yet."])
+
+    def marina_join(self):
+        m = self._marina()
+        if m["club"]:
+            return self.say("You are already a yacht club member.")
+        if not self._checkout(fun_world.YACHT_CLUB_FEE, "yacht club membership"):
+            return False
+        m["club"] = True
+        if self.snd():
+            self.sound.effect_named("ship_horn", 0.6)
+            self.sound.later(1500, lambda: self.sound.effect_named("glass_clink", 0.6))
+        self.save()
+        self.refresh_all()
+        self.say("Welcome to the yacht club! Your boat slip, the club dining room and the regatta are yours." + self._paid_note())
+        return True
+
+    def marina_buy(self):
+        row = self.boat_shop.get_selected_row()
+        if row is None:
+            return self.say("Choose a boat first.")
+        b = fun_world.BOATS[row.get_index()]
+        if b["id"] in self._marina()["boats"]:
+            return self.say(f"You already own the {b['name']}.")
+        if not self._checkout(b["price"], f"the {b['name']}"):
+            return False
+        self._marina()["boats"].append(b["id"])
+        if self.snd():
+            self.sound.cash()
+            self.sound.later(500, lambda: self.sound.effect_named("waves", 0.6))
+        self.save()
+        self.refresh_all()
+        ok, why = fun_world.can_take_out(self.data, b)
+        self.say(f"You bought the {b['name']}! It is waiting in its slip at the marina. " + ("" if ok else why) + self._paid_note())
+        return True
+
+    def marina_trip(self):
+        if self.trip:
+            return self.say("Finish your drive first.")
+        m = self._marina()
+        row = self.my_boats.get_selected_row()
+        if not m["boats"] or row is None or row.get_index() >= len(m["boats"]):
+            return self.say("Buy a boat first, then choose it in Your boats.")
+        b = fun_world.boat(m["boats"][row.get_index()])
+        ok, why = fun_world.can_take_out(self.data, b)
+        if not ok:
+            return self.say(why)
+        ti = self.boat_trip_combo.get_active()
+        if ti <= 0 and not b["work"]:
+            return self.say(f"The {b['name']} is for fun. Choose a fun trip.")
+        if b["fuel"] and not self._checkout(b["fuel"], f"fuel for the {b['name']}"):
+            return False
+        life = self.data["life"]
+        m["trips"] += 1
+        if self.snd():
+            self.sound.hush()
+            if b["size"] == "ship":
+                self.sound.effect_named("ship_horn", 0.7)
+            self.sound.later(1200, lambda: self.sound.effect_named("boat_engine" if b["fuel"] else "splash", 0.7))
+            self.sound.later(4500, lambda: self.sound.effect_named("waves", 0.6))
+        if ti <= 0:
+            pay = int(b["work"] * random.uniform(0.85, 1.25))
+            self.data["money"] = round(self.data["money"] + pay, 2)
+            m["earned"] += pay
+            life_world.use_energy(life, 15)
+            msg = f"You took the {b['name']} out to work. {fun_world.WORK_TRIPS[b['size']]} You earned {money(pay)}."
+            if self.snd():
+                self.sound.later(5200, self.sound.cash)
+        else:
+            t = fun_world.FUN_TRIPS[ti - 1]
+            life["mental"] = min(100, life["mental"] + t["mental"])
+            life["energy"] = max(0, life["energy"] + t["energy"])
+            life["health"] = min(100, life["health"] + t.get("health", 0))
+            msg = f"{t['name']} on your {b['name']}. {t['text']}"
+        self.save()
+        self.refresh_all()
+        self.say(msg + (self._paid_note() if b["fuel"] else ""))
+        return True
+
+    # ---- Arcade -------------------------------------------------------------------
+    def build_arcade(self):
+        sc_win, box = self._page_box("arcade_title", "arcade_info")
+        self._pay_with_row(box)
+        self._button_row(box, [("Buy 10 tokens ($10)", "Ten arcade tokens", lambda: self.arcade_tokens(10, 10)),
+                               ("Buy 50 tokens ($45)", "Fifty tokens, a little cheaper", lambda: self.arcade_tokens(50, 45))])
+        self._heading(box, "Games:")
+        self.arcade_list = self._list(box, "Arcade games", "Select a game and press Enter or Start game", 160, self.arcade_start)
+        self._button_row(box, [("Start game", "Put in tokens and start the selected game", self.arcade_start)])
+        self.arcade_play = Gtk.Label(xalign=0, wrap=True)
+        self.arcade_play.get_style_context().add_class("title")
+        box.pack_start(self.arcade_play, False, False, 0)
+        self._button_row(box, [
+            ("Left, low or soft (1)", "Left in Sound Whack, the low tone in Tone Memory, a soft roll in Skee-Ball", lambda: self.arcade_input(0)),
+            ("Middle (2)", "Middle, the middle tone, or a medium roll", lambda: self.arcade_input(1)),
+            ("Right, high or hard (3)", "Right, the high tone, or a hard roll", lambda: self.arcade_input(2)),
+            ("Stop (Space)", "Stop the climb", lambda: self.arcade_input("stop")),
+        ])
+        self._heading(box, "Prize counter:")
+        self.prize_list = self._list(box, "Prizes", "Select a prize and press Enter to trade your tickets", 160, self.arcade_redeem)
+        self._button_row(box, [("Trade tickets for this prize", "Get the selected prize", self.arcade_redeem)])
+        self._game = None
+        self._game_timers = []
+        self.connect("key-press-event", self._arcade_key)
+        return sc_win
+
+    def _arc(self):
+        return self.data["arcade"]
+
+    def refresh_arcade(self):
+        if not hasattr(self, "arcade_list"):
+            return
+        a = self._arc()
+        self.arcade_title.set_text(fun_world.ARCADE_NAME)
+        self.arcade_info.set_text(f"Tokens: {a['tokens']}. Tickets: {a['tickets']}. Games played: {a['plays']}. "
+                                  f"Prizes won: {', '.join(a['prizes'][-5:]) or 'none yet'}. Every game is played by sound, "
+                                  "and the screen shows what you hear. Use the buttons, or the keys 1, 2, 3 and Space.")
+        self._fill_list(self.arcade_list, [f"{g['name']} ({g['tokens']} token{'s' if g['tokens'] > 1 else ''}). {g['how']}"
+                                           + (f" Your best: {a['best'][g['id']]}." if g["id"] in a["best"] else "")
+                                           for g in fun_world.ARCADE_GAMES])
+        self._fill_list(self.prize_list, [f"{p['name']} - {p['tickets']} tickets" for p in fun_world.PRIZES])
+        if not self._game:
+            self.arcade_play.set_text("Choose a game and press Start game.")
+
+    def arcade_tokens(self, n, price):
+        if not self._checkout(price, f"{n} arcade tokens"):
+            return False
+        self._arc()["tokens"] += n
+        if self.snd():
+            self.sound.effect_named("arcade_coin", 0.7)
+        self.save()
+        self.refresh_all()
+        self.say(f"You have {self._arc()['tokens']} tokens." + self._paid_note())
+        return True
+
+    def _later(self, ms, fn):
+        tid = [0]
+
+        def run():
+            if tid[0] in self._game_timers:
+                self._game_timers.remove(tid[0])
+            fn()
+            return False
+        tid[0] = GLib.timeout_add(ms, run)
+        self._game_timers.append(tid[0])
+
+    def _arcade_clear(self):
+        for t in self._game_timers:
+            GLib.source_remove(t)
+        self._game_timers = []
+
+    def arcade_start(self):
+        row = self.arcade_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a game first.")
+        g = fun_world.ARCADE_GAMES[row.get_index()]
+        a = self._arc()
+        if a["tokens"] < g["tokens"]:
+            return self.say(f"{g['name']} needs {g['tokens']} tokens. You have {a['tokens']}. Buy tokens first.")
+        a["tokens"] -= g["tokens"]
+        a["plays"] += 1
+        self._arcade_clear()
+        self._game = {"g": g, "round": 0, "score": 0, "wait": None}
+        self.sound.hush()
+        if self.snd():
+            self.sound.effect_named("arcade_coin", 0.7)
+            self.sound.later(400, lambda: self.sound.effect_named("arcade_start", 0.7))
+        self.say(f"{g['name']}. {g['how']}")
+        self.arcade_play.set_text(f"{g['name']}: get ready!")
+        delay = 2500 + len(g["how"]) * 45
+        first = {"whack": self._whack_next, "simon": self._simon_round, "stop": self._stop_round, "skee": self._skee_prompt}[g["id"]]
+        self._later(delay, first)
+        self.save()
+        return True
+
+    def _tone(self, which, ms=260):
+        if self.snd():
+            self.sound.tone([330, 523, 784][which], ms, [-0.7, 0, 0.7][which], 0.4)
+
+    # Sound Whack
+    def _whack_next(self):
+        gm = self._game
+        if gm["round"] >= gm["g"]["rounds"]:
+            return self._arcade_end()
+        gm["round"] += 1
+        side = random.choice([0, 1, 2])
+        gm["wait"] = side
+        self.arcade_play.set_text(f"Mole {gm['round']}: {['LEFT', 'MIDDLE', 'RIGHT'][side]}!")
+        if self.snd():
+            self.sound.effect_named("arcade_start", 0.55, [-0.9, 0, 0.9][side])
+        self._later(2200, lambda r=gm["round"]: self._whack_timeout(r))
+
+    def _whack_timeout(self, r):
+        gm = self._game
+        if gm and gm["round"] == r and gm["wait"] is not None:
+            gm["wait"] = None
+            if self.snd():
+                self.sound.effect_named("arcade_miss", 0.6)
+            self.arcade_play.set_text("Too slow!")
+            self._later(700, self._whack_next)
+
+    # Tone Memory
+    def _simon_round(self):
+        gm = self._game
+        gm["round"] += 1
+        if gm["round"] == 1:
+            gm["seq"] = []
+        gm["seq"].append(random.choice([0, 1, 2]))
+        gm["pos"] = 0
+        gm["wait"] = None
+        self.arcade_play.set_text(f"Round {gm['round']}: listen.")
+        for i, t in enumerate(gm["seq"]):
+            self._later(600 * i, lambda t=t: (self._tone(t, 380),
+                                               self.arcade_play.set_text(f"Listen: {['LOW', 'MIDDLE', 'HIGH'][t]}")))
+        self._later(600 * len(gm["seq"]) + 300, self._simon_your_turn)
+
+    def _simon_your_turn(self):
+        gm = self._game
+        gm["wait"] = "simon"
+        self.arcade_play.set_text("Your turn: play it back.")
+        self.say("Your turn.", urgent=False)
+
+    # Stop the Climb
+    def _stop_round(self):
+        gm = self._game
+        if gm["round"] >= gm["g"]["rounds"]:
+            return self._arcade_end()
+        gm["round"] += 1
+        gm["step"] = 0
+        gm["wait"] = "stop"
+        self._stop_tick()
+
+    def _stop_tick(self):
+        gm = self._game
+        if not gm or gm.get("wait") != "stop":
+            return
+        gm["step"] += 1
+        if gm["step"] > 12:
+            gm["wait"] = None
+            if self.snd():
+                self.sound.effect_named("arcade_miss", 0.6)
+            self.arcade_play.set_text("Missed it! Too late.")
+            return self._later(900, self._stop_round)
+        self.arcade_play.set_text(f"Climb {gm['round']}: {gm['step']}")
+        if self.snd():
+            self.sound.tone(300 + gm["step"] * 70, 120, 0, 0.35)
+        self._later(330, self._stop_tick)
+
+    # Skee-Ball
+    def _skee_prompt(self):
+        gm = self._game
+        if gm["round"] >= gm["g"]["rounds"]:
+            return self._arcade_end()
+        gm["wait"] = "skee"
+        self.arcade_play.set_text(f"Ball {gm['round'] + 1} of {gm['g']['rounds']}: soft, medium or hard?")
+
+    def arcade_input(self, choice):
+        gm = self._game
+        if not gm or gm.get("wait") is None:
+            return
+        gid = gm["g"]["id"]
+        if gid == "whack" and choice != "stop":
+            hit = choice == gm["wait"]
+            gm["wait"] = None
+            if hit:
+                gm["score"] += 1
+            if self.snd():
+                self.sound.effect_named("arcade_hit" if hit else "arcade_miss", 0.6)
+            self.arcade_play.set_text("Whack! Got it!" if hit else "Missed!")
+            self._later(700, self._whack_next)
+        elif gid == "simon" and gm["wait"] == "simon" and choice != "stop":
+            self._tone(choice, 220)
+            if choice != gm["seq"][gm["pos"]]:
+                gm["wait"] = None
+                if self.snd():
+                    self.sound.later(300, lambda: self.sound.effect_named("arcade_miss", 0.6))
+                self.arcade_play.set_text("Oops, wrong tone!")
+                return self._later(900, self._arcade_end)
+            gm["pos"] += 1
+            if gm["pos"] == len(gm["seq"]):
+                gm["score"] += 1
+                gm["wait"] = None
+                if self.snd():
+                    self.sound.later(300, lambda: self.sound.effect_named("arcade_hit", 0.6))
+                if gm["round"] >= gm["g"]["rounds"]:
+                    return self._later(900, self._arcade_end)
+                self._later(1200, self._simon_round)
+        elif gid == "stop" and choice == "stop" and gm["wait"] == "stop":
+            gm["wait"] = None
+            pts = fun_world.stop_score(gm["step"])
+            gm["score"] += pts
+            if self.snd():
+                self.sound.effect_named("arcade_win" if pts >= 50 else ("arcade_hit" if pts else "arcade_miss"), 0.6)
+            self.arcade_play.set_text(f"Stopped on {gm['step']}: {pts} points!")
+            self.say(f"{gm['step']}. {pts} points.", urgent=False)
+            self._later(1300, self._stop_round)
+        elif gid == "skee" and gm["wait"] == "skee" and choice != "stop":
+            gm["wait"] = None
+            gm["round"] += 1
+            pts = fun_world.skee_roll(choice)
+            gm["score"] += pts
+            if self.snd():
+                self.sound.effect_named("pass_whoosh", 0.5)
+                self.sound.later(700, lambda: self.sound.effect_named("arcade_win" if pts == 50 else "arcade_hit", 0.6))
+            self.arcade_play.set_text(f"Ball {gm['round']}: {pts}!")
+            self.say(f"{pts}.", urgent=False)
+            self._later(1300, self._skee_prompt)
+
+    def _arcade_key(self, _w, ev):
+        if not self._game or self.notebook.get_current_page() != self.notebook.page_num(self.pages["arcade"]):
+            return False
+        k = ev.keyval
+        keys = {Gdk.KEY_1: 0, Gdk.KEY_KP_1: 0, Gdk.KEY_2: 1, Gdk.KEY_KP_2: 1, Gdk.KEY_3: 2, Gdk.KEY_KP_3: 2,
+                Gdk.KEY_Left: 0, Gdk.KEY_Down: 1, Gdk.KEY_Right: 2, Gdk.KEY_space: "stop"}
+        if k in keys and not ev.state & (Gdk.ModifierType.MOD1_MASK | Gdk.ModifierType.CONTROL_MASK):
+            self.arcade_input(keys[k])
+            return True
+        return False
+
+    def _arcade_end(self):
+        gm, self._game = self._game, None
+        if not gm:
+            return
+        self._arcade_clear()
+        g, score = gm["g"], gm["score"]
+        tickets = fun_world.tickets_for(g["id"], score)
+        a = self._arc()
+        a["tickets"] += tickets
+        a["best"][g["id"]] = max(a["best"].get(g["id"], 0), score)
+        self.data["life"]["mental"] = min(100, self.data["life"]["mental"] + 4)
+        if self.snd():
+            self.sound.effect_named("arcade_win", 0.7)
+        self.save()
+        self.refresh_all()
+        self.arcade_play.set_text(f"Game over! Score {score}. {tickets} tickets.")
+        self.say(f"Game over! {g['name']} score: {score}. The machine prints {tickets} tickets. You have {a['tickets']} tickets.")
+
+    def arcade_redeem(self):
+        row = self.prize_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a prize first.")
+        p = fun_world.PRIZES[row.get_index()]
+        a = self._arc()
+        if a["tickets"] < p["tickets"]:
+            return self.say(f"The {p['name']} costs {p['tickets']} tickets. You have {a['tickets']}.")
+        a["tickets"] -= p["tickets"]
+        a["prizes"].append(p["name"])
+        for k in self.data.get("children", []):
+            k["care"] = min(100, int(k.get("care", 85)) + 5)
+        if self.snd():
+            self.sound.effect_named("arcade_prize", 0.7)
+        self.save()
+        self.refresh_all()
+        self.say(f"You traded {p['tickets']} tickets for a {p['name']}! {a['tickets']} tickets left.")
+        return True
+
+
+class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_default_size(980, 760)
@@ -4143,6 +4920,9 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
             ("restaurants", "Restaurants, Bars & Clubs (_1)", self.build_restaurants),
             ("travel", "Airport, Train & Bus (_2)", self.build_travel),
             ("fun", "Music & Movies (_3)", self.build_fun),
+            ("library", "Library: Audiobooks (_4)", self.build_library),
+            ("marina", "Marina & Yacht Club (_5)", self.build_marina),
+            ("arcade", "Arcade (_6)", self.build_arcade),
             ("jail", "Ja_il", self.build_jail), ("court", "Co_urthouse", self.build_court),
             ("bank_phone", "_Bank & Phone", self.build_bank_phone),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
@@ -4609,8 +5389,8 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
 
     def school_row_text(self, item):
         sc = self.data["school"]
-        if item["kind"] == "written":
-            done = sc.get("written", False)
+        if item["kind"] == "license":
+            done = fun_world.has_license(self.data, item["license"])
         elif item["id"] == "cdl":
             done = sc.get("cdl", False)
         else:
@@ -4620,14 +5400,16 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
 
     def refresh_school(self):
         sc = self.data["school"]
-        cdl_txt = "CDL earned" if sc.get("cdl") else "No CDL yet"
+        cdl_txt = ("Driver's License" if fun_world.has_license(self.data, "drivers") else "No Driver's License") + ", " + \
+            ("CDL earned" if sc.get("cdl") else "No CDL yet")
         self.school_title.set_text(f"Driving School  -  {cdl_txt}  -  {money(self.data['money'])}")
         done_n = len(sc.get("lessons", []))
         wr_txt = "passed" if sc.get("written") else "not taken"
         self.school_info.set_text(
             f"Practice in the school truck with no repair bills or cargo fees. "
-            f"Driving lessons completed: {done_n} of 3. CDL written exam: {wr_txt}. "
-            f"CDL road test: {'passed' if sc.get('cdl') else 'not passed yet'}.")
+            f"Driving lessons completed: {done_n} of 3 (practice, not required). "
+            "Written tests: 6 multiple-choice questions, get 4 right. The Driver's License test and the CDL test "
+            f"give you your license without driving. CDL written test: {wr_txt}.")
         for c in self.school_list.get_children():
             self.school_list.remove(c)
         for item in SCHOOL_LESSONS:
@@ -4649,8 +5431,8 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
         if row is None:
             return self.say("Choose a lesson or exam first.")
         item = SCHOOL_LESSONS[row.get_index()]
-        if item["kind"] == "written":
-            self.run_written_exam(item)
+        if item["kind"] == "license":
+            self.run_license_test(item["license"], item["reward"])
         else:
             self.start_school_drive(item)
 
@@ -7001,6 +7783,9 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
         self.refresh_travel()
         self.refresh_fun()
         self.refresh_livestock()
+        self.refresh_library()
+        self.refresh_marina()
+        self.refresh_arcade()
         self.refresh_map()
         self.refresh_stats()
         self.update_hud_labels()
@@ -8553,6 +9338,8 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
                 self.sound.scene("page_" + key, 0.3 if key == "pets" else 0.22, loop=True)
             elif key == "classes" and not self.trip:
                 self.sound.scene("page_college", 0.2, loop=True)
+            elif key == "library":
+                self.sound.hush()
             elif key in CITY_SCENES and not self.trip:
                 name, vol = CITY_SCENES[key]
                 if key == "restaurants" and hasattr(self, "rest_combo"):
@@ -9152,6 +9939,9 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
         self.say(" ".join(lines))
 
     def on_destroy(self, *_):
+        if hasattr(self, "book_player"):
+            self._library_save_place()
+            self.book_player.stop()
         if self.trip:
             if not self.trip.job.get("school"):
                 # keep the fuel you have; the job goes back on the board

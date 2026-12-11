@@ -173,3 +173,16 @@ Real recordings only, mastered into 44100 Hz, 16-bit stereo PCM WAV with no filt
 - `farm_bees.wav`: Wikimedia Commons `File:Honeybee-hive.ogg` by Skinkie (CC0).
 - `farm_rabbit.wav`: Wikimedia Commons `File:Rabbit oinks and squeaks.wav` by kessir (CC0), lossless.
 - `farm_alpaca.wav`: no alpaca recording exists in these libraries, so the alpaca plays soft fiber being handled: `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Course Fabric 2.wav` (CC0 1.0).
+
+## Marina, spa and arcade (2.14.0)
+
+Mastered into 44100 Hz, 16-bit stereo PCM WAV with no filtering.
+
+- `marina.wav`, `boat_engine.wav`: Wikimedia Commons `File:Boat by a wharf 3.ogg` and `Boat by a wharf 1.ogg` by ezwa (Public Domain), real boats at a wharf.
+- `ship_horn.wav`: Wikimedia Commons `File:Original foghorn at East Brother Island Lighthouse.ogg` by Elwood P. Dowd (CC0). (The cruise ship horn recording was distorted, so it was not used.)
+- `waves.wav`, `splash.wav`: `lavender-cc0-sounds/40-cc0-water-splash-slime-sfx/loop_water_02.ogg` and `100-CC0-SFX/splash_01.ogg` (CC0 1.0).
+- `spa.wav`: Wikimedia Commons `File:Fountain in toulouse.ogg` by aldor (Public Domain), a real fountain.
+- `arcade.wav`: Wikimedia Commons `File:Komiku - 27 - Tetros Arcade Cabinet.ogg` by Komiku (CC0), arcade music.
+- `arcade_coin.wav`: `lavender-cc0-sounds/80-CC0-RPG-SFX/item_coins_01.ogg` (CC0 1.0), real coins.
+- `arcade_hit.wav`, `arcade_miss.wav`, `arcade_win.wav`, `arcade_prize.wav`, `arcade_start.wav`: `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Misc/wav/Beep1, Beep4, KerChing1, Bell1, OldSchool3` (CC0 1.0), electronic arcade machine sounds from the lossless WAV versions.
+- Audiobooks in the Library stream from LibriVox (public domain recordings) through the Internet Archive; nothing is stored in the game.

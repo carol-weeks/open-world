@@ -14,6 +14,7 @@ sys.path.insert(0, ROOT)
 assert os.environ["HOME"].startswith("/tmp/"), "refusing to run with the real home folder"
 import open_world as ow  # noqa: E402
 import city_life as cl  # noqa: E402
+import fun_world as fw  # noqa: E402
 from gi.repository import GLib, Gtk  # noqa: E402
 
 assert ow.DATA_DIR.startswith("/tmp/"), ow.DATA_DIR
@@ -259,6 +260,112 @@ def run(win):
         n = len(asked)
         check(win.livestock_buy() and len(asked) == n and farm["animals"]["pig"] == 2, "second pig, no question")
         check("Starter Farm" in win.livestock_info.get_text(), win.livestock_info.get_text())
+
+        # 2.14.0: written license tests, library, marina, arcade, liquor store and spa.
+        def right_answer(question, options):
+            for t in fw.LICENSE_TESTS.values():
+                for q in t["questions"]:
+                    if q[0] in question:
+                        return options.index(q[1])
+            return 0
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["school"]))
+        win.data["money"] = 5000000
+        answers.extend([right_answer] * 6)
+        check(win.run_license_test("drivers", 100) and fw.has_license(win.data, "drivers"), "driver's license: " + status(win))
+        def wrong_answer(question, options):
+            return (right_answer(question, options) + 1) % 4
+        answers.extend([right_answer] * 3 + [wrong_answer] * 3)
+        check(not win.run_license_test("cdl") and not win.data["school"]["cdl"], "3 of 6 fails the CDL")
+        answers.extend([right_answer] * 4 + [wrong_answer] * 2)
+        check(win.run_license_test("cdl") and win.data["school"]["cdl"], "4 of 6 earns the CDL: " + status(win))
+        check(any("Written Test" in r for r in labels(win.school_list)), "school lists the written tests")
+        # Library, with a pretend internet connection.
+        meta = {"metadata": {"identifier": fw.SHELF[0]["id"]}, "files": [
+            {"name": f"c{i}.mp3", "format": "VBR MP3", "title": f"Chapter {i}", "track": f"{i}/3", "length": "300"} for i in (1, 2, 3)]}
+        played = []
+        ow.fetch_json = lambda url, done: done(meta if "metadata" in url else
+                                                {"response": {"docs": [{"identifier": "holmes", "title": "Sherlock", "creator": "Doyle"}]}})
+
+        class FakePlayer:
+            playing = False
+            pipe = None
+            def play(self, url, start=0):
+                played.append((url, start)); self.playing = True; self.pipe = 1; return True
+            def pause(self): self.playing = False
+            def resume(self): self.playing = True
+            def stop(self): self.playing = False; self.pipe = None
+            def position(self): return 42
+            def skip(self, s): return 42 + s
+        win.book_player = FakePlayer()
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["library"]))
+        win.lib_books.select_row(win.lib_books.get_row_at_index(0))
+        win.library_open()
+        check(len(labels(win.lib_chapters)) == 3, "chapters listed: " + str(labels(win.lib_chapters)))
+        win.lib_chapters.select_row(win.lib_chapters.get_row_at_index(1))
+        win.library_play_selected()
+        check(played and played[-1][0].endswith("/c2.mp3"), f"played: {played}")
+        win.library_stop()
+        bm = win.data["library"]["bookmarks"][fw.SHELF[0]["id"]]
+        check(bm["chapter"] == 1 and bm["seconds"] == 42, f"bookmark: {bm}")
+        win.library_resume()
+        check(played[-1] == (played[-2][0], 42), f"resumed: {played}")
+        win._library_chapter_ended(False)
+        check(played[-1][0].endswith("/c3.mp3"), "next chapter starts by itself")
+        win.lib_search.set_text("sherlock")
+        win.library_search()
+        check(labels(win.lib_books)[0].startswith("Sherlock by Doyle"), "search results")
+        # Marina.
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["marina"]))
+        fish = next(i for i, b in enumerate(fw.BOATS) if b["id"] == "fishing")
+        win.boat_shop.select_row(win.boat_shop.get_row_at_index(fish))
+        check(win.marina_buy() and "fishing" in win.data["marina"]["boats"], "buy a fishing boat: " + status(win))
+        win.my_boats.select_row(win.my_boats.get_row_at_index(0))
+        win.boat_trip_combo.set_active(0)
+        check(not win.marina_trip() and "Boating License" in status(win), "needs a license: " + status(win))
+        answers.extend([right_answer] * 6)
+        win.run_license_test("boating")
+        cash = win.data["money"]
+        check(win.marina_trip() and win.data["marina"]["earned"] > 0, "work trip: " + status(win))
+        win.boat_trip_combo.set_active(5)
+        check(win.marina_trip() and "dolphins" in status(win).lower(), "fun trip: " + status(win))
+        # Arcade: Skee-Ball, played straight through.
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["arcade"]))
+        check(win.arcade_tokens(10, 10) and win.data["arcade"]["tokens"] == 10, "tokens")
+        skee = next(i for i, g in enumerate(fw.ARCADE_GAMES) if g["id"] == "skee")
+        win.arcade_list.select_row(win.arcade_list.get_row_at_index(skee))
+        win.arcade_start()
+        win._arcade_clear()
+        win._skee_prompt()
+        for _ in range(9):
+            win._arcade_clear()
+            win.arcade_input(2)
+            win._arcade_clear()
+            win._skee_prompt()
+        check(win._game is None and win.data["arcade"]["tickets"] > 0, "skee-ball pays tickets: " + status(win))
+        win.data["arcade"]["tickets"] = 100
+        win.refresh_arcade()
+        win.prize_list.select_row(win.prize_list.get_row_at_index(0))
+        check(win.arcade_redeem() and "Sticker sheet" in win.data["arcade"]["prizes"], "prize")
+        win.arcade_list.select_row(win.arcade_list.get_row_at_index(0))
+        win.arcade_start()
+        win._arcade_clear()
+        win._whack_next()
+        side = win._game["wait"]
+        win._arcade_clear()
+        win.arcade_input(side)
+        check(win._game["score"] == 1, "whack a mole")
+        win._arcade_clear()
+        win._game = None
+        # Mall: liquor store and spa.
+        stores, combo, lst = win._shop_mall
+        combo.set_active(next(i for i, s in enumerate(stores) if s["id"] == "spa"))
+        lst.select_row(lst.get_row_at_index(0))
+        win.data["city_life"]["pay_with"] = "cash"
+        check(win._shop_buy("mall"), "spa massage: " + status(win))
+        combo.set_active(next(i for i, s in enumerate(stores) if s["id"] == "liquor"))
+        lst.select_row(lst.get_row_at_index(0))
+        drinks = win.data["inventory"].get("drinks", 0)
+        check(win._shop_buy("mall") and win.data["inventory"]["drinks"] == drinks + 4, "liquor store wine")
 
         # Accessibility: every control on every tab has a name a screen reader can read.
         unnamed = []

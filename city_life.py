@@ -1199,6 +1199,9 @@ def apply_item(d, store, item):
             k["care"] = max(20, min(100, int(k.get("care", 85)) + item["care"]))
         if kids:
             notes.append("your children love it")
+    if item.get("drinks"):
+        d["inventory"]["drinks"] = d["inventory"].get("drinks", 0) + item["drinks"]
+        notes.append(f"{item['drinks']} drinks in your fridge")
     if item.get("gift"):
         d["inventory"]["gifts"] = d["inventory"].get("gifts", 0) + 1
         notes.append("saved as a gift you can give")
