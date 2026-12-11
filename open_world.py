@@ -38,6 +38,7 @@ gi.require_version("Gdk", "3.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 import app_voices  # noqa: E402
+import life_world  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -443,7 +444,14 @@ C: check wanted level and handcuffs.  8: list every key.
 M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
-Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Daily Journal and Life, Town Plaza, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+
+New in 2.11.0, Life Update:
+More college majors on the Classes tab (Alt+R): Agriculture, Culinary Arts, Music, Veterinary Technology, Psychology and Civil Engineering, each with three courses. Every degree unlocks two jobs for that degree on the Jobs tab (Alt+J): Farm Manager and Agricultural Extension Agent; Restaurant Chef and Pastry Chef; Music Teacher and Recording Studio Engineer; Veterinary Technician and Animal Shelter Manager; School Counselor and Mental Health Counselor; Civil Engineer and Traffic Safety Engineer. New starter jobs need no degree and are not trucking: Grocery Cashier, Coffee Shop Barista, Farm Hand, Hospital Patient Transporter, School Cafeteria Cook, Animal Shelter Assistant, Library Assistant and Lifeguard.
+Daily Journal and Life (Alt+Q): your day is written down for you, with the time, along with money earned and spent today. Write your own notes and read earlier days. From LifePulse Atlas: energy, health, mental health, credit score, monthly bills, a joint household account when married, caring for your children as they grow, a quote of the day, and the end of day check-in (mood, goodnight text, tomorrow's focus).
+Town Plaza (Alt+Z): Maple Ridge General Hospital (checkups, emergency room, flu shots, dentist, eye exams, a counselor and children's checkups), four schools for your children by age, and an adult education center.
+Friends (Alt+F): a search box to find a player by name or city, and a list of players online now.
+Build (Alt+W): the Farm Animal Market sells chickens, ducks, angora rabbits, goats, sheep, pigs, honeybee hives, dairy cows, alpacas and horses for your finished farm.
 
 New in 2.10.0, College Degree Careers:
 Graduate from Open World College on the Classes tab (Alt+R) to unlock specialized career jobs on the Jobs tab (Alt+J) for your degree. Education unlocks Elementary School Teacher and Special Education Teacher; Business unlocks Staff Accountant and Marketing Manager; Nursing unlocks Registered Nurse and Emergency Room Nurse; Computer Science unlocks Software Developer and Accessibility Engineer; Criminal Justice unlocks Police Detective and Courtroom Legal Specialist. Every degree also makes every job shift pay 20 percent more.
@@ -1364,6 +1372,7 @@ def new_save():
         "pets": [], "adopted_names": [],
         "pet_supplies": {"food": 5, "treats": 0, "toy": 0, "bed": 0, "leash": 0, "litter": 0},
         "archery": new_archery(), "college": new_college(),
+        "life": life_world.new_life(), "journal": life_world.new_journal(),
     }
 
 
@@ -1377,7 +1386,8 @@ def load_save():
     for k, v in base.items():
         data.setdefault(k, v)
     for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane",
-                "combat", "friend_requests", "streak", "pregnancy", "pet_supplies", "routine", "archery", "college"):
+                "combat", "friend_requests", "streak", "pregnancy", "pet_supplies", "routine", "archery", "college",
+                "life", "journal"):
         if not isinstance(data.get(sec), dict):
             data[sec] = {}
         for k, v in base[sec].items():
@@ -1403,7 +1413,7 @@ def load_players(driver_name, city, truck_name):
         joined = by_name.get(driver_name, {}).get("joined") or today_str()
         by_name[driver_name] = {
             "name": driver_name, "city": city, "vehicle": truck_name,
-            "status": "Playing Open World right now", "joined": joined,
+            "status": "Playing Open World right now", "joined": joined, "last_seen": time.time(),
         }
         os.makedirs(DATA_DIR, exist_ok=True)
         try:
@@ -2020,6 +2030,10 @@ def new_college():
             "credits": 0, "degrees": [], "grades": []}
 
 
+# 2.11.0: more majors with matching jobs, starter jobs beyond trucking, and more farm animals.
+life_world.merge_into_game(sys.modules[__name__])
+
+
 def archery_wind(rng=random):
     """-1: the wind pushes arrows left, 0: calm, 1: it pushes them right."""
     return rng.choice([-1, 0, 0, 1])
@@ -2209,6 +2223,10 @@ def complete_career_shift(d):
         msg = f"Completed shift as {emp['role_title']}! {task} Earned {money(pay)}, {where}."
     else:
         msg = f"Completed shift as {emp['role_title']}! {money(pay)} {where}."
+    if isinstance(d.get("life"), dict):
+        life_world.use_energy(d["life"], 15)
+        if d["life"]["energy"] < 20:
+            msg += " You are worn out. Take a nap on the Daily Journal tab (Alt+Q)."
     return {"ok": True, "pay": pay, "deposit": deposit, "task": task, "sound": role_sound, "msg": msg}
 
 
@@ -3236,6 +3254,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             ("build", "Build Your O_wn Home or Farm", self.build_build),
             ("pets", "Pets, Shelter & _Vet", self.build_pets),
             ("classes", "Classes: A_rchery and College", self.build_classes),
+            ("journal", "Daily Journal and Life (_Q)", self.build_journal),
+            ("town", "Town Pla_za: Schools and Hospital", self.build_town),
             ("jail", "Ja_il", self.build_jail), ("court", "Co_urthouse", self.build_court),
             ("bank_phone", "_Bank & Phone", self.build_bank_phone),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
@@ -3265,6 +3285,7 @@ class TruckWindow(Gtk.ApplicationWindow):
 
     def say(self, text, speak=True, urgent=True):
         self.status.set_text(text)
+        self.journal_record(text)
         acc = self.status.get_accessible()
         if acc is not None:
             acc.set_description(text)
@@ -5076,6 +5097,26 @@ class TruckWindow(Gtk.ApplicationWindow):
         box.pack_start(self.friends_title, False, False, 0)
         self.friends_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.friends_info, False, False, 0)
+        srow = Gtk.Box(spacing=8)
+        slab = Gtk.Label.new_with_mnemonic("Search _players:")
+        self.player_search = Gtk.SearchEntry()
+        self.player_search.set_placeholder_text("Type a name or a city")
+        slab.set_mnemonic_widget(self.player_search)
+        name_widget(self.player_search, "Search players", "Type a player's name or city to find them. The lists below update as you type.")
+        self.player_search.connect("search-changed", lambda _e: self.refresh_friends(announce=True))
+        self.player_search.connect("activate", lambda _e: self.friends_list.grab_focus())
+        srow.pack_start(slab, False, False, 0)
+        srow.pack_start(self.player_search, True, True, 0)
+        box.pack_start(srow, False, False, 0)
+        self.online_title = Gtk.Label(xalign=0)
+        self.online_title.get_style_context().add_class("hud")
+        box.pack_start(self.online_title, False, False, 4)
+        self.online_list = Gtk.ListBox()
+        name_widget(self.online_list, "Players online now", "Players who are in Open World right now")
+        osc = Gtk.ScrolledWindow()
+        osc.set_min_content_height(120)
+        osc.add(self.online_list)
+        box.pack_start(osc, False, True, 0)
         self.friends_list = Gtk.ListBox()
         name_widget(self.friends_list, "Open World players", "Select a player to add as a friend, wave, or marry")
         sc = Gtk.ScrolledWindow(vexpand=True)
@@ -5102,14 +5143,26 @@ class TruckWindow(Gtk.ApplicationWindow):
     def _roster(self):
         return load_players(self.data.get("driver", ""), self.data.get("city", "Maple Ridge"), self.truck_def()[0])
 
-    def refresh_friends(self):
+    def refresh_friends(self, announce=False):
         friends = self.data.get("friends", [])
         spouse = self.data.get("spouse")
         lic = self.data["inventory"].get("marriage_license", False)
         self.friends_title.set_text(f"Friends ({len(friends)})  -  " + (f"Married to {spouse}" if spouse else "Single"))
         self.friends_info.set_text(
             f"Other people playing Open World. Marriage License: {'Owned' if lic else 'Not owned ($75 at Store)'}.")
-        roster = self._roster()
+        query = self.player_search.get_text() if hasattr(self, "player_search") else ""
+        roster = life_world.search_players(self._roster(), query)
+        self._shown_roster = roster
+        me = self.data.get("driver", "")
+        now_ts = time.time()
+        everyone = life_world.search_players(everyone_joined(me), query)
+        online = [p for p in everyone if life_world.online_status(p, now_ts, me)]
+        self.online_title.set_text(f"Players online now ({len(online)})" + (f", matching \"{query}\"" if query else "") + ":")
+        self._fill_list(self.online_list, [
+            f"{p['name']}{' (you)' if p['name'] == me else ''} - online, in {p.get('city', 'Open World')}. {p.get('status', '')}"
+            for p in online] or ["Nobody online matches your search."])
+        if announce:
+            self.say(f"{len(roster)} players match \"{query}\", {len(online)} online." if query else "Showing all players.", urgent=False)
         for c in self.friends_list.get_children():
             self.friends_list.remove(c)
         for p in roster:
@@ -5118,7 +5171,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             rel = "Spouse" if name == spouse else ("Friend" if name in friends else
                   ("Sent you a friend request" if name in fr.get("received", []) else
                    ("Friend request sent" if name in fr.get("sent", []) else "Online player")))
-            text = f"{name} ({rel}) - in {p['city']}, driving {p['vehicle']}. {p['status']}."
+            on = "online" if life_world.online_status(p, now_ts, me) else "offline"
+            text = f"{name} ({rel}, {on}) - in {p['city']}, driving {p['vehicle']}. {p['status']}."
             lab = Gtk.Label(label=text, xalign=0, wrap=True, margin=8)
             row = Gtk.ListBoxRow()
             row.add(lab)
@@ -5128,9 +5182,13 @@ class TruckWindow(Gtk.ApplicationWindow):
         first = self.friends_list.get_row_at_index(0)
         if first:
             self.friends_list.select_row(first)
-        me = self.data.get("driver", "")
-        joined = everyone_joined(me)
-        self.joined_title.set_text(f"Everyone who joined Open World ({len(joined)}):")
+        joined = everyone
+        if query and not roster:
+            row = Gtk.ListBoxRow()
+            row.add(Gtk.Label(label=f"No players match \"{query}\".", xalign=0, margin=8))
+            self.friends_list.add(row)
+            self.friends_list.show_all()
+        self.joined_title.set_text(f"Everyone who joined Open World ({len(joined)}" + (" matching your search" if query else "") + "):")
         self._fill_list(self.joined_list, [
             f"{p['name']}{' (you)' if p['name'] == me else ''} - "
             + (f"joined {nice_date(p['joined'])}" if p.get("joined") else "one of the first players")
@@ -5140,7 +5198,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         row = self.friends_list.get_selected_row()
         if row is None:
             return None
-        roster = self._roster()
+        roster = getattr(self, "_shown_roster", None) or self._roster()
         idx = row.get_index()
         return roster[idx] if 0 <= idx < len(roster) else None
 
@@ -5998,6 +6056,8 @@ class TruckWindow(Gtk.ApplicationWindow):
         return sc
 
     def refresh_all(self):
+        self.refresh_journal()
+        self.refresh_town()
         self.refresh_jobs()
         self.refresh_garage()
         self.refresh_plane()
@@ -6123,6 +6183,7 @@ class TruckWindow(Gtk.ApplicationWindow):
     def notify(self, text, sound="notification"):
         """Add to the Notifications tab and play the notification chime."""
         add_notification(self.data, text)
+        self.journal_record(text, kind="notification", always=True)
         if sound and self.snd():
             self.sound.effect_named(sound, 0.7)
         if hasattr(self, "notif_list"):
@@ -6588,6 +6649,268 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.say(f"After a long labor at the hospital, baby {name} is born, healthy and beautiful! "
                  f"Congratulations to you and {p['partner']}!")
 
+    # ---- 2.11.0: Daily Journal and Life (Alt+Q) ------------------------------
+    def money_total(self):
+        bank = self.data.get("bank", {})
+        return round(self.data.get("money", 0) + bank.get("checking", 0) + bank.get("savings", 0), 2)
+
+    def journal_record(self, text, kind="event", always=False):
+        """Keep track of the day: everything that happens off the road goes in today's journal."""
+        data = getattr(self, "data", None)
+        if not data or not data.get("driver") or "journal" not in data:
+            return
+        if getattr(self, "trip", None) and not always:
+            return
+        if not always and len(str(text)) < 25:
+            return
+        life_world.journal_money(data["journal"], self.money_total())
+        if life_world.journal_add(data["journal"], text, kind=kind) and hasattr(self, "journal_list"):
+            if self.notebook.get_current_page() == self.notebook.page_num(self.pages.get("journal")):
+                self.refresh_journal()
+
+    def build_journal(self):
+        sc_win, box = self._page_box("journal_title", "journal_info")
+        self._heading(box, "Today's journal (newest at the bottom):")
+        self.journal_day_combo, _ = self._combo(box, "_Day:", ["Today"], "Choose which day of your journal to read")
+        self.journal_day_combo.connect("changed", lambda _c: self.refresh_journal_entries())
+        self.journal_list = self._list(box, "Journal entries", "Everything you did that day, with the time", 260)
+        self._button_row(box, [
+            ("Write a journal _note", "Write your own note in today's journal", self.journal_write_note),
+            ("Read today's summary", "Hear how much you earned and spent today and how you feel", self.journal_summary),
+        ])
+        self._heading(box, "How you are doing (from LifePulse Atlas):")
+        self.life_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.life_info, False, False, 0)
+        self._button_row(box, [
+            ("Take a nap", "Get back energy", lambda: self.life_rest("nap")),
+            ("Self-care time", "Feel calmer and happier", lambda: self.life_rest("selfcare")),
+            ("Go for a walk", "Fresh air for body and mind", lambda: self.life_rest("walk")),
+            ("Care for my children", "Feed, bathe, read to and play with your children", self.life_care_children),
+            ("Move joint account money to the bank", "Move your joint household account into your bank checking", self.life_joint_to_bank),
+        ])
+        self._heading(box, "End of day check-in:")
+        self.mood_combo, _ = self._combo(box, "How did today _feel?", life_world.MOODS, "Your mood today")
+        self.focus_combo, _ = self._combo(box, "Tomorrow's f_ocus:", life_world.FOCUSES, "What you will focus on tomorrow")
+        self.goodnight_combo, _ = self._combo(box, "Goodnight _text to:", ["Nobody"], "Send a goodnight text to someone")
+        self._button_row(box, [("_End my day", "Finish today with your check-in and start a new day", self.life_end_day)])
+        return sc_win
+
+    def refresh_journal(self):
+        if not hasattr(self, "journal_list"):
+            return
+        j, life = self.data["journal"], self.data["life"]
+        life_world.journal_money(j, self.money_total())
+        day = life_world.today()
+        self.journal_title.set_text(f"Daily Journal and Life  -  {nice_date(day) if 'nice_date' in globals() else day}")
+        self.journal_info.set_text(
+            f"Quote of the day: {life_world.quote_for(day)}  Earned today: {money(j['earned'].get(day, 0))}. "
+            f"Spent today: {money(j['spent'].get(day, 0))}.")
+        days = life_world.journal_days(j) or [day]
+        if day not in days:
+            days.insert(0, day)
+        current = self.journal_day_combo.get_active()
+        self._journal_days = days
+        self.journal_day_combo.remove_all()
+        for d in days:
+            self.journal_day_combo.append_text("Today" if d == day else d)
+        self.journal_day_combo.set_active(max(0, min(current, len(days) - 1)))
+        self.refresh_journal_entries()
+        kids = self.data.get("children", [])
+        spouse = self.data.get("spouse")
+        self.life_info.set_text(
+            f"Energy {life['energy']} of 100. Health {life['health']} of 100. Mental health {life['mental']} of 100. "
+            f"Credit score {life['credit']}. Monthly bills {money(life['bills'])}, paid every 30 days at the end of a day. "
+            + (f"Married to {spouse}; joint household account {money(life['joint'])}. " if spouse else "Single. ")
+            + (f"Children: " + "; ".join(f"{k['name']}, {life_world.child_stage(k).lower()}, care {k.get('care', 85)}"
+                                         for k in kids) + "." if kids else "No children yet."))
+        names = ["Nobody"] + ([spouse] if spouse else []) + [f for f in self.data.get("friends", []) if f != spouse]
+        self.goodnight_combo.remove_all()
+        for n in names:
+            self.goodnight_combo.append_text(n)
+        self.goodnight_combo.set_active(1 if spouse else 0)
+
+    def refresh_journal_entries(self):
+        days = getattr(self, "_journal_days", [])
+        idx = self.journal_day_combo.get_active()
+        if not days or idx < 0:
+            return
+        lines = life_world.journal_lines(self.data["journal"], days[min(idx, len(days) - 1)])
+        self._fill_list(self.journal_list, lines or ["Nothing written yet. Play, work, shop, or write a note, and it shows up here."], keep_index=False)
+        last = self.journal_list.get_row_at_index(max(0, len(lines) - 1))
+        if last is not None:
+            self.journal_list.select_row(last)
+
+    def journal_write_note(self):
+        text = self._ask_text("Journal note", "Write a note for today's journal:")
+        if not text:
+            return
+        life_world.journal_add(self.data["journal"], "My note: " + text, kind="note")
+        self.save()
+        self.refresh_journal()
+        self.say("Your note is in today's journal.")
+
+    def journal_summary(self):
+        j, life, day = self.data["journal"], self.data["life"], life_world.today()
+        n = len(j["days"].get(day, []))
+        self.say(f"Today you earned {money(j['earned'].get(day, 0))} and spent {money(j['spent'].get(day, 0))}. "
+                 f"Your journal has {n} entries today. Energy {life['energy']}, mental health {life['mental']}.")
+
+    def life_rest(self, kind):
+        msg = life_world.rest(self.data["life"], kind)
+        if self.snd():
+            self.sound.effect_named({"nap": "couch_sit", "selfcare": "shower", "walk": "grass_step"}[kind], 0.6)
+        self.save()
+        self.refresh_journal()
+        self.say(msg)
+
+    def life_care_children(self):
+        msg = life_world.care_for_children(self.data.get("children", []), self.data["life"])
+        self.save()
+        self.refresh_journal()
+        self.say(msg)
+
+    def life_joint_to_bank(self):
+        life, bank = self.data["life"], self.data["bank"]
+        amount = round(life.get("joint", 0), 2)
+        if amount <= 0:
+            return self.say("Your joint household account is empty. When you are married, your spouse adds money every night.")
+        if not bank.get("opened"):
+            return self.say("Open a bank account on the Bank and Phone tab (Alt+B) first.")
+        life["joint"] = 0
+        bank["checking"] += amount
+        bank["history"].insert(0, f"Joint household transfer: +{money(amount)}")
+        self.save()
+        self.refresh_journal()
+        self.say(f"Moved {money(amount)} from your joint household account into checking.")
+
+    def life_end_day(self):
+        life = self.data["life"]
+
+        def pay_bills(amount, reason):
+            bank = self.data["bank"]
+            if bank.get("opened") and bank.get("checking", 0) >= amount:
+                bank["checking"] -= amount
+                bank["history"].insert(0, f"{reason}: -{money(amount)}")
+                return True
+            if self.data["money"] >= amount:
+                self.data["money"] = round(self.data["money"] - amount, 2)
+                return True
+            return False
+        mood = life_world.MOODS[max(0, self.mood_combo.get_active())]
+        focus = life_world.FOCUSES[max(0, self.focus_combo.get_active())]
+        goodnight = self.goodnight_combo.get_active_text() or "Nobody"
+        msg = life_world.end_of_day(life, self.data["journal"], mood, focus, goodnight, self.data.get("spouse"),
+                                    self.data.get("children", []), pay_bills)
+        if self.snd():
+            self.sound.effect_named("alarm_clock", 0.5)
+        self.save()
+        self.refresh_journal()
+        self.say(msg)
+
+    # ---- 2.11.0: Town Plaza, schools and hospital (Alt+Z) -------------------
+    def build_town(self):
+        sc_win, box = self._page_box("town_title", "town_info")
+        self._heading(box, f"{life_world.HOSPITAL['name']}:")
+        self.hospital_combo, _ = self._combo(box, "_Hospital service:", [f"{s['name']} - {money(s['price'])}"
+                                                                         for s in life_world.HOSPITAL["services"]],
+                                             "Choose a hospital service")
+        self._button_row(box, [("Visit the _hospital", "Pay for and get the chosen hospital service", self.town_hospital)])
+        self._heading(box, "Schools for your children:")
+        self.school_list = self._list(box, "Schools", "Every school in Open World and who can go there", 130)
+        self._button_row(box, [("_Enroll my children", "Enroll each child in the right school for their age", self.town_enroll),
+                               ("Go to a school event", "Visit your children's school for a show or a parent meeting", self.town_school_event)])
+        self._heading(box, "Adult education center:")
+        self.adult_combo, _ = self._combo(box, "C_lass:", [f"{c['name']} - {'free' if not c['price'] else money(c['price'])}"
+                                                           for c in life_world.ADULT_CLASSES], "Choose a class for grown-ups")
+        self._button_row(box, [("Take the class", "Pay for and take the chosen class", self.town_adult_class)])
+        return sc_win
+
+    def refresh_town(self):
+        if not hasattr(self, "school_list"):
+            return
+        life, kids = self.data["life"], self.data.get("children", [])
+        self.town_title.set_text("Town Plaza: Schools and Hospital")
+        self.town_info.set_text(f"Health {life['health']} of 100, mental health {life['mental']} of 100. "
+                                f"Combat health {self.data['combat']['hp']} of {self.data['combat']['max_hp']}. "
+                                f"Hospital visits: {life.get('visits', 0)}. Classes taken: {len(life.get('classes_taken', []))}.")
+        rows = []
+        for s in life_world.SCHOOLS:
+            pupils = [k["name"] for k in kids if life["school"].get(k["name"]) == s["id"]]
+            rows.append(f"{s['name']} in {s['city']}, ages {s['min_age']} to {s['max_age'] - 1}. "
+                        + (f"Your children here: {', '.join(pupils)}." if pupils else "None of your children go here."))
+        self._fill_list(self.school_list, rows)
+
+    def town_hospital(self):
+        s = life_world.HOSPITAL["services"][max(0, self.hospital_combo.get_active())]
+        kids = self.data.get("children", [])
+        if s.get("children") and not kids:
+            return self.say("You do not have any children yet.")
+        if not self._pay(s["price"], s["name"]):
+            return
+        life = self.data["life"]
+        life["health"] = life_world.clamp(life["health"] + s["health"])
+        life["mental"] = life_world.clamp(life["mental"] + s["mental"])
+        life["visits"] = life.get("visits", 0) + 1
+        if s["id"] == "er":
+            self.data["combat"]["hp"] = self.data["combat"]["max_hp"]
+        if s.get("children"):
+            for k in kids:
+                k["care"] = life_world.clamp(int(k.get("care", 85)) + 10, 20, 100)
+        if self.snd():
+            self.sound.effect_named("siren" if s["id"] == "er" else "vitamins", 0.6)
+        self.save()
+        self.refresh_town()
+        self.say(f"{s['name']} at {life_world.HOSPITAL['name']}. {s['result']}")
+
+    def town_enroll(self):
+        kids = self.data.get("children", [])
+        if not kids:
+            return self.say("You do not have any children to enroll yet.")
+        life, done = self.data["life"], []
+        for k in kids:
+            school = life_world.school_for(k)
+            if school:
+                life["school"][k["name"]] = school["id"]
+                done.append(f"{k['name']} is enrolled at {school['name']}")
+            else:
+                done.append(f"{k['name']} is {life_world.child_stage(k).lower()}, so not in school yet")
+        if self.snd():
+            self.sound.effect_named("class_bell", 0.6)
+        self.save()
+        self.refresh_town()
+        self.say(". ".join(done) + ".")
+
+    def town_school_event(self):
+        life = self.data["life"]
+        if not any(life["school"].get(k["name"]) for k in self.data.get("children", [])):
+            return self.say("Enroll your children in school first.")
+        life["mental"] = life_world.clamp(life["mental"] + 6)
+        for k in self.data.get("children", []):
+            k["care"] = life_world.clamp(int(k.get("care", 85)) + 8, 20, 100)
+        if self.snd():
+            self.sound.effect_named("applause", 0.6)
+        self.save()
+        self.refresh_town()
+        self.say(random.choice(["You watched the school concert and clapped the loudest.",
+                                "You met the teacher, who said your child is kind and works hard.",
+                                "You helped at the school bake sale and cheered at field day."]))
+
+    def town_adult_class(self):
+        c = life_world.ADULT_CLASSES[max(0, self.adult_combo.get_active())]
+        if c["price"] and not self._pay(c["price"], c["name"]):
+            return
+        life = self.data["life"]
+        life["mental"] = life_world.clamp(life["mental"] + c["mental"])
+        if c["id"] not in life["classes_taken"]:
+            life["classes_taken"].append(c["id"])
+        if c["id"] == "budgeting":
+            life["credit"] = life_world.clamp(life["credit"] + 10, life_world.CREDIT_MIN, life_world.CREDIT_MAX)
+        if self.snd():
+            self.sound.effect_named("class_writing", 0.6)
+        self.save()
+        self.refresh_town()
+        self.say(f"You took {c['name']} at the adult education center. You learned: {c['learn']}")
+
     # ---- Build your own home or farm page -------------------------------------
     def build_build(self):
         sc_win, box = self._page_box("build_title", "build_info")
@@ -6610,14 +6933,25 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.crop_combo, _ = self._combo(box, "C_rop:", [f"{c['name']}: seeds {money(c['seed'])} a field, sells "
                                                           f"{money(c['sell'])}, ready in {c['minutes']} min"
                                                           for c in CROPS], "What to plant")
-        self.animal_combo, _ = self._combo(box, "Farm _animal:", [f"{a['name']} - {money(a['price'])}, gives "
-                                                                   f"{a['product']}" for a in FARM_ANIMALS],
-                                           "Animal to buy")
         self._button_row(box, [
             ("Plant crops", "Plant the chosen crop in every empty field", self.plant_crops),
             ("Harvest and sell", "Harvest ripe fields and sell the crop", self.harvest_crops),
+        ])
+        self._heading(box, "4. Farm Animal Market (for a finished farm):")
+        self.animal_combo, _ = self._combo(box, "Farm _animal:", [f"{a['name']} - {money(a['price'])}, gives "
+                                                                   f"{a['product']} worth {money(a['value'])}"
+                                                                   for a in FARM_ANIMALS],
+                                           "Animal to buy")
+        self.animal_about = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.animal_about, False, False, 0)
+        self.animal_combo.connect("changed", lambda c: self.animal_about.set_text(
+            FARM_ANIMALS[max(0, c.get_active())].get("about", "")))
+        self.animal_about.set_text(FARM_ANIMALS[0].get("about", ""))
+        self.herd_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.herd_info, False, False, 0)
+        self._button_row(box, [
             ("Buy farm animal", "Buy the chosen animal for your farm", self.buy_farm_animal),
-            ("Collect eggs and milk", "Collect and sell what your animals made", self.collect_farm_goods),
+            ("Collect and sell farm goods", "Collect and sell what your animals made", self.collect_farm_goods),
         ])
         return sc_win
 
@@ -6644,7 +6978,8 @@ class TruckWindow(Gtk.ApplicationWindow):
                 if b["kind"] == "farm":
                     ripe = sum(1 for f in b["fields"] if farm_crop_ready(f, now))
                     planted = sum(1 for f in b["fields"] if f)
-                    animals = ", ".join(f"{n} {k}" for k, n in b["animals"].items() if n) or "no animals"
+                    names = {a["id"]: a["name"] for a in FARM_ANIMALS}
+                    animals = ", ".join(f"{n} {names.get(k, k)}" for k, n in b["animals"].items() if n) or "no animals"
                     status += f". Fields: {planted} of {len(b['fields'])} planted, {ripe} ready. Animals: {animals}"
             else:
                 nxt = stages[b["stage"]]
@@ -6653,6 +6988,15 @@ class TruckWindow(Gtk.ApplicationWindow):
             here = " (you live here)" if self.data["home"].get("active") == b["id"] else ""
             texts.append(f"{b['name']}: {b['size']} {b['kind']} in {b['city']}{here}. {status}.")
         self._fill_list(self.build_list, texts or ["No projects yet. Choose a lot above."])
+        farms = [b for b in builds if b["kind"] == "farm" and b.get("done")]
+        if hasattr(self, "herd_info"):
+            if not farms:
+                self.herd_info.set_text("Build and finish a farm above to buy animals at the Farm Animal Market.")
+            else:
+                names = {a["id"]: a["name"] for a in FARM_ANIMALS}
+                self.herd_info.set_text("Your animals: " + "; ".join(
+                    f"{b['name']}: " + (", ".join(f"{n} {names.get(k, k)}" for k, n in b["animals"].items() if n) or "none yet")
+                    for b in farms) + ".")
 
     def start_build(self, kind):
         if self.trip:
@@ -6787,7 +7131,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             return
         herd = [(a, b["animals"].get(a["id"], 0)) for a in FARM_ANIMALS if b["animals"].get(a["id"], 0)]
         if not herd:
-            return self.say("You have no farm animals yet. Buy chickens, goats, or cows first.")
+            return self.say("You have no farm animals yet. Buy some at the Farm Animal Market on this tab first.")
         wait = FARM_COLLECT_SECONDS - (time.time() - b.get("collected", 0))
         if wait > 0:
             return self.say(f"The animals need more time. Come back in about {max(1, round(wait / 60))} minutes.")
