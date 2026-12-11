@@ -26,6 +26,32 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.12.0: City Life
+
+- **Mall** (Alt+A): 20 stores, including furniture, clothing, sports, technology, jewelry, books, lingerie and sleepwear, bath and body, toys and baby clothes. **Store** (Alt+E): eight Main Street shops.
+- **Bank** (Alt+B): deposit, withdraw and move to or from savings any amount. Get a **bank card with a fingerprint PIN** and pay with it anywhere (three wrong fingers lock it).
+- **Jobs** (Alt+J): jobs at schools, the hospital, doctor's and dentist's offices, stores, restaurants, bars and clubs, the airport, train and bus, movies and concerts, and the bank. Every job has a **4-question multiple-choice interview**; 3 right answers and you are hired.
+- **Classes** (Alt+R): seven new majors (Medicine, Dental Hygiene, Hospitality, Fashion and Retail, Aviation, Film and Media, Sports Science). Every degree has at least two jobs.
+- **Restaurants, Bars and Clubs** (Alt+1): 11 restaurants and 5 bars and clubs, each with its own menu.
+- **Airport, Train and Bus** (Alt+2), and **Music and Movies** (Alt+3): concerts and a movie theater.
+- **Map** (Alt+M): places to live, work, shop, eat and have fun; rent an apartment in any town.
+- **Daily Journal** (Alt+Q): 8 multiple-choice questions about your day.
+- **Texting** other players on your phone.
+- New real recordings at full quality (44.1 kHz), and background sounds now play at 44.1 kHz. Sources are in `sounds/SOURCES.md`.
+
+## New in 2.11.0: Life Update
+
+- **More college majors** on the Classes tab (Alt+R): Agriculture, Culinary Arts, Music, Veterinary Technology, Psychology and Civil Engineering, each with three courses of lessons and exams. Eleven majors in all.
+- **A job for every degree** on the Jobs tab (Alt+J). Each new major unlocks two careers: Farm Manager and Agricultural Extension Agent, Restaurant Chef and Pastry Chef, Music Teacher and Recording Studio Engineer, Veterinary Technician and Animal Shelter Manager, School Counselor and Mental Health Counselor, Civil Engineer and Traffic Safety Engineer.
+- **Starter jobs besides trucking**, with no degree needed: Grocery Cashier, Coffee Shop Barista, Farm Hand, Hospital Patient Transporter, School Cafeteria Cook, Animal Shelter Assistant, Library Assistant and Lifeguard.
+- **Daily Journal and Life** (Alt+Q): your day is written down for you with the time, along with money earned and spent today. Write your own notes and read earlier days.
+- **LifePulse Atlas, merged in**: energy, health, mental health, credit score, monthly bills, a joint household account when married, caring for children as they grow, a quote of the day, and the end-of-day check-in (mood, goodnight text, tomorrow's focus). LifePulse's age and city choices are not included.
+- **Town Plaza** (Alt+Z): Maple Ridge General Hospital (checkups, emergency room, flu shots, dentist, eye exams, a counselor and children's checkups), four schools for your children by age, and an adult education center.
+- **Friends** (Alt+F): a search box to find a player by name or city, and a list of players online now.
+- **Farm Animal Market** (Build tab, Alt+W): chickens, ducks, angora rabbits, goats, sheep, pigs, honeybee hives, dairy cows, alpacas and horses for your finished farm.
+
+The new content and rules are in `life_world.py`. Tests: `tests/test_life_world.py`, and `tests/gui_life_check.sh` opens the real window on a hidden screen (private home folder, no accessibility bus, silent).
+
 ## New in 2.10.0: College Degree Careers
 
 - **Degree jobs on the Jobs tab** (Alt+J): earning a college degree on the Classes tab (Alt+R) unlocks two specialized, higher-paying career jobs for that major with degree-specific shift work and sound effects, alongside the 20 percent shift pay bonus per degree:
