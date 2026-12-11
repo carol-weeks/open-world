@@ -26,6 +26,19 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.12.0: City Life
+
+- **Mall** (Alt+A): 20 stores, including furniture, clothing, sports, technology, jewelry, books, lingerie and sleepwear, bath and body, toys and baby clothes. **Store** (Alt+E): eight Main Street shops.
+- **Bank** (Alt+B): deposit, withdraw and move to or from savings any amount. Get a **bank card with a fingerprint PIN** and pay with it anywhere (three wrong fingers lock it).
+- **Jobs** (Alt+J): jobs at schools, the hospital, doctor's and dentist's offices, stores, restaurants, bars and clubs, the airport, train and bus, movies and concerts, and the bank. Every job has a **4-question multiple-choice interview**; 3 right answers and you are hired.
+- **Classes** (Alt+R): seven new majors (Medicine, Dental Hygiene, Hospitality, Fashion and Retail, Aviation, Film and Media, Sports Science). Every degree has at least two jobs.
+- **Restaurants, Bars and Clubs** (Alt+1): 11 restaurants and 5 bars and clubs, each with its own menu.
+- **Airport, Train and Bus** (Alt+2), and **Music and Movies** (Alt+3): concerts and a movie theater.
+- **Map** (Alt+M): places to live, work, shop, eat and have fun; rent an apartment in any town.
+- **Daily Journal** (Alt+Q): 8 multiple-choice questions about your day.
+- **Texting** other players on your phone.
+- New real recordings at full quality (44.1 kHz), and background sounds now play at 44.1 kHz. Sources are in `sounds/SOURCES.md`.
+
 ## New in 2.11.0: Life Update
 
 - **More college majors** on the Classes tab (Alt+R): Agriculture, Culinary Arts, Music, Veterinary Technology, Psychology and Civil Engineering, each with three courses of lessons and exams. Eleven majors in all.

@@ -39,6 +39,7 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 import app_voices  # noqa: E402
 import life_world  # noqa: E402
+import city_life  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -445,6 +446,19 @@ M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
 Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Daily Journal and Life, Town Plaza, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+Alt+1: Restaurants, Bars and Clubs.  Alt+2: Airport, Train and Bus.  Alt+3: Music and Movies.
+
+New in 2.12.0, City Life:
+Mall (Alt+A): 20 stores, including furniture, clothing, shoes, sports, technology, jewelry, books, lingerie and sleepwear, bath and body, toys, baby clothes, kids' clothing, beauty, musical instruments, video games, home goods, eyewear, candy, party supplies and a phone store. Store (Alt+E): Main Street shops for hardware, the pharmacy, a garden center, appliances, auto parts, office supplies, a dollar store and farm supply.
+Pay with cash or your bank card. On Bank and Phone (Alt+B), choose a finger as your fingerprint PIN and press Get my bank card. Each time you pay by card, the reader asks which finger you scan. Three wrong fingers lock the card until you unlock it at the bank. You can also deposit, withdraw, or move to and from savings any amount you type.
+Jobs (Alt+J): choose Show jobs at to see jobs at schools, the hospital, doctor's and dentist's offices, mall stores, restaurants, bars and clubs, the airport, train and bus, the movie theater and concerts, the bank and offices, and more. Every job has an interview: 4 multiple-choice questions about that job. Get 3 or more right and you are hired. Degree jobs still need the degree first.
+Classes (Alt+R): seven new majors, Medicine, Dental Hygiene, Hospitality and Restaurant Management, Fashion and Retail Merchandising, Aviation, Film and Media Arts, and Sports Science, each with jobs for that degree. Every degree in the college now has at least two jobs.
+Restaurants, Bars and Clubs (Alt+1): 11 restaurants from Indian and Persian to Cajun, Japanese, Ethiopian, Korean barbecue and vegan, plus two bars, a jazz lounge and two dance clubs, each with its own menu. Bars always have drinks without alcohol, and a taxi home.
+Airport, Train and Bus (Alt+2): buy a ticket and travel to another city. Planes and trains stop at some cities; buses stop everywhere.
+Music and Movies (Alt+3): concerts in eight styles, and eight movies at Starlight Cinema with snacks, audio description and captions.
+Map (Alt+M): a list of places to live, work, shop, eat, travel and have fun, nearest first. Rent an apartment in any town and move in, or jump to the tab for any place.
+Daily Journal (Alt+Q): answer 8 multiple-choice questions about your day, your job, what you learned, who you saw, and more. Your answers are saved with the day.
+Texting: on Bank and Phone (Alt+B), text other players. Town regulars text back right away; other players get your text the next time they play, and you get a notification when someone texts you.
 
 New in 2.11.0, Life Update:
 More college majors on the Classes tab (Alt+R): Agriculture, Culinary Arts, Music, Veterinary Technology, Psychology and Civil Engineering, each with three courses. Every degree unlocks two jobs for that degree on the Jobs tab (Alt+J): Farm Manager and Agricultural Extension Agent; Restaurant Chef and Pastry Chef; Music Teacher and Recording Studio Engineer; Veterinary Technician and Animal Shelter Manager; School Counselor and Mental Health Counselor; Civil Engineer and Traffic Safety Engineer. New starter jobs need no degree and are not trucking: Grocery Cashier, Coffee Shop Barista, Farm Hand, Hospital Patient Transporter, School Cafeteria Cook, Animal Shelter Assistant, Library Assistant and Lifeguard.
@@ -575,6 +589,7 @@ class Sound:
     """Real recorded truck diesel engine and sound effects via GStreamer."""
 
     ENG_BLOCK = 1024  # ~46ms at 22050 Hz
+    AMB_RATE = 44100  # background loops (2.12.0: was 22050)
 
     def __init__(self):
         self.ok = False
@@ -652,7 +667,7 @@ class Sound:
             self.fx = Gst.parse_launch(
                 "audiotestsrc name=src wave=square freq=330 is-live=true ! audioconvert ! "
                 "audiopanorama name=pan method=psychoacoustic ! volume name=vol volume=0 ! autoaudiosink")
-            amb_caps = "audio/x-raw,format=S16LE,channels=2,rate=22050,layout=interleaved"
+            amb_caps = f"audio/x-raw,format=S16LE,channels=2,rate={self.AMB_RATE},layout=interleaved"
             self.amb = Gst.parse_launch(
                 f"appsrc name=src is-live=true format=time block=false caps=\"{amb_caps}\" ! "
                 "volume name=vol volume=0 ! autoaudiosink")
@@ -714,8 +729,9 @@ class Sound:
             raw = self._amb_raw
             pos = self._amb_pos
             pts = self._amb_pts
-            need = self.ENG_BLOCK * 4  # stereo S16LE: 4 bytes per frame
-            dur = Gst.util_uint64_scale_int(self.ENG_BLOCK, Gst.SECOND, 22050)
+            frames = self.ENG_BLOCK * 2
+            need = frames * 4  # stereo S16LE: 4 bytes per frame
+            dur = Gst.util_uint64_scale_int(frames, Gst.SECOND, self.AMB_RATE)
             self._amb_pts = pts + dur
             if not active or not raw:
                 data = b"\x00" * need
@@ -894,12 +910,9 @@ class Sound:
         picked = self._pick(name)
         if picked not in self._samples:
             return
-        _sr, ch, arr, raw = self._samples[picked]
-        if ch == 1:
-            stereo = array.array("h", [0] * (len(arr) * 2))
-            stereo[0::2] = arr
-            stereo[1::2] = arr
-            raw = stereo.tobytes()
+        raw = self._amb_raw_for(picked)
+        if raw is None:
+            return
         with self._amb_lock:
             self._amb_raw = raw
             self._amb_pos = 0
@@ -908,6 +921,33 @@ class Sound:
             self._amb_vol = volume
         if self.amb is not None:
             self._el(self.amb, "vol").set_property("volume", volume)
+
+    def _amb_raw_for(self, name):
+        """Background loops play at 44100 Hz so full-quality recordings stay clear.
+        Older 22050 Hz sounds are doubled with in-between samples (once, then kept)."""
+        cache = self.__dict__.setdefault("_amb_cache", {})
+        if name in cache:
+            return cache[name]
+        sr, ch, arr, raw = self._samples[name]
+        if ch == 1:
+            stereo = array.array("h", bytes(len(arr) * 4))
+            stereo[0::2] = arr
+            stereo[1::2] = arr
+            arr = stereo
+        if sr == self.AMB_RATE:
+            out = arr
+        elif sr * 2 == self.AMB_RATE:
+            left, right = arr[0::2], arr[1::2]
+            n = len(left)
+            out = array.array("h", bytes(n * 8))
+            out[0::4] = left
+            out[1::4] = right
+            out[2::4] = array.array("h", ((a + b) >> 1 for a, b in zip(left, left[1:] + left[:1])))
+            out[3::4] = array.array("h", ((a + b) >> 1 for a, b in zip(right, right[1:] + right[:1])))
+        else:
+            return None
+        cache[name] = out.tobytes()
+        return cache[name]
 
     def effect_named(self, name, volume=0.7, pan=0.0):
         self._play_wav(name, volume, pan)
@@ -1373,6 +1413,7 @@ def new_save():
         "pet_supplies": {"food": 5, "treats": 0, "toy": 0, "bed": 0, "leash": 0, "litter": 0},
         "archery": new_archery(), "college": new_college(),
         "life": life_world.new_life(), "journal": life_world.new_journal(),
+        "city_life": city_life.new_city_life(),
     }
 
 
@@ -1387,13 +1428,17 @@ def load_save():
         data.setdefault(k, v)
     for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane",
                 "combat", "friend_requests", "streak", "pregnancy", "pet_supplies", "routine", "archery", "college",
-                "life", "journal"):
+                "life", "journal", "city_life"):
         if not isinstance(data.get(sec), dict):
             data[sec] = {}
         for k, v in base[sec].items():
             data[sec].setdefault(k, v)
     if data["home"].get("apt_rented") or data["home"].get("owned"):
         data["home"]["fingerprint_enrolled"] = True
+    for k, v in base["city_life"]["card"].items():
+        data["city_life"]["card"].setdefault(k, v)
+    data["city_life"]["interviews"].setdefault("passed", 0)
+    data["city_life"]["interviews"].setdefault("failed", 0)
     return data
 
 
@@ -2032,6 +2077,8 @@ def new_college():
 
 # 2.11.0: more majors with matching jobs, starter jobs beyond trucking, and more farm animals.
 life_world.merge_into_game(sys.modules[__name__])
+# 2.12.0: seven more majors and jobs at schools, the hospital, doctor's offices, stores, restaurants, travel and more.
+city_life.merge_into_game(sys.modules[__name__])
 
 
 def archery_wind(rng=random):
@@ -3201,7 +3248,763 @@ class RoadView(Gtk.DrawingArea):
 # --------------------------------------------------------------------------
 # Main window
 # --------------------------------------------------------------------------
-class TruckWindow(Gtk.ApplicationWindow):
+# --------------------------------------------------------------------------
+# 2.12.0 City Life: stores, restaurants, travel, music and movies, the bank card,
+# job interviews, the journal's 8 questions, places on the map, and texting players.
+# --------------------------------------------------------------------------
+MESSAGES_FILE = os.path.join(DATA_DIR, "messages.json")
+CITY_SCENES = {"restaurants": ("restaurant", 0.30), "travel": ("airport", 0.26), "fun": ("concert_crowd", 0.16)}
+
+
+class CityLifePages:
+    """Pages and helpers added in 2.12.0. Mixed into TruckWindow."""
+
+    # ---- dialogs ------------------------------------------------------------
+    def _ask_choice(self, title, question, options, intro=""):
+        """Ask a multiple-choice question. Returns the chosen index, or None if cancelled."""
+        dlg = Gtk.Dialog(title=title, transient_for=self, modal=True)
+        dlg.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        box = dlg.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(12)
+        text = (intro + "\n\n" if intro else "") + question
+        lab = Gtk.Label(label=text, wrap=True, xalign=0, selectable=False)
+        lab.set_max_width_chars(70)
+        box.pack_start(lab, False, False, 0)
+        first = None
+        for i, opt in enumerate(options):
+            b = Gtk.Button(label=f"{chr(65 + i)}. {opt}")
+            b.get_style_context().add_class("big")
+            name_widget(b, f"{chr(65 + i)}. {opt}", f"Answer {chr(65 + i)} of {len(options)}")
+            b.get_child().set_xalign(0)
+            b.get_child().set_line_wrap(True)
+            b.connect("clicked", lambda _b, i=i: dlg.response(i))
+            box.pack_start(b, False, False, 0)
+            first = first or b
+        dlg.show_all()
+        if first:
+            first.grab_focus()
+        self.say(text + " " + " ".join(f"{chr(65 + i)}: {o}." for i, o in enumerate(options)), urgent=True)
+        resp = dlg.run()
+        dlg.destroy()
+        return resp if isinstance(resp, int) and 0 <= resp < len(options) else None
+
+    def _ask_finger(self, what, amount):
+        """The card reader asks for the fingerprint PIN. Returns a finger name, or None."""
+        dlg = Gtk.Dialog(title="Fingerprint PIN", transient_for=self, modal=True)
+        dlg.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dlg.add_button("_Scan finger", Gtk.ResponseType.OK)
+        box = dlg.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(12)
+        q = (f"Pay {money(amount)} for {what} by bank card. Place your fingerprint PIN finger on the reader. "
+             "Which finger do you scan?")
+        lab = Gtk.Label.new_with_mnemonic("_Finger to scan:")
+        combo = Gtk.ComboBoxText()
+        for f in city_life.FINGERS:
+            combo.append_text(f)
+        combo.set_active(0)
+        lab.set_mnemonic_widget(combo)
+        name_widget(combo, "Finger to scan", "Choose the finger you picked as your fingerprint PIN")
+        info = Gtk.Label(label=q, wrap=True, xalign=0)
+        box.pack_start(info, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(lab, False, False, 0)
+        row.pack_start(combo, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        dlg.set_default_response(Gtk.ResponseType.OK)
+        dlg.show_all()
+        combo.grab_focus()
+        self.say(q, urgent=True)
+        ok = dlg.run() == Gtk.ResponseType.OK
+        finger = city_life.FINGERS[max(0, combo.get_active())]
+        dlg.destroy()
+        return finger if ok else None
+
+    # ---- paying: cash or bank card --------------------------------------------
+    def _cl(self):
+        return self.data["city_life"]
+
+    def _pay_with_row(self, box):
+        combo, row = self._combo(box, "Pay _with:", ["Cash", "Bank card with fingerprint PIN"],
+                                 "Pay with cash, or with your bank card from checking")
+        combo.set_active(1 if self._cl().get("pay_with") == "card" else 0)
+        combo.connect("changed", self._on_pay_with_changed)
+        self._pay_combos = getattr(self, "_pay_combos", []) + [combo]
+        return combo
+
+    def _on_pay_with_changed(self, combo):
+        want = "card" if combo.get_active() == 1 else "cash"
+        if self._cl().get("pay_with") == want:
+            return
+        self._cl()["pay_with"] = want
+        for c in getattr(self, "_pay_combos", []):
+            if c is not combo and c.get_active() != combo.get_active():
+                c.set_active(combo.get_active())
+        if want == "card" and not self._cl()["card"].get("has"):
+            self.say("You do not have a bank card yet. Open a bank account and get a card on the Bank and Phone tab (Alt+B).")
+        else:
+            self.say("You will pay with your bank card." if want == "card" else "You will pay with cash.")
+        self.save()
+
+    def _checkout(self, price, what):
+        """Pay for something with cash or the bank card, whichever the player chose."""
+        price = round(float(price), 2)
+        if self._cl().get("pay_with") == "card" and price > 0:
+            card = self._cl()["card"]
+            if not card.get("has"):
+                self.say("You do not have a bank card yet. Get one on the Bank and Phone tab (Alt+B), or choose Cash under Pay with.")
+                return False
+            if card.get("locked"):
+                if self.snd():
+                    self.sound.fingerprint_denied()
+                self.say("Your bank card is locked. Unlock it on the Bank and Phone tab (Alt+B).")
+                return False
+            if self.snd():
+                self.sound.effect_named("card_tap", 0.7)
+            finger = self._ask_finger(what, price)
+            if finger is None:
+                self.say("Card payment cancelled.")
+                return False
+            ok, msg = city_life.card_pay(self.data, price, finger, what)
+            if self.snd():
+                self.sound.fingerprint_scan() if ok else self.sound.fingerprint_denied()
+            if not ok:
+                self.save()
+                self.say(msg)
+                return False
+            self._last_pay_note = msg
+            return True
+        if price > self.data["money"]:
+            self.say(f"{what} costs {money(price)}. You have {money(self.data['money'])} cash.")
+            return False
+        self.data["money"] = round(self.data["money"] - price, 2)
+        self._last_pay_note = ""
+        return True
+
+    def _paid_note(self):
+        note = getattr(self, "_last_pay_note", "")
+        self._last_pay_note = ""
+        if note:
+            return f" Paid by card. Checking {money(self.data['bank']['checking'])}."
+        return f" {money(self.data['money'])} cash left."
+
+    # ---- shops (Mall and Store tabs) ---------------------------------------------
+    def _shop_section(self, box, stores, key, heading):
+        self._heading(box, heading)
+        combo, _ = self._combo(box, "Choose a s_hop:" if key == "mall" else "Choose a sho_p:",
+                               [f"{s['name']} ({s['kind']})" for s in stores], "Choose which shop to walk into")
+        lst = self._list(box, "Items for sale", "Select an item and press Enter or Buy item", 200,
+                         lambda k=key: self._shop_buy(k))
+        self._pay_with_row(box)
+        self._button_row(box, [("Buy ite_m" if key == "mall" else "Buy _item", "Buy the selected item", lambda k=key: self._shop_buy(k))])
+        setattr(self, f"_shop_{key}", (stores, combo, lst))
+        combo.connect("changed", lambda _c, k=key: self._shop_changed(k))
+        self._shop_fill(key)
+
+    def _shop_changed(self, key):
+        stores, combo, _lst = getattr(self, f"_shop_{key}")
+        self._shop_fill(key, keep=False)
+        s = stores[max(0, combo.get_active())]
+        if self.snd():
+            self.sound.effect_named("shop_bell", 0.55)
+        self.say(f"You walk into {s['name']}. {len(s['items'])} items for sale.", urgent=False)
+
+    def _shop_fill(self, key, keep=True):
+        stores, combo, lst = getattr(self, f"_shop_{key}")
+        s = stores[max(0, combo.get_active())]
+        owned = self._cl()["owned_items"]
+        rows = []
+        for it in s["items"]:
+            n = owned.get(f"{s['id']}:{it['name']}", 0)
+            rows.append(f"{it['name']} - {money(it['price'])}. {it['desc']}" + (f" You have bought {n}." if n else ""))
+        self._fill_list(lst, rows, keep_index=keep)
+
+    def _shop_buy(self, key):
+        if not self.check_not_handcuffed():
+            return False
+        stores, combo, lst = getattr(self, f"_shop_{key}")
+        s = stores[max(0, combo.get_active())]
+        row = lst.get_selected_row()
+        if row is None:
+            self.say("Choose an item first.")
+            return False
+        it = s["items"][row.get_index()]
+        if not self._checkout(it["price"], f"{it['name']} at {s['name']}"):
+            return False
+        effect = city_life.apply_item(self.data, s, it)
+        if self.snd():
+            self.sound.cash()
+            self.sound.later(450, lambda: self.sound.effect_named(s.get("sound") or "shopping_bag", 0.6))
+        self.save()
+        self.refresh_all()
+        self.say(f"You bought {it['name']} at {s['name']} for {money(it['price'])}. "
+                 + (effect[0].upper() + effect[1:] + "." if effect else "") + self._paid_note())
+        return True
+
+    # ---- Restaurants, bars and clubs tab ---------------------------------------
+    def build_restaurants(self):
+        sc_win, box = self._page_box("rest_title", "rest_info")
+        self.rest_combo, _ = self._combo(box, "Choose a _place:", [
+            f"{v['name']}: {v['cuisine']} ({'restaurant' if v['kind'] == 'restaurant' else v['kind']}) in {v['city']}"
+            for v in city_life.RESTAURANTS], "Choose a restaurant, bar or club")
+        self.rest_combo.connect("changed", lambda _c: self._rest_changed())
+        self._heading(box, "Menu:")
+        self.rest_menu = self._list(box, "Menu", "Select something and press Enter or Order", 220, self.rest_order)
+        self._pay_with_row(box)
+        self._button_row(box, [
+            ("_Order selected", "Order and pay for the selected menu item", self.rest_order),
+            ("Enjoy the place", "Chat at the bar, dance at the club, or relax over your meal", self.rest_enjoy),
+            ("Call a taxi home ($20)", "Get a safe ride home after a night out", self.rest_taxi),
+        ])
+        return sc_win
+
+    def _venue(self):
+        return city_life.RESTAURANTS[max(0, self.rest_combo.get_active())]
+
+    def _rest_changed(self):
+        self.refresh_restaurants(keep=False)
+        v = self._venue()
+        if self.snd():
+            self.sound.effect_named("door_open", 0.55)
+            scene = "club_music" if v["kind"] == "club" else ("bar_crowd" if v["kind"] == "bar" else "restaurant")
+            self.sound.later(500, lambda s=scene: self.sound.scene(s, 0.3, loop=True))
+        greet = {"restaurant": "A host smiles and seats you", "bar": "The bartender waves you over",
+                 "club": "The bouncer checks your ID and the music thumps"}[v["kind"]]
+        self.say(f"{v['name']} in {v['city']}, {v['cuisine']}. {greet}. {len(v['menu'])} things on the menu.", urgent=False)
+
+    def refresh_restaurants(self, keep=True):
+        if not hasattr(self, "rest_menu"):
+            return
+        v = self._venue()
+        life = self.data["life"]
+        self.rest_title.set_text("Restaurants, Bars and Clubs")
+        self.rest_info.set_text(f"{len([x for x in city_life.RESTAURANTS if x['kind'] == 'restaurant'])} restaurants and "
+                                f"{len([x for x in city_life.RESTAURANTS if x['kind'] != 'restaurant'])} bars and clubs. "
+                                f"Energy {life['energy']} of 100, health {life['health']}, mental health {life['mental']}. "
+                                f"Cash {money(self.data['money'])}.")
+        rows = [f"{m[0]} - {money(m[1])}. {m[2]}" + (" Contains alcohol, 21 and over." if m[6] else "") for m in v["menu"]]
+        self._fill_list(self.rest_menu, rows, keep_index=keep)
+
+    def rest_order(self):
+        if not self.check_not_handcuffed():
+            return False
+        v = self._venue()
+        row = self.rest_menu.get_selected_row()
+        if row is None:
+            self.say("Choose something from the menu first.")
+            return False
+        item = v["menu"][row.get_index()]
+        if not self._checkout(item[1], f"{item[0]} at {v['name']}"):
+            return False
+        msg = city_life.order_food(self.data, v, item)
+        if self.snd():
+            self.sound.cash()
+            if item[6] or v["kind"] != "restaurant":
+                self.sound.later(500, lambda: self.sound.effect_named("glass_clink", 0.65))
+                self.sound.later(1100, lambda: self.sound.effect_named("drink", 0.6))
+            else:
+                self.sound.later(500, lambda: self.sound.effect_named("silverware", 0.55))
+                self.sound.later(1100, self.sound.eat_meal)
+        self.save()
+        self.refresh_all()
+        self.say(f"You ordered {item[0]} at {v['name']} for {money(item[1])}. {msg}" + self._paid_note())
+        return True
+
+    def rest_enjoy(self):
+        v = self._venue()
+        life = self.data["life"]
+        life["mental"] = min(100, life["mental"] + 5)
+        if v["kind"] == "club":
+            life["energy"] = max(0, life["energy"] - 8)
+            life["health"] = min(100, life["health"] + 2)
+        if self.snd():
+            self.sound.effect_named({"club": "club_music", "bar": "glass_clink"}.get(v["kind"], "restaurant"), 0.6)
+        self.save()
+        self.refresh_restaurants()
+        self.say(f"{city_life.VENUE_ACTIONS[v['kind']]} {v['name']} is a great place to unwind.")
+
+    def rest_taxi(self):
+        if not self._checkout(20, "a taxi ride home"):
+            return False
+        self.data["inventory"]["buzz"] = 0
+        if self.snd():
+            self.sound.car_horn()
+            self.sound.later(700, lambda: self.sound.effect_named("door_close", 0.6))
+        self.save()
+        self.refresh_all()
+        self.say("A taxi picked you up and drove you home safely. Good choice!" + self._paid_note())
+        return True
+
+    # ---- Airport, train and bus tab ----------------------------------------------
+    def build_travel(self):
+        sc_win, box = self._page_box("travel_title", "travel_info")
+        self.travel_combo, _ = self._combo(box, "_Station:", [m["name"] for m in city_life.TRAVEL],
+                                           "Choose the airport, the train station or the bus station")
+        self.travel_combo.connect("changed", lambda _c: self._travel_changed())
+        self._heading(box, "Where can you go from here:")
+        self.travel_list = self._list(box, "Destinations", "Select a city and press Enter or Buy ticket and go", 240,
+                                      self.travel_go)
+        self._pay_with_row(box)
+        self._button_row(box, [("Buy ticket and _go", "Buy a ticket to the selected city and travel there", self.travel_go)])
+        return sc_win
+
+    def _mode(self):
+        return city_life.TRAVEL[max(0, self.travel_combo.get_active())]
+
+    def _travel_dests(self):
+        return city_life.travel_options(self._mode(), self.data["city"], list(CITIES))
+
+    def _travel_changed(self):
+        self.refresh_travel(keep=False)
+        m = self._mode()
+        if self.snd():
+            self.sound.scene(m["sounds"][0], 0.3, loop=True)
+        dests = self._travel_dests()
+        self.say(f"{m['name']}. {m['about']} " + (f"{len(dests)} places to go from {self.data['city']}." if dests else
+                 f"There is no {m['short']} stop in {self.data['city']}. Take the bus to a city that has one."), urgent=False)
+
+    def refresh_travel(self, keep=True):
+        if not hasattr(self, "travel_list"):
+            return
+        m, here = self._mode(), self.data["city"]
+        self.travel_title.set_text(f"Airport, Train and Bus  -  you are in {here}")
+        stops = ", ".join(m["stations"]) if m["stations"] else "every town"
+        self.travel_info.set_text(f"{m['name']}: {m['about']} Stops in {stops}. Trips taken: {len(self._cl()['trips'])}. "
+                                  f"Cash {money(self.data['money'])}.")
+        rows = []
+        for c in self._travel_dests():
+            km = city_distance(here, c)
+            rows.append(f"{c}: {km} km, {money(city_life.fare(m, km))}, about {city_life.travel_minutes(m, km)} minutes.")
+        self._fill_list(self.travel_list, rows or [f"No {m['short']} stop in {here}. Take the bus to another town first."],
+                        keep_index=keep)
+
+    def travel_go(self):
+        if self.trip:
+            self.say("Finish or abandon your delivery first.")
+            return False
+        if not self.check_not_handcuffed():
+            return False
+        dests = self._travel_dests()
+        row = self.travel_list.get_selected_row()
+        if not dests or row is None:
+            self.say("Choose where to go first.")
+            return False
+        m, here = self._mode(), self.data["city"]
+        dest = dests[row.get_index()]
+        km = city_distance(here, dest)
+        price = city_life.fare(m, km)
+        if not self._checkout(price, f"a {m['short']} ticket to {dest}"):
+            return False
+        self.data["city"] = dest
+        self._cl()["trips"].append({"mode": m["id"], "from": here, "to": dest, "day": today_str()})
+        del self._cl()["trips"][:-50]
+        self.data["inventory"]["buzz"] = 0
+        self.new_jobs()
+        if self.snd():
+            self.sound.hush()
+            if m["id"] == "air":
+                self.sound.effect_named("airport", 0.5)
+                self.sound.later(2600, lambda: self.sound.effect_named("plane_takeoff", 0.7))
+                self.sound.later(6000, lambda: self.sound.effect_named("plane_land", 0.7))
+            else:
+                self.sound.effect_named(m["sounds"][0], 0.95 if m["id"] == "bus" else 0.65)
+            self.sound.later(8000, lambda: self.sound.scene(PLACE_SOUNDS.get(self.data["city"], "outdoors"), 0.26, loop=True))
+        ride = {"air": "You checked in, went through security, boarded at the gate, and flew",
+                "train": "You waited on the platform, the train pulled in, and you rode",
+                "bus": "You paid the driver, found a window seat, and rode"}[m["id"]]
+        self.save()
+        self.refresh_all()
+        self.say(f"{ride} {km} km from {here} to {dest} in about {city_life.travel_minutes(m, km)} minutes. "
+                 f"Welcome to {dest}! The job board has new jobs here." + self._paid_note())
+        return True
+
+    # ---- Music and movies tab ---------------------------------------------------
+    def build_fun(self):
+        sc_win, box = self._page_box("fun_title", "fun_info")
+        self._heading(box, "Concerts:")
+        self.concert_list = self._list(box, "Concerts", "Select a concert and press Enter or Buy concert ticket", 180,
+                                       self.fun_concert)
+        self._heading(box, f"{city_life.CINEMA['name']} movie theater in {city_life.CINEMA['city']}:")
+        self.movie_list = self._list(box, "Movies showing now", "Select a movie and press Enter or Buy movie ticket", 200,
+                                     self.fun_movie)
+        self.snack_combo, _ = self._combo(box, "S_nack:", ["No snack"] + [f"{s[0]} - {money(s[1])}" for s in city_life.SNACKS],
+                                          "Choose a snack from the concession stand")
+        self._pay_with_row(box)
+        self._button_row(box, [
+            ("Buy _concert ticket", "Buy a ticket and go to the selected concert", self.fun_concert),
+            ("Buy movie _ticket", "Buy a ticket and watch the selected movie", self.fun_movie),
+        ])
+        return sc_win
+
+    def refresh_fun(self):
+        if not hasattr(self, "movie_list"):
+            return
+        cl = self._cl()
+        self.fun_title.set_text("Music and Movies")
+        self.fun_info.set_text(f"Concerts seen: {len(cl['concerts'])}. Movies seen: {len(cl['movies'])}. "
+                               f"Mental health {self.data['life']['mental']} of 100. Cash {money(self.data['money'])}.")
+        self._fill_list(self.concert_list, [f"{c['artist']} ({c['genre']}) at {c['venue']} - {money(c['price'])}. {c['about']}"
+                                            for c in city_life.CONCERTS])
+        self._fill_list(self.movie_list, [f"{m['title']} ({m['genre']}, rated {m['rating']}, {m['minutes']} minutes) - "
+                                          f"{money(m['price'])}. {m['about']}" for m in city_life.MOVIES])
+
+    def fun_concert(self):
+        if not self.check_not_handcuffed():
+            return False
+        row = self.concert_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a concert first.")
+        c = city_life.CONCERTS[row.get_index()]
+        if not self._checkout(c["price"], f"a ticket to {c['artist']}"):
+            return False
+        msg = city_life.attend_concert(self.data, c)
+        if self.snd():
+            self.sound.hush()
+            self.sound.effect_named("concert_crowd", 0.75)
+            self.sound.later(6500, lambda: self.sound.effect_named("applause", 0.7))
+        self.save()
+        self.refresh_all()
+        self.say(msg + self._paid_note())
+        return True
+
+    def fun_movie(self):
+        if not self.check_not_handcuffed():
+            return False
+        row = self.movie_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a movie first.")
+        m = city_life.MOVIES[row.get_index()]
+        si = self.snack_combo.get_active()
+        snacks = [city_life.SNACKS[si - 1]] if si > 0 else []
+        price = m["price"] + sum(s[1] for s in snacks)
+        what = f"a ticket to {m['title']}" + (f" and {snacks[0][0].lower()}" if snacks else "")
+        if not self._checkout(price, what):
+            return False
+        msg = city_life.watch_movie(self.data, m, [s[0] for s in snacks])
+        if self.snd():
+            self.sound.hush()
+            if snacks:
+                self.sound.effect_named("popcorn", 0.6)
+            self.sound.later(1500, lambda: self.sound.effect_named("cinema", 0.6))
+        self.save()
+        self.refresh_all()
+        self.say(msg + self._paid_note())
+        return True
+
+    # ---- Jobs: categories and interviews ----------------------------------------
+    def _jobs_category_row(self, box):
+        self.job_cat_combo, _ = self._combo(box, "Show jobs _at:", [c[1] for c in city_life.JOB_CATEGORIES],
+                                            "Choose which kind of workplace to see jobs for")
+        self.job_cat_combo.connect("changed", lambda _c: (self.refresh_jobs(), self.say(
+            f"{len(self._emp_roles)} jobs at {city_life.JOB_CATEGORIES[max(0, self.job_cat_combo.get_active())][1].lower()}.",
+            urgent=False)))
+
+    def _filtered_roles(self):
+        cat = city_life.JOB_CATEGORIES[max(0, self.job_cat_combo.get_active())][0] if hasattr(self, "job_cat_combo") else "all"
+        return [r for r in EMPLOYMENT_ROLES if cat == "all" or city_life.role_category(r) == cat]
+
+    def run_interview(self, role):
+        """Four multiple-choice questions. Three right answers and you are hired."""
+        qs = city_life.interview_questions(role)
+        intro = (f"Job interview for {role['title']} at {role['employer']}. Answer 4 questions. "
+                 "Get 3 or more right and you are hired.")
+        choices = []
+        for i, q in enumerate(qs):
+            c = self._ask_choice(f"Interview question {i + 1} of 4", f"Question {i + 1} of 4: {q['q']}", q["options"],
+                                 intro if i == 0 else "")
+            if c is None:
+                self.say("You left the interview. You can apply again any time.")
+                return False
+            choices.append(c)
+            if self.snd():
+                self.sound.effect_named("chime" if c == q["answer"] else "warning", 0.5)
+        right, passed = city_life.grade_interview(qs, choices)
+        self._cl()["interviews"]["passed" if passed else "failed"] += 1
+        missed = [f"{q['q']} The best answer is: {q['options'][q['answer']]}." for q, c in zip(qs, choices) if c != q["answer"]]
+        self._interview_note = (f"You answered {right} of 4 interview questions correctly. "
+                                + (" ".join(missed[:2]) + " " if missed else ""))
+        if not passed:
+            if self.snd():
+                self.sound.effect_named("bank_denied", 0.6)
+            self.save()
+            self.say(self._interview_note + f"You need 3 to be hired as a {role['title']}. Study up and apply again.")
+        return passed
+
+    # ---- Bank: any amount, the bank card, and texting players -------------------
+    def _build_bank_extras(self, box):
+        self._heading(box, "Deposit or withdraw any amount:")
+        row = Gtk.Box(spacing=8)
+        lab = Gtk.Label.new_with_mnemonic("A_mount in dollars:")
+        self.bank_amount = Gtk.Entry()
+        self.bank_amount.set_placeholder_text("For example 250 or 1200.50")
+        lab.set_mnemonic_widget(self.bank_amount)
+        name_widget(self.bank_amount, "Amount in dollars", "Type any amount, then choose Deposit, Withdraw, or a savings button")
+        self.bank_amount.connect("activate", lambda _e: self.bank_any("deposit"))
+        row.pack_start(lab, False, False, 0)
+        row.pack_start(self.bank_amount, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        self._button_row(box, [
+            ("Deposit amount", "Put this much cash into checking", lambda: self.bank_any("deposit")),
+            ("Withdraw amount", "Take this much cash out of checking", lambda: self.bank_any("withdraw")),
+            ("Move amount to savings", "Move this much from checking to savings", lambda: self.bank_any("save")),
+            ("Move amount from savings", "Move this much from savings to checking", lambda: self.bank_any("unsave")),
+        ])
+        self._heading(box, "Bank card with fingerprint PIN:")
+        self.card_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.card_info, False, False, 0)
+        self.card_finger_combo, _ = self._combo(box, "Fingerprint PIN _finger:", city_life.FINGERS,
+                                                "The finger you will scan to pay with your card")
+        self._button_row(box, [
+            ("Get my bank card", "Get a bank card and register your fingerprint PIN", self.bank_get_card),
+            ("Unlock my card", "Unlock your card after too many wrong fingerprints", self.bank_unlock_card),
+        ])
+        self._pay_with_row(box)
+        self._heading(box, "Text other players on your phone:")
+        self.text_to_combo, _ = self._combo(box, "Te_xt to:", ["Nobody yet"], "Choose a player to text")
+        row = Gtk.Box(spacing=8)
+        lab = Gtk.Label.new_with_mnemonic("Messa_ge:")
+        self.text_entry = Gtk.Entry()
+        self.text_entry.set_max_length(300)
+        lab.set_mnemonic_widget(self.text_entry)
+        name_widget(self.text_entry, "Message", "Type your text, then press Enter or Send text to player")
+        self.text_entry.connect("activate", lambda _e: self.text_player())
+        row.pack_start(lab, False, False, 0)
+        row.pack_start(self.text_entry, True, True, 0)
+        box.pack_start(row, False, False, 0)
+        self._button_row(box, [
+            ("Send text to player", "Send your message to the chosen player", self.text_player),
+            ("Read texts from players", "Hear the newest texts other players sent you", self.read_player_texts),
+        ])
+        self.player_texts = self._list(box, "Texts from players", "Texts other players sent you, newest first", 140)
+
+    def _refresh_bank_extras(self):
+        if not hasattr(self, "card_info"):
+            return
+        card = self._cl()["card"]
+        if card.get("has"):
+            state = "locked, unlock it below" if card.get("locked") else "active"
+            self.card_info.set_text(f"Bank card ending in {card['number'][-4:]}, {state}. Pays from checking "
+                                    f"({money(self.data['bank'].get('checking', 0))}). Card purchases: {card.get('purchases', 0)}. "
+                                    "Your fingerprint PIN finger is a secret; the reader asks for it every time you pay by card.")
+        else:
+            self.card_info.set_text("No bank card yet. Open your bank account, choose a finger for your fingerprint PIN, "
+                                    "and press Get my bank card.")
+        me = self.data.get("driver", "")
+        names = [p["name"] for p in everyone_joined(me) if p["name"] != me]
+        if names != getattr(self, "_text_names", None):
+            cur = self.text_to_combo.get_active_text()
+            self._text_names = names
+            self.text_to_combo.remove_all()
+            for n in names:
+                self.text_to_combo.append_text(n)
+            self.text_to_combo.set_active(names.index(cur) if cur in names else 0)
+        msgs = city_life.inbox(MESSAGES_FILE, me, mark_read=False)[:20] if me else []
+        self._fill_list(self.player_texts, [f"{'NEW: ' if not m.get('read') else ''}From {m['from']}: {m['text']} "
+                                            f"({time.strftime('%b %d, %I:%M %p', time.localtime(m['time']))})" for m in msgs]
+                        or ["No texts from players yet."])
+
+    def bank_any(self, kind):
+        ok, msg = city_life.bank_move(self.data, kind, self.bank_amount.get_text())
+        if self.snd():
+            self.sound.bank_atm() if ok else self.sound.bank_denied()
+        if ok:
+            self.bank_amount.set_text("")
+            self.save()
+            self.refresh_all()
+        self.say(msg)
+        return ok
+
+    def bank_get_card(self):
+        finger = city_life.FINGERS[max(0, self.card_finger_combo.get_active())]
+        ok, msg = city_life.issue_card(self.data, finger)
+        if self.snd():
+            if ok:
+                self.sound.fingerprint_scan()
+                self.sound.later(600, lambda: self.sound.fingerprint_scan())
+                self.sound.later(1300, self.sound.bank_open)
+            else:
+                self.sound.bank_denied()
+        if ok:
+            self._cl()["pay_with"] = "card"
+            for c in getattr(self, "_pay_combos", []):
+                c.set_active(1)
+            msg = "The teller scanned your finger twice to register it. " + msg + " Pay with is now set to your bank card."
+            self.save()
+            self.refresh_all()
+        self.say(msg)
+        return ok
+
+    def bank_unlock_card(self):
+        finger = city_life.FINGERS[max(0, self.card_finger_combo.get_active())]
+        ok, msg = city_life.unlock_card(self.data, finger)
+        if self.snd():
+            self.sound.fingerprint_scan() if ok else self.sound.fingerprint_denied()
+        self.save()
+        self.refresh_bank_phone()
+        self.say(msg)
+        return ok
+
+    def text_player(self):
+        if not self.data["phone"].get("model"):
+            return self.say("You need a phone to text. Buy one on this tab or in the Store (Alt+E).")
+        to = self.text_to_combo.get_active_text()
+        regulars = {p["name"] for p in DEFAULT_PLAYERS}
+        ok, msg, reply = city_life.send_text(MESSAGES_FILE, self.data.get("driver", ""), to, self.text_entry.get_text(), regulars)
+        if not ok:
+            return self.say(msg)
+        self.text_entry.set_text("")
+        ph = self.data["phone"]
+        ph.setdefault("messages", []).insert(0, f"You to {to}: {msg}")
+        if reply:
+            ph["messages"].insert(0, f"{to}: {reply}")
+        del ph["messages"][15:]
+        if self.snd():
+            self.sound.effect_named("phone_text", 0.6)
+            if reply:
+                self.sound.later(1500, lambda: self.sound.effect_named("phone_text", 0.7))
+        self.save()
+        self.refresh_bank_phone()
+        self.say(msg + (f" {to} texted back: {reply}" if reply else f" {to} will see it the next time they play."))
+        return True
+
+    def read_player_texts(self):
+        me = self.data.get("driver", "")
+        msgs = city_life.inbox(MESSAGES_FILE, me)
+        self._cl()["messages_seen"] = len(msgs)
+        if self.snd():
+            self.sound.effect_named("phone_text", 0.6)
+        self.refresh_bank_phone()
+        if not msgs:
+            return self.say("No texts from other players yet.")
+        self.say("Texts from players, newest first: " + " ".join(f"From {m['from']}: {m['text']}." for m in msgs[:5]))
+
+    def check_player_texts(self):
+        me = self.data.get("driver", "")
+        if not me:
+            return
+        n = city_life.unread_count(MESSAGES_FILE, me)
+        if n and n != self._cl().get("unread_told"):
+            self._cl()["unread_told"] = n
+            self.notify(f"You have {n} new {'text' if n == 1 else 'texts'} from other players. Read them on Bank and Phone (Alt+B).",
+                        "phone_text")
+
+    # ---- Map: places to live and work --------------------------------------------
+    def _build_map_places(self, box):
+        self._heading(box, "Places to live, work, shop, eat and have fun:")
+        self.place_combo, _ = self._combo(box, "S_how:", [k[1] for k in city_life.PLACE_KINDS], "Which kind of places to list")
+        self.place_combo.connect("changed", lambda _c: (self.refresh_map_places(keep=False),
+                                                       self.say(f"{len(self._places)} places.", urgent=False)))
+        self.place_list = self._list(box, "Places", "Every place in Open World, nearest first. Press Enter to go to its tab", 220,
+                                     self.map_open_place)
+        self._button_row(box, [
+            ("Go to this place's tab", "Open the tab where you can use the selected place", self.map_open_place),
+            ("Rent and move in here", "Sign a lease for the selected place for rent", self.map_rent),
+        ])
+
+    def refresh_map_places(self, keep=True):
+        if not hasattr(self, "place_list"):
+            return
+        kind = city_life.PLACE_KINDS[max(0, self.place_combo.get_active())][0]
+        here = self.data["city"]
+        allp = city_life.places(HOMES, EMPLOYMENT_ROLES, list(CITIES))
+        if kind == "care":
+            ps = [p for p in allp if p["kind"] == "work" and any(w in p["name"] for w in
+                                                                 ("School", "Preschool", "Hospital", "Doctors", "Clinic", "Dental"))]
+        else:
+            ps = [p for p in allp if kind == "all" or p["kind"] == kind]
+        ps.sort(key=lambda p: (0 if p["city"] == here else (city_distance(here, p["city"]) if p["city"] in CITIES else 99), p["name"]))
+        self._places = ps
+        rental = self._cl().get("rental")
+        rows = []
+        for p in ps:
+            km = city_distance(here, p["city"]) if p["city"] != here else 0
+            where = "here in " + here if not km else f"in {p['city']}, {km} km away"
+            mine = " This is your home." if p.get("rental") and p.get("rental") == rental else ""
+            rows.append(f"{p['name']}, {where}. {p['about']}{mine}")
+        self._fill_list(self.place_list, rows or ["No places of that kind."], keep_index=keep)
+
+    def _selected_place(self):
+        row = self.place_list.get_selected_row()
+        ps = getattr(self, "_places", [])
+        return ps[row.get_index()] if row is not None and row.get_index() < len(ps) else None
+
+    def map_open_place(self):
+        p = self._selected_place()
+        if not p:
+            return self.say("Choose a place first.")
+        tab = p.get("tab")
+        if tab == "map" or tab not in self.pages:
+            return self.say(f"{p['name']} in {p['city']}. {p['about']}")
+        self.notebook.set_current_page(self.notebook.page_num(self.pages[tab]))
+        if tab == "restaurants":
+            idx = next((i for i, v in enumerate(city_life.RESTAURANTS) if v["name"] == p["name"]), 0)
+            self.rest_combo.set_active(idx)
+        elif tab in ("mall", "store"):
+            stores, combo, _l = getattr(self, f"_shop_{tab}")
+            combo.set_active(next((i for i, s in enumerate(stores) if s["name"] == p["name"]), 0))
+        self.say(f"{p['name']} in {p['city']}. {p['about']}", urgent=False)
+
+    def map_rent(self):
+        p = self._selected_place()
+        if not p or not p.get("rental"):
+            return self.say("Choose a place that is for rent. Show Places to live to see them.")
+        r = next(x for x in city_life.RENTALS if x["id"] == p["rental"])
+        if self._cl().get("rental") == r["id"]:
+            return self.say(f"You already live at {r['name']}.")
+        if not self._checkout(r["rent"], f"the first month's rent at {r['name']}"):
+            return False
+        ok, msg = city_life.rent_place(self.data, r["id"])
+        self.data["home"].setdefault("fingerprint_enrolled", True)
+        if self.snd():
+            self.sound.effect_named("lease_sign", 0.7)
+            self.sound.later(900, lambda: self.sound.effect_named("keys_jingle", 0.6))
+        self.save()
+        self.refresh_all()
+        self.say(msg + self._paid_note())
+        return ok
+
+    # ---- Journal: the 8 questions about your day ----------------------------------
+    def _build_journal_questions(self, box):
+        self._heading(box, "Today's 8 questions about your day:")
+        self._button_row(box, [("Answer today's _8 questions", "Answer 8 multiple-choice questions about your day, your job and more",
+                                self.journal_answer_questions)])
+        self.journal_answers = self._list(box, "Your answers", "Your answers to the day's questions", 160)
+
+    def refresh_journal_answers(self):
+        if not hasattr(self, "journal_answers"):
+            return
+        days = getattr(self, "_journal_days", None) or [life_world.today()]
+        idx = max(0, self.journal_day_combo.get_active()) if hasattr(self, "journal_day_combo") else 0
+        day = days[min(idx, len(days) - 1)]
+        ans = self._cl()["journal_answers"].get(day, [])
+        self._fill_list(self.journal_answers, [f"{i + 1}. {a['q']} {a['a']}." for i, a in enumerate(ans)]
+                        or ["Not answered yet for this day. Press Answer today's 8 questions."], keep_index=False)
+
+    def journal_answer_questions(self):
+        j = self.data["journal"]
+        life_world.journal_money(j, self.money_total())
+        day = life_world.today()
+        qs = city_life.journal_questions(self.data, j["earned"].get(day, 0), j["spent"].get(day, 0))
+        choices = []
+        for i, q in enumerate(qs):
+            c = self._ask_choice(f"Journal question {i + 1} of 8", f"Question {i + 1} of 8: {q['q']}", q["options"],
+                                 "Answer 8 questions about your day. Choose the answer that fits best." if i == 0 else "")
+            if c is None:
+                self.say("You can answer the journal questions later.")
+                return False
+            choices.append(c)
+        story = city_life.record_journal_answers(self.data, day, qs, choices)
+        life_world.journal_add(j, "Today's 8 questions answered: " + story, kind="checkin")
+        if self.snd():
+            self.sound.effect_named("class_writing", 0.6)
+        self.save()
+        self.refresh_journal()
+        self.say("Your answers are saved in today's journal. " + story)
+        return True
+
+
+class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_default_size(980, 760)
@@ -3256,6 +4059,9 @@ class TruckWindow(Gtk.ApplicationWindow):
             ("classes", "Classes: A_rchery and College", self.build_classes),
             ("journal", "Daily Journal and Life (_Q)", self.build_journal),
             ("town", "Town Pla_za: Schools and Hospital", self.build_town),
+            ("restaurants", "Restaurants, Bars & Clubs (_1)", self.build_restaurants),
+            ("travel", "Airport, Train & Bus (_2)", self.build_travel),
+            ("fun", "Music & Movies (_3)", self.build_fun),
             ("jail", "Ja_il", self.build_jail), ("court", "Co_urthouse", self.build_court),
             ("bank_phone", "_Bank & Phone", self.build_bank_phone),
             ("map", "_Map", self.build_map), ("stats", "_Stats", self.build_stats),
@@ -3452,10 +4258,11 @@ class TruckWindow(Gtk.ApplicationWindow):
         box.pack_start(row, False, False, 0)
         self.emp_status = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.emp_status, False, False, 0)
+        self._jobs_category_row(box)
         self.emp_list = self._list(
             box,
             "Career employment openings",
-            "Choose a steady job to get hired. Starter jobs need no degree; degree jobs unlock after you graduate from College on the Classes tab. Press Enter or Apply & Get Hired.",
+            "Choose a steady job. Pass a 4-question interview (3 right) to get hired. Starter jobs need no degree; degree jobs unlock after you graduate from College on the Classes tab. Press Enter or Apply & Get Hired.",
             180,
             self.apply_career_job,
         )
@@ -3509,7 +4316,8 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.emp_status.set_text(emp_txt)
         if hasattr(self, "emp_list"):
             rows = []
-            for role in EMPLOYMENT_ROLES:
+            self._emp_roles = self._filtered_roles()
+            for role in self._emp_roles:
                 if emp.get("hired") and emp.get("role_id") == role["id"]:
                     tag = "Current job"
                 elif role.get("degree"):
@@ -3541,8 +4349,19 @@ class TruckWindow(Gtk.ApplicationWindow):
         row = self.emp_list.get_selected_row()
         if row is None:
             return False
-        role = EMPLOYMENT_ROLES[row.get_index()]
+        roles = getattr(self, "_emp_roles", EMPLOYMENT_ROLES)
+        if row.get_index() >= len(roles):
+            return False
+        role = roles[row.get_index()]
+        emp = self.data["employment"]
+        if emp.get("hired") and emp.get("role_id") == role["id"]:
+            self.say(f"You already work as a {role['title']} at {role['employer']}. Press Work Shift.")
+            return False
+        if has_degree_for_role(self.data, role) and not self.run_interview(role):
+            return False
         ok, msg = hire_career_role(self.data, role)
+        if ok:
+            msg = getattr(self, "_interview_note", "") + msg
         if not ok:
             if self.snd():
                 self.sound.effect_named("warning", 0.6)
@@ -4475,13 +5294,18 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.store_list = Gtk.ListBox()
         name_widget(self.store_list, "Open World Store", "Select an item and press Enter or Buy selected")
         self.store_list.connect("row-activated", lambda _l, _r: self.buy_store_selected())
-        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc = Gtk.ScrolledWindow()
+        sc.set_min_content_height(220)
         sc.add(self.store_list)
-        box.pack_start(sc, True, True, 0)
+        box.pack_start(sc, False, True, 0)
         row = Gtk.Box(spacing=8)
         row.pack_start(big_button("_Buy selected", "Purchase the selected item", self.buy_store_selected), False, False, 0)
         box.pack_start(row, False, False, 0)
-        return box
+        self._shop_section(box, city_life.TOWN_SHOPS, "store",
+                           "Main Street shops in Maple Ridge: hardware, pharmacy, garden, appliances, auto parts and more:")
+        outer = Gtk.ScrolledWindow()
+        outer.add(box)
+        return outer
 
     def refresh_store(self):
         h = self.data["home"]
@@ -4586,10 +5410,16 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.mall_list = Gtk.ListBox()
         name_widget(self.mall_list, "Open World Mall & Grocery Market", "Select a grocery or mall item and press Enter or Buy Selected")
         self.mall_list.connect("row-activated", lambda _l, _r: self.buy_mall_selected())
-        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc = Gtk.ScrolledWindow()
+        sc.set_min_content_height(220)
         sc.add(self.mall_list)
-        box.pack_start(sc, True, True, 0)
-        return box
+        box.pack_start(sc, False, True, 0)
+        self._shop_section(box, city_life.MALL_STORES, "mall",
+                           f"Mall stores ({len(city_life.MALL_STORES)} shops): furniture, clothing, shoes, sports, technology, jewelry, "
+                           "books, lingerie, bath and body, toys, baby clothes and more:")
+        outer = Gtk.ScrolledWindow()
+        outer.add(box)
+        return outer
 
     def refresh_mall(self):
         inv = self.data["inventory"]
@@ -5679,6 +6509,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         p_row.pack_start(big_button("Mobile Ban_k App", "Check bank account from smartphone", self.phone_mobile_bank), False, False, 0)
         p_row.pack_start(big_button("Hang _Up", "End active phone call", self.phone_hang_up), False, False, 0)
         box.pack_start(p_row, False, False, 0)
+        self._build_bank_extras(box)
         return sc_win
 
     def refresh_bank_phone(self):
@@ -5707,6 +6538,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             self.phone_info.set_text(f"Active Phone: {ph['model_name']} (#{ph['number']}, tier {ph['tier']}). Latest SMS: {latest}")
         else:
             self.phone_info.set_text("No in-game phone owned yet. Buy a Flip Phone ($95), Smartphone ($380), or Flagship Pro ($890) below or in Store (Alt+E).")
+        self._refresh_bank_extras()
 
     def open_bank_account(self):
         bank = self.data["bank"]
@@ -5887,14 +6719,17 @@ class TruckWindow(Gtk.ApplicationWindow):
         t.get_style_context().add_class("title")
         box.pack_start(t, False, False, 0)
         self.map_area = Gtk.DrawingArea()
-        self.map_area.set_size_request(400, 300)
+        self.map_area.set_size_request(400, 320)
         self.map_area.connect("draw", self.draw_map)
         name_widget(self.map_area, "Map picture. The list below says the same thing in words.")
         box.pack_start(self.map_area, True, True, 0)
         self.map_text = Gtk.Label(xalign=0, wrap=True, selectable=True)
         self.map_text.set_can_focus(True)
         box.pack_start(self.map_text, False, False, 0)
-        return box
+        self._build_map_places(box)
+        outer = Gtk.ScrolledWindow()
+        outer.add(box)
+        return outer
 
     def draw_map(self, w, cr):
         W, H = w.get_allocated_width(), w.get_allocated_height()
@@ -5936,6 +6771,7 @@ class TruckWindow(Gtk.ApplicationWindow):
                 parts.append(f"{c}: {city_distance(here, c)} km.")
         self.map_text.set_text(" ".join(parts))
         self.map_area.queue_draw()
+        self.refresh_map_places()
 
     def build_stats(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
@@ -6076,6 +6912,9 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.refresh_build()
         self.refresh_pets()
         self.refresh_classes()
+        self.refresh_restaurants()
+        self.refresh_travel()
+        self.refresh_fun()
         self.refresh_map()
         self.refresh_stats()
         self.update_hud_labels()
@@ -6151,11 +6990,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         return row
 
     def _pay(self, price, what):
-        if price > self.data["money"]:
-            self.say(f"{what} costs {money(price)}. You have {money(self.data['money'])}.")
-            return False
-        self.data["money"] = round(self.data["money"] - price, 2)
-        return True
+        return self._checkout(price, what)
 
     def _ask_text(self, title, question, default=""):
         dlg = Gtk.Dialog(title=title, transient_for=self, modal=True)
@@ -6678,6 +7513,7 @@ class TruckWindow(Gtk.ApplicationWindow):
             ("Write a journal _note", "Write your own note in today's journal", self.journal_write_note),
             ("Read today's summary", "Hear how much you earned and spent today and how you feel", self.journal_summary),
         ])
+        self._build_journal_questions(box)
         self._heading(box, "How you are doing (from LifePulse Atlas):")
         self.life_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.life_info, False, False, 0)
@@ -6739,6 +7575,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         last = self.journal_list.get_row_at_index(max(0, len(lines) - 1))
         if last is not None:
             self.journal_list.select_row(last)
+        self.refresh_journal_answers()
 
     def journal_write_note(self):
         text = self._ask_text("Journal note", "Write a note for today's journal:")
@@ -7607,6 +8444,7 @@ class TruckWindow(Gtk.ApplicationWindow):
         self.check_new_players()
         msg = self.check_daily_streak(announce=announce)
         self.check_pregnancy_updates()
+        self.check_player_texts()
         sick = [p for p in self.data.get("pets", []) if (decay_pet(p) or True) and p["health"] < 40]
         for p in sick:
             key = f"sick_{p['name']}_{today_str()}"
@@ -7628,6 +8466,13 @@ class TruckWindow(Gtk.ApplicationWindow):
                 self.sound.scene("page_" + key, 0.3 if key == "pets" else 0.22, loop=True)
             elif key == "classes" and not self.trip:
                 self.sound.scene("page_college", 0.2, loop=True)
+            elif key in CITY_SCENES and not self.trip:
+                name, vol = CITY_SCENES[key]
+                if key == "restaurants" and hasattr(self, "rest_combo"):
+                    name = {"club": "club_music", "bar": "bar_crowd"}.get(self._venue()["kind"], "restaurant")
+                elif key == "travel" and hasattr(self, "travel_combo"):
+                    name = self._mode()["sounds"][0]
+                self.sound.scene(name, vol, loop=True)
             elif key == "home" and not self.trip:
                 self.room_sound(250)
             elif not self.trip:

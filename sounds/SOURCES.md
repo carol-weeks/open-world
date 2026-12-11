@@ -142,3 +142,22 @@ Real recordings only, mastered into 22050 Hz, 16-bit stereo PCM WAV.
 - `archery_draw.wav`: `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Course Fabric 1.wav` (CC0 1.0), the archer's sleeve as the string is drawn.
 - `archery_hit.wav`, `archery_hit_2.wav`, `archery_hit_3.wav`: `lavender-cc0-sounds/100-CC0-wood-metal-SFX/wood_hit_01.ogg`, `wood_hit_03.ogg`, `wood_hit_05.ogg` (CC0 1.0), an arrow striking the target boss.
 - The arrow's flight reuses `pass_whoosh.wav`, a miss reuses `grass_step.wav`.
+
+## City Life: restaurants, bars, clubs, travel, concerts, movies and shops (2.12.0)
+
+Real recordings only, mastered into 44100 Hz, 16-bit stereo PCM WAV with no filtering (so nothing sounds muffled), level-matched, with seamless loops for the places you stay in.
+
+- `restaurant.wav`: Wikimedia Commons `File:Restaurant ambience.ogg` by stephan (Public Domain), made into a seamless loop.
+- `bar_crowd.wav`: the same recording (a different stretch) with `glass_clink` layered in.
+- `glass_clink.wav`, `glass_clink_2.wav`: `free-sfx-library`, `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Glass Glasses 1.wav` (CC0 1.0).
+- `silverware.wav`, `silverware_2.wav`, `silverware_3.wav`: `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Silverware 1, 2 and 5.wav` (CC0 1.0).
+- `hangers.wav`: `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Coat Hangers.wav` (CC0 1.0).
+- `popcorn.wav`: `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Crinkle Plastic 1.wav` (CC0 1.0), a crinkly snack bag.
+- `shop_bell.wav`, `shop_bell_2.wav`: `lavender-cc0-sounds/100-CC0-SFX/bell_01.ogg` and `bell_03.ogg` (CC0 1.0).
+- `card_tap.wav`: `lavender-cc0-sounds/kenney_casinoaudio/Audio/cardShove1.ogg` by Kenney (CC0 1.0), a card sliding into the reader.
+- `club_music.wav`: Wikimedia Commons `File:Jersey club 4 bar sample.ogg` by Zanahary (CC0), looped.
+- `concert_crowd.wav`, `cinema.wav`: Wikimedia Commons `File:Festival concert people crowd.ogg` by stephan (Public Domain); the cinema is its quietest stretch of people talking.
+- `airport.wav`: Wikimedia Commons `File:Sound inside Tocumen airport in Panama.flac` by Wilfredo Rodríguez (CC0), a lossless recording.
+- `train.wav`: Wikimedia Commons `File:Taiwan railways EP727 train cars sounds.ogg` by Jidanni (CC0).
+- `bus.wav`: Wikimedia Commons `File:Tram doors open and close hiss and beeping.ogg` by stephan (Public Domain), doors hissing open and closing as you board.
+- Not used because they sounded muffled or clipped: a Munich bus recording (16 kbps), two British train recordings, and the old `Detroit62.ogg` diesel file.

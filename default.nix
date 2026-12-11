@@ -3,7 +3,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "open-world";
-  version = "2.11.0";
+  version = "2.12.0";
   format = "other";
   src = ./.;
 
@@ -22,6 +22,7 @@ pkgs.python3Packages.buildPythonApplication {
     mkdir -p $out/share/open-world/sounds
     install -Dm644 app_voices.py $out/share/open-world/app_voices.py
     install -Dm644 life_world.py $out/share/open-world/life_world.py
+    install -Dm644 city_life.py $out/share/open-world/city_life.py
     install -Dm755 open_world.py $out/bin/open-world
     install -Dm644 open-world.desktop $out/share/applications/open-world.desktop
     cp -r sounds/. $out/share/open-world/sounds/
