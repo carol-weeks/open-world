@@ -269,19 +269,19 @@ NEW_ROLES = [
 # More farm animals for the Farm Animal Market.
 # ---------------------------------------------------------------------------
 NEW_FARM_ANIMALS = [
-    {"id": "duck", "name": "Duck", "price": 250, "product": "duck eggs", "value": 35, "sound": "place_lake",
+    {"id": "duck", "name": "Duck", "price": 250, "product": "duck eggs", "value": 35, "sound": "farm_duck",
      "about": "Ducks love the pond and lay large eggs."},
-    {"id": "rabbit", "name": "Angora Rabbit", "price": 200, "product": "soft angora wool", "value": 30, "sound": "grass_step",
+    {"id": "rabbit", "name": "Angora Rabbit", "price": 200, "product": "soft angora wool", "value": 30, "sound": "farm_rabbit",
      "about": "A fluffy rabbit whose soft wool is combed out and sold."},
-    {"id": "sheep", "name": "Sheep", "price": 800, "product": "wool", "value": 90, "sound": "place_farm_2",
+    {"id": "sheep", "name": "Sheep", "price": 800, "product": "wool", "value": 90, "sound": "farm_sheep",
      "about": "Sheep give warm wool for yarn and sweaters."},
-    {"id": "pig", "name": "Pig", "price": 900, "product": "rich compost for gardeners", "value": 80, "sound": "place_farm",
+    {"id": "pig", "name": "Pig", "price": 900, "product": "rich compost for gardeners", "value": 80, "sound": "farm_pig",
      "about": "Pigs turn scraps into compost that gardeners buy."},
-    {"id": "beehive", "name": "Honeybee Hive", "price": 1000, "product": "honey", "value": 120, "sound": "outdoors",
+    {"id": "beehive", "name": "Honeybee Hive", "price": 1000, "product": "honey", "value": 120, "sound": "farm_bees",
      "about": "A hive of honeybees that makes honey and helps your crops grow."},
-    {"id": "alpaca", "name": "Alpaca", "price": 2200, "product": "alpaca fiber", "value": 190, "sound": "grass_step_2",
+    {"id": "alpaca", "name": "Alpaca", "price": 2200, "product": "alpaca fiber", "value": 190, "sound": "farm_alpaca",
      "about": "Gentle alpacas grow soft, warm fiber."},
-    {"id": "horse", "name": "Horse", "price": 3500, "product": "riding lesson fees", "value": 300, "sound": "footstep_3",
+    {"id": "horse", "name": "Horse", "price": 3500, "product": "riding lesson fees", "value": 300, "sound": "farm_horse",
      "about": "Give riding lessons to visitors on your farm."},
 ]
 FARM_ANIMAL_ABOUT = {

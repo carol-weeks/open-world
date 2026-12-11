@@ -448,6 +448,9 @@ P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
 Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Daily Journal and Life, Town Plaza, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
 Alt+1: Restaurants, Bars and Clubs.  Alt+2: Airport, Train and Bus.  Alt+3: Music and Movies.
 
+New in 2.13.0, Livestock Market:
+On the Store tab (Alt+E), the Willow Farm Livestock Market sells chickens, ducks, angora rabbits, goats, sheep, pigs, honeybee hives, dairy cows, alpacas and horses. Select an animal and press Hear this animal to hear it. If you have no farm yet, your first animal can come with a ready Starter Farm at Willow Farm for $2,500. Collect and sell what your animals make on the Build tab (Alt+W). Every farm animal now has its own clear, full-quality recording.
+
 New in 2.12.0, City Life:
 Mall (Alt+A): 20 stores, including furniture, clothing, shoes, sports, technology, jewelry, books, lingerie and sleepwear, bath and body, toys, baby clothes, kids' clothing, beauty, musical instruments, video games, home goods, eyewear, candy, party supplies and a phone store. Store (Alt+E): Main Street shops for hardware, the pharmacy, a garden center, appliances, auto parts, office supplies, a dollar store and farm supply.
 Pay with cash or your bank card. On Bank and Phone (Alt+B), choose a finger as your fingerprint PIN and press Get my bank card. Each time you pay by card, the reader asks which finger you scan. Three wrong fingers lock the card until you unlock it at the bank. You can also deposit, withdraw, or move to and from savings any amount you type.
@@ -3964,6 +3967,84 @@ class CityLifePages:
         self.say(msg + self._paid_note())
         return ok
 
+    # ---- 2.13.0: Willow Farm Livestock Market (Store tab) -------------------------
+    def _build_livestock(self, box):
+        self._heading(box, f"{city_life.LIVESTOCK_MARKET['name']}: buy farm animals to start or grow your farm:")
+        self.livestock_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.livestock_info, False, False, 0)
+        self.livestock_list = self._list(box, "Farm animals for sale", "Select an animal to hear about it, then press Enter or Buy this animal", 220,
+                                         self.livestock_buy)
+        self.livestock_list.connect("row-selected", lambda _l, r: self._livestock_selected(r))
+        self._button_row(box, [
+            ("Buy this animal", "Buy the selected farm animal for your farm", self.livestock_buy),
+            ("Hear this animal", "Play the sound the selected animal makes", self.livestock_hear),
+        ])
+
+    def refresh_livestock(self):
+        if not hasattr(self, "livestock_list"):
+            return
+        farms = city_life.finished_farms(self.data)
+        if farms:
+            f = farms[0]
+            herd = ", ".join(f"{n} {a['name'].lower()}" for a in FARM_ANIMALS for n in [f.get("animals", {}).get(a["id"], 0)] if n)
+            self.livestock_info.set_text(f"Animals you buy go to {f['name']} in {f['city']}. Your animals there: {herd or 'none yet'}.")
+        else:
+            self.livestock_info.set_text(
+                f"You do not have a farm yet. Your first animal can come with a Starter Farm at {city_life.STARTER_FARM['city']} "
+                f"for {money(city_life.STARTER_FARM['price'])}: {city_life.STARTER_FARM['about']}. Or build your own farm on the Build tab (Alt+W).")
+        self._fill_list(self.livestock_list, [f"{a['name']} - {money(a['price'])}. Gives {a['product']} worth {money(a['value'])} "
+                                              f"each time you collect. {a.get('about', '')}" for a in FARM_ANIMALS])
+
+    def _livestock_selected(self, row):
+        """While you arrow through the animals, each one makes its sound."""
+        if row is not None and row.has_focus() and self.snd():
+            self.sound.effect_named(FARM_ANIMALS[row.get_index()]["sound"], 0.6)
+
+    def livestock_hear(self):
+        row = self.livestock_list.get_selected_row()
+        if row is None:
+            return self.say("Choose an animal first.")
+        a = FARM_ANIMALS[row.get_index()]
+        if self.snd():
+            self.sound.effect_named(a["sound"], 0.8)
+        self.say(f"This is the {a['name'].lower()}. {a.get('about', '')}", urgent=False)
+
+    def livestock_buy(self):
+        if not self.check_not_handcuffed():
+            return False
+        row = self.livestock_list.get_selected_row()
+        if row is None:
+            self.say("Choose an animal first.")
+            return False
+        a = FARM_ANIMALS[row.get_index()]
+        start = False
+        price = a["price"]
+        if not city_life.finished_farms(self.data):
+            c = self._ask_choice("Start your farm?", f"You do not have a farm yet. Start a Starter Farm at "
+                                 f"{city_life.STARTER_FARM['city']} for {money(city_life.STARTER_FARM['price'])}, with your "
+                                 f"{a['name'].lower()}? That is {money(price + city_life.STARTER_FARM['price'])} in all.",
+                                 ["Yes, start my farm", "No, not now"])
+            if c != 0:
+                self.say("No farm started. You can build your own farm on the Build tab (Alt+W).")
+                return False
+            start = True
+            price += city_life.STARTER_FARM["price"]
+        what = f"a {a['name'].lower()}" + (" and a Starter Farm" if start else "")
+        if not self._checkout(price, what):
+            return False
+        farm, msg = city_life.buy_livestock(self.data, a, [x["id"] for x in FARM_ANIMALS], start)
+        if start:
+            self.notify(f"You started {farm['name']} at {farm['city']}.", None)
+        if self.snd():
+            self.sound.cash()
+            self.sound.later(500, lambda: self.sound.effect_named(a["sound"], 0.8))
+            if start:
+                self.sound.later(2200, lambda: self.sound.effect_named("fanfare", 0.5))
+        self.save()
+        self.refresh_all()
+        self.say(f"You bought {what} for {money(price)}. {msg}" + self._paid_note())
+        return True
+
     # ---- Journal: the 8 questions about your day ----------------------------------
     def _build_journal_questions(self, box):
         self._heading(box, "Today's 8 questions about your day:")
@@ -5303,8 +5384,10 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
         box.pack_start(row, False, False, 0)
         self._shop_section(box, city_life.TOWN_SHOPS, "store",
                            "Main Street shops in Maple Ridge: hardware, pharmacy, garden, appliances, auto parts and more:")
+        self._build_livestock(box)
         outer = Gtk.ScrolledWindow()
         outer.add(box)
+        box.set_focus_vadjustment(outer.get_vadjustment())
         return outer
 
     def refresh_store(self):
@@ -5419,6 +5502,7 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
                            "books, lingerie, bath and body, toys, baby clothes and more:")
         outer = Gtk.ScrolledWindow()
         outer.add(box)
+        box.set_focus_vadjustment(outer.get_vadjustment())
         return outer
 
     def refresh_mall(self):
@@ -6729,6 +6813,7 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
         self._build_map_places(box)
         outer = Gtk.ScrolledWindow()
         outer.add(box)
+        box.set_focus_vadjustment(outer.get_vadjustment())
         return outer
 
     def draw_map(self, w, cr):
@@ -6915,6 +7000,7 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
         self.refresh_restaurants()
         self.refresh_travel()
         self.refresh_fun()
+        self.refresh_livestock()
         self.refresh_map()
         self.refresh_stats()
         self.update_hud_labels()
@@ -6925,6 +7011,7 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
         sc_win = Gtk.ScrolledWindow()
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
         sc_win.add(box)
+        box.set_focus_vadjustment(sc_win.get_vadjustment())
         title = Gtk.Label(xalign=0, wrap=True)
         title.get_style_context().add_class("title")
         setattr(self, title_attr, title)
@@ -7774,7 +7861,7 @@ class TruckWindow(CityLifePages, Gtk.ApplicationWindow):
             ("Plant crops", "Plant the chosen crop in every empty field", self.plant_crops),
             ("Harvest and sell", "Harvest ripe fields and sell the crop", self.harvest_crops),
         ])
-        self._heading(box, "4. Farm Animal Market (for a finished farm):")
+        self._heading(box, "4. Farm Animal Market (for a finished farm; or start a farm at the Livestock Market on the Store tab):")
         self.animal_combo, _ = self._combo(box, "Farm _animal:", [f"{a['name']} - {money(a['price'])}, gives "
                                                                    f"{a['product']} worth {money(a['value'])}"
                                                                    for a in FARM_ANIMALS],

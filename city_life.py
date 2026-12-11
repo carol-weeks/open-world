@@ -15,7 +15,7 @@ import os
 import random
 import time
 
-VERSION = "2.12.0"
+VERSION = "2.13.0"
 
 # ---------------------------------------------------------------------------
 # More college majors. Each lesson: [fact, question, right answer, wrong, wrong].
@@ -1419,6 +1419,8 @@ def places(homes, roles, cities):
         st = m["stations"] or list(cities)
         out.append({"name": m["name"], "city": st[0], "kind": "travel", "tab": "travel",
                     "about": f"{m['about']} Stops in: {', '.join(st)}."})
+    out.append({"name": LIVESTOCK_MARKET["name"], "city": LIVESTOCK_MARKET["city"], "kind": "shop", "tab": "store",
+                "about": "Buy chickens, ducks, rabbits, goats, sheep, pigs, honeybees, cows, alpacas and horses to start or grow your farm."})
     out.append({"name": CINEMA["name"], "city": CINEMA["city"], "kind": "fun", "tab": "fun",
                 "about": "Twelve screens with audio description and captions."})
     for c in CONCERTS:
@@ -1439,6 +1441,49 @@ def rent_place(d, rental_id):
     h["rental_city"] = r["city"]
     return True, (f"You signed the lease for {r['name']} in {r['city']}. Rent is {money_text(r['rent'])} a month, "
                   "paid on the Bank and Phone tab. You now live here.")
+
+
+# ---------------------------------------------------------------------------
+# 2.13.0: the Willow Farm Livestock Market. Buy farm animals any time; if you have no farm yet,
+# your first animal comes with a ready Starter Farm.
+# ---------------------------------------------------------------------------
+LIVESTOCK_MARKET = {"name": "Willow Farm Livestock Market", "city": "Willow Farm"}
+STARTER_FARM = {"price": 2500, "city": "Willow Farm", "fields": 2,
+                "about": "two acres of pasture, a red barn, a chicken coop, fences and two small crop fields"}
+
+
+def finished_farms(d):
+    return [b for b in d.get("builds", []) if b.get("kind") == "farm" and b.get("done")]
+
+
+def start_starter_farm(d, animal_ids, now=None):
+    """Make a finished small farm at Willow Farm, ready for animals. Returns the new farm."""
+    name = f"{(d.get('driver') or 'My').split()[0]}'s Starter Farm".replace("My's", "My")
+    b = {"id": f"starter_farm_{int(now or time.time())}", "kind": "farm", "name": name, "city": STARTER_FARM["city"],
+         "size": "small", "stage": 6, "done": True, "starter": True, "fields": [None] * STARTER_FARM["fields"],
+         "animals": {a: 0 for a in animal_ids}, "collected": now or time.time()}
+    d.setdefault("builds", []).append(b)
+    return b
+
+
+def buy_livestock(d, animal, animal_ids, start_farm=False, now=None):
+    """Put a bought animal on your farm (the first finished farm). Returns (farm, message).
+    The caller takes the money first: the animal's price, plus the Starter Farm when start_farm is True."""
+    farms = finished_farms(d)
+    note = ""
+    if not farms:
+        if not start_farm:
+            return None, "You need a farm first. Choose to start a Starter Farm, or build one on the Build tab."
+        farm = start_starter_farm(d, animal_ids, now)
+        note = (f"You started {farm['name']} at {STARTER_FARM['city']}: {STARTER_FARM['about']}. ")
+    else:
+        farm = farms[0]
+    farm.setdefault("animals", {})
+    farm["animals"][animal["id"]] = farm["animals"].get(animal["id"], 0) + 1
+    n = farm["animals"][animal["id"]]
+    return farm, (f"{note}Your new {animal['name'].lower()} is settling in at {farm['name']}. "
+                  f"You have {n} {animal['name'].lower()}{'s' if n > 1 else ''} there. "
+                  f"Collect and sell {animal['product']} on the Build tab.")
 
 
 def merge_into_game(game):

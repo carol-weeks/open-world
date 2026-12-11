@@ -241,6 +241,44 @@ def run(win):
         check(list(array.array("h", up)) == [0, 0, 50, -50, 100, -100, 150, -150, 200, -200, 100, -100], "upsample")
         check(list(array.array("h", RealSound._amb_raw_for(fake, "mono"))) == [5, 5, 6, 6], "mono to stereo")
 
+        # 2.13.0: Livestock Market on the Store tab starts a farm.
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["store"]))
+        win.data["builds"] = []
+        win.data["city_life"]["pay_with"] = "cash"
+        win.refresh_all()
+        pig = next(i for i, a in enumerate(ow.FARM_ANIMALS) if a["id"] == "pig")
+        win.livestock_list.select_row(win.livestock_list.get_row_at_index(pig))
+        answers.append(1)
+        check(not win.livestock_buy() and not win.data["builds"], "saying no starts no farm")
+        cash = win.data["money"]
+        answers.append(0)
+        check(win.livestock_buy(), "buy a pig and start a farm: " + status(win))
+        check(abs(win.data["money"] - (cash - 900 - cl.STARTER_FARM["price"])) < 0.001, "paid pig and starter farm")
+        farm = win.data["builds"][0]
+        check(farm["done"] and farm["animals"]["pig"] == 1, f"farm: {farm}")
+        n = len(asked)
+        check(win.livestock_buy() and len(asked) == n and farm["animals"]["pig"] == 2, "second pig, no question")
+        check("Starter Farm" in win.livestock_info.get_text(), win.livestock_info.get_text())
+
+        # Accessibility: every control on every tab has a name a screen reader can read.
+        unnamed = []
+
+        def walk(w, tab):
+            if isinstance(w, (Gtk.Button, Gtk.ComboBox, Gtk.Entry, Gtk.ListBox, Gtk.CheckButton, Gtk.SpinButton)):
+                acc = w.get_accessible()
+                name = acc.get_name() if acc else ""
+                if not name and isinstance(w, Gtk.Button):
+                    name = w.get_label() or ""
+                if not (name or "").strip():
+                    unnamed.append(f"{tab}: {type(w).__name__}")
+            if isinstance(w, Gtk.Container):
+                for c in w.get_children():
+                    walk(c, tab)
+        for i in range(win.notebook.get_n_pages()):
+            page = win.notebook.get_nth_page(i)
+            walk(page, win.notebook.get_tab_label(page).get_text())
+        check(not unnamed, f"controls without a name: {unnamed[:15]} ({len(unnamed)})")
+
         win.save()
         with open(ow.SAVE_FILE) as f:
             saved = json.load(f)
