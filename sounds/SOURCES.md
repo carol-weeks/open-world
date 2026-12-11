@@ -161,3 +161,15 @@ Real recordings only, mastered into 44100 Hz, 16-bit stereo PCM WAV with no filt
 - `train.wav`: Wikimedia Commons `File:Taiwan railways EP727 train cars sounds.ogg` by Jidanni (CC0).
 - `bus.wav`: Wikimedia Commons `File:Tram doors open and close hiss and beeping.ogg` by stephan (Public Domain), doors hissing open and closing as you board.
 - Not used because they sounded muffled or clipped: a Munich bus recording (16 kbps), two British train recordings, and the old `Detroit62.ogg` diesel file.
+
+## Farm animals and the Livestock Market (2.13.0)
+
+Real recordings only, mastered into 44100 Hz, 16-bit stereo PCM WAV with no filtering. Each animal has its own sound.
+
+- `farm_chicken.wav`, `farm_cow.wav`, `farm_goat.wav`, `farm_horse.wav`: Wikimedia Commons `File:Chicken in Antefasy.wav`, `Cow in Antefasy.wav`, `Goat in Antefasy.wav`, `Horse in Antefasy.wav` by Gasybeaugosse2020 (CC0), lossless; the first three are now full quality instead of 22050 Hz.
+- `farm_duck.wav`: Wikimedia Commons `File:Duck in Vezo.ogg` by Gasybeaugosse2020 (CC0). `farm_duck_2.wav`: `File:Ducks snatching.ogg` by Bert76 (CC0).
+- `farm_sheep.wav`: Wikimedia Commons `File:Sheep bleating.ogg` by earthcalling (Public Domain).
+- `farm_pig.wav`: Wikimedia Commons `File:618483 foleyhaven piglet-squeal-01.flac` by Foleyhaven (CC0), lossless.
+- `farm_bees.wav`: Wikimedia Commons `File:Honeybee-hive.ogg` by Skinkie (CC0).
+- `farm_rabbit.wav`: Wikimedia Commons `File:Rabbit oinks and squeaks.wav` by kessir (CC0), lossless.
+- `farm_alpaca.wav`: no alpaca recording exists in these libraries, so the alpaca plays soft fiber being handled: `lavender-cc0-sounds/BB_Retail Therapy Sample Pack/Course Fabric 2.wav` (CC0 1.0).

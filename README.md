@@ -26,6 +26,12 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.13.0: Livestock Market
+
+- On the Store tab (Alt+E), the Willow Farm Livestock Market sells ten kinds of farm animals. If you have no farm yet, your first animal can come with a ready Starter Farm at Willow Farm for $2,500.
+- Every farm animal has its own clear, full-quality recording (44.1 kHz). Hear each one before you buy.
+- Long pages now scroll to follow the keyboard focus, and a test checks that every control on every tab has a name for screen readers.
+
 ## New in 2.12.0: City Life
 
 - **Mall** (Alt+A): 20 stores, including furniture, clothing, sports, technology, jewelry, books, lingerie and sleepwear, bath and body, toys and baby clothes. **Store** (Alt+E): eight Main Street shops.

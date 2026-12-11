@@ -194,6 +194,34 @@ class CityLifeTests(unittest.TestCase):
         self.assertTrue(d["home"]["apt_rented"])
         self.assertEqual(d["home"]["rent_due"], 1100)
 
+    def test_livestock_market_starts_a_farm(self):
+        import open_world as ow
+        d = player()
+        d["driver"] = "Carol Weeks"
+        d["builds"] = []
+        ids = [a["id"] for a in ow.FARM_ANIMALS]
+        duck = next(a for a in ow.FARM_ANIMALS if a["id"] == "duck")
+        farm, msg = cl.buy_livestock(d, duck, ids)
+        self.assertIsNone(farm)
+        self.assertIn("farm first", msg)
+        farm, msg = cl.buy_livestock(d, duck, ids, start_farm=True)
+        self.assertTrue(farm["done"] and farm["kind"] == "farm" and farm["name"] == "Carol's Starter Farm")
+        self.assertEqual(farm["animals"]["duck"], 1)
+        self.assertIn("Starter Farm", msg)
+        farm2, msg = cl.buy_livestock(d, duck, ids)
+        self.assertIs(farm2, farm)
+        self.assertEqual(farm["animals"]["duck"], 2)
+        self.assertEqual(len(d["builds"]), 1)
+
+    def test_every_farm_animal_has_its_own_clear_sound(self):
+        import wave
+        import open_world as ow
+        sounds = [a["sound"] for a in ow.FARM_ANIMALS]
+        self.assertEqual(len(sounds), len(set(sounds)))
+        for s in sounds:
+            with wave.open(os.path.join(ow.SOUNDS_DIR, s + ".wav")) as w:
+                self.assertEqual(w.getframerate(), 44100, s)
+
     def test_old_saves_get_city_life(self):
         import json
         import open_world as ow
