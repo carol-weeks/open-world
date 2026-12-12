@@ -34,6 +34,10 @@ import urllib.request
 import wave
 
 import gi
+try:
+    import numpy as np  # makes the live engine mixer fast enough for full-quality 44100 Hz sound
+except ImportError:  # pragma: no cover - the game still runs without it
+    np = None
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
@@ -456,6 +460,8 @@ Alt+1: Restaurants, Bars and Clubs.  Alt+2: Airport, Train and Bus.  Alt+3: Musi
 
 Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.
 
+New in 2.15.0, clear sound: every sound in Open World was made again from its original recording at full quality (44100 Hz, uncompressed, with nothing filtered out), so nothing sounds muffled. Natural sounds like thunder, rain, punches, engines and the plane now use real recordings.
+
 New in 2.14.0:
 Library (Alt+4): listen to free audiobooks read by people, from LibriVox. Choose a book from the bookshelf of 33 classics, or type any title or author and press Enter to search thousands more. Open a book, choose a chapter and press Enter. Buttons: Play or pause, Resume my bookmark, Back or Forward 30 seconds, Previous or Next chapter, Where am I, and Stop. The book keeps playing while you play the rest of the game, the next chapter starts by itself, and every player keeps their own bookmarks. Needs an internet connection.
 Marina and Yacht Club (Alt+5): buy kayaks, paddleboards, jet skis, fishing boats, pontoons, sailboats, speedboats, cabin cruisers, yachts, fishing trawlers, tugboats, ferries, cargo ships and superyachts. Take your boat out for a work trip to earn money, or for fun: a sunset cruise, a picnic on Gull Island, a swim, fishing, or dolphin watching. Motorboats need a Boating License and yachts and ships need a Ship Captain's License; both are written tests here. Large boats and ships dock at the yacht club. The marina has jobs too.
@@ -708,11 +714,13 @@ class Sound:
             pos = self._eng_pos
             rpos = self._eng_rev_pos
             pts = self._eng_pts
-            n = self.ENG_BLOCK
+            n = self.ENG_BLOCK * max(1, self._eng_sr // 22050)
             dur = Gst.util_uint64_scale_int(n, Gst.SECOND, self._eng_sr)
             self._eng_pts = pts + dur
             if not active:
                 data = b"\x00" * (n * 4)
+            elif np is not None:
+                data = self._eng_mix_numpy(n, rate, mix, pos, rpos)
             else:
                 (il, ir), (rl, rr) = self._eng_banks.get(self._eng_kind, self._eng_banks["truck"])
                 li = len(il)
@@ -740,6 +748,32 @@ class Sound:
         buf.pts = pts
         buf.duration = dur
         src.emit("push-buffer", buf)
+
+    def _eng_mix_numpy(self, n, rate, mix, pos, rpos):
+        """The same engine mix as the loop below, done all at once with numpy (called with _eng_lock held)."""
+        banks = self.__dict__.setdefault("_eng_np", {})
+        kind = self._eng_kind if self._eng_kind in self._eng_banks else "truck"
+        if kind not in banks:
+            (il, ir), (rl, rr) = self._eng_banks[kind]
+            banks[kind] = tuple(np.frombuffer(a.tobytes(), dtype=np.int16).astype(np.float32) for a in (il, ir, rl, rr))
+        il, ir, rl, rr = banks[kind]
+        li, lr = len(il), len(rl)
+        steps = np.arange(n, dtype=np.float64)
+        p = (pos + rate * steps) % li
+        q = (rpos + rate * 0.92 * steps) % lr
+        i0 = p.astype(np.int64)
+        f = (p - i0).astype(np.float32)
+        i1 = (i0 + 1) % li
+        r0 = q.astype(np.int64)
+        g = (q - r0).astype(np.float32)
+        r1 = (r0 + 1) % lr
+        inv = 1.0 - mix
+        out = np.empty(n * 2, dtype=np.float32)
+        out[0::2] = (il[i0] + (il[i1] - il[i0]) * f) * inv + (rl[r0] + (rl[r1] - rl[r0]) * g) * mix
+        out[1::2] = (ir[i0] + (ir[i1] - ir[i0]) * f) * inv + (rr[r0] + (rr[r1] - rr[r0]) * g) * mix
+        self._eng_pos = (pos + rate * n) % li
+        self._eng_rev_pos = (rpos + rate * 0.92 * n) % lr
+        return np.clip(out, -32768, 32767).astype(np.int16).tobytes()
 
     def _on_amb_need_data(self, src, _length):
         with self._amb_lock:

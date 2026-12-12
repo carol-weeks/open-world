@@ -186,3 +186,21 @@ Mastered into 44100 Hz, 16-bit stereo PCM WAV with no filtering.
 - `arcade_coin.wav`: `lavender-cc0-sounds/80-CC0-RPG-SFX/item_coins_01.ogg` (CC0 1.0), real coins.
 - `arcade_hit.wav`, `arcade_miss.wav`, `arcade_win.wav`, `arcade_prize.wav`, `arcade_start.wav`: `lavender-cc0-sounds/MMRetroArcadeSoundsPack1_0_5/Misc/wav/Beep1, Beep4, KerChing1, Bell1, OldSchool3` (CC0 1.0), electronic arcade machine sounds from the lossless WAV versions.
 - Audiobooks in the Library stream from LibriVox (public domain recordings) through the Internet Archive; nothing is stored in the game.
+
+## Every sound re-made at full quality (2.15.0)
+
+Every older sound above was made again from its original recording at 44100 Hz, 16-bit stereo PCM WAV, uncompressed, with no low-pass filter (the older versions were cut down to 22050 Hz, which removed everything above 11 kHz and made them sound muffled). Levels are matched and loops are seamless. Where an older sound used a computer-made effect for something natural, it now uses a real recording:
+
+- Footsteps: Kenney Impact Sounds (concrete, grass, carpet) and Kenney RPG Audio (wood floors) (CC0).
+- Doors, locks, truck cab, jail door, seat belt, couch: Kenney RPG Audio and `lavender-cc0-sounds/100-CC0-SFX` and `100-CC0-wood-metal-SFX` (CC0). Gavels: real wood knocks from the same packs.
+- Crashes, punches, kicks, blocks: Kenney Impact Sounds metal, glass, plate and punch recordings, Kenney RPG cloth, `BB_Retail Therapy Sample Pack/Beefy Thud 1.wav` and `75-cc0-breaking-falling-hit-sfx` glass (CC0). Whooshes: `Micro Pack - Organic Wooshes` (CC0). Boxing bell: `100-CC0-SFX/bell_02.ogg` rung twice.
+- Rain and thunder: Wikimedia Commons `File:Thunderstorm after hot summer day 17 minutes 01 of 04.ogg` (Public Domain), plus `100-cc0-sfx-2/sfx100v2_thunder_01.ogg` (CC0).
+- Places: Wikimedia Commons `Waidachswald Oberschefflenz Abend 20250616 2005.ogg` (CC0), `363120 fractalstudios water-trickle.wav` (CC0), `Sunday in the city street noise1.ogg` and `noise2.ogg`, `Corner of a sheep field in summer.ogg`, `Medium rooster crowing.ogg`, `Gull 1.ogg`, `Boat by a wharf 3.ogg` (Public Domain), `lavender-cc0-sounds` water loops, `redeclipse-ambience/eerie_wind.ogg` and `bb - Fans and Drones/Outside.wav` (CC0).
+- Rooms and screens: `bb - Fans and Drones` (air vent, furnace, fans, dehumidifier, computer, refrigerator), `bb - Keyboard Sounds`, Wikimedia Commons `Shopping mall less crowded.ogg`, `Restaurant ambience.ogg`, `Ambient classroom mono.ogg` and `Festival concert people crowd.ogg` (Public Domain), and `100-cc0-sfx-2` construction, machine and highway loops.
+- Home and kitchen: the same `lavender-cc0-sounds` files listed in 2.6.0 to 2.9.0, now at full quality, and Wikimedia Commons `Pouring water in mug in sink.ogg` (Public Domain) for pouring and drinking.
+- Electronic sounds (phone, bank, notifications, fingerprint reader, turn signals, camera) stay electronic, from their original `sfx-kit`, `soundkit` and `plinkfx` files at full quality.
+- Bells, crowds and the rest: the same Wikimedia Commons originals listed above, now downloaded fresh and kept at full quality.
+- Engines: the cars use Wikimedia Commons `File:Rover-v8-rr79.ogg` (Public Domain), a real V8, in short seamless loops at different pitches for each car. The truck uses real diesel engines from Wikimedia Commons `File:Boat by a wharf 1.ogg` and `Boat by a wharf 3.ogg` by ezwa (Public Domain). (The old truck recording, `Detroit62.ogg`, was too dull, and the old car loops stopped near 1 kHz.) Starting up: OpenGameArt `generic_car_startengine.wav` (CC0). The live engine mixer now uses numpy, so it runs at full quality without slowing the game.
+- Plane: Wikimedia Commons `File:Sound of AN-24 airplane.ogg` (Public Domain), a real propeller airliner.
+- Horns, alarm clocks and applause: Wikimedia Commons `AirChime K5LA.ogg`, `Car Horn.wav` (CC0), `Alarm Clock (Directory.Audio).mp3`, `Mechanical Clock Ring (Directory.Audio).mp3` (CC0) and `Slow starting applause.ogg` (Public Domain).
+- Tire skids: no free real recording was found, so they use `plinkfx/vehicle/tire-screech-1.wav` and `-2.wav` (CC0), a clean computer-made screech, at full quality.

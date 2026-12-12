@@ -26,6 +26,10 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.15.0: clear sound
+
+Every one of the 259 sounds is now full quality: 44.1 kHz, 16-bit, uncompressed WAV, made from the original recordings with nothing filtered out. Engines, the plane, thunder, rain and fights use real recordings. The live engine mixer uses numpy so it stays fast. Sources are in `sounds/SOURCES.md`.
+
 ## New in 2.14.0: Library, Marina, Arcade and written license tests
 
 - **Library** (Alt+4): free audiobooks from LibriVox: a bookshelf of 33 classics, or search any title or author. Bookmarks for every player, and books keep playing while you play.
