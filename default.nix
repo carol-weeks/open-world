@@ -3,7 +3,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "open-world";
-  version = "2.14.0";
+  version = "2.15.0";
   format = "other";
   src = ./.;
 
@@ -15,7 +15,7 @@ pkgs.python3Packages.buildPythonApplication {
     pkgs.gtk3 pkgs.at-spi2-core pkgs.gsettings-desktop-schemas
     pkgs.gst_all_1.gstreamer pkgs.gst_all_1.gst-plugins-base pkgs.gst_all_1.gst-plugins-good pkgs.gst_all_1.gst-libav pkgs.glib-networking
   ];
-  propagatedBuildInputs = [ pkgs.python3Packages.pygobject3 ];
+  propagatedBuildInputs = [ pkgs.python3Packages.pygobject3 pkgs.python3Packages.numpy ];
 
   dontWrapGApps = true;
   installPhase = ''

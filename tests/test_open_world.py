@@ -29,7 +29,7 @@ class OpenWorldTests(unittest.TestCase):
                 self.assertEqual(w.getsampwidth(), 2, name)
                 self.assertGreater(w.getnframes(), 0, name)
                 if name.startswith(("punch", "kick", "heavy_hit", "block", "whoosh", "hurt", "ko_hit", "fight_bell", "arena_cheer", "page_", "mall_food_court", "grocery_scan", "shopping_bag", "coffee_", "fridge_", "eat_meal", "plane_", "fingerprint_", "door_", "place_", "room_", "outdoors", "rain")):
-                    self.assertEqual(w.getframerate(), 22050, name)
+                    self.assertEqual(w.getframerate(), 44100, name)
                     self.assertEqual(w.getnchannels(), 2, name)
 
     def test_save_roundtrip_isolated(self):
