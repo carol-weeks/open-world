@@ -1,5 +1,11 @@
 # Open World
 
+## New: church, family and joint banking
+
+- Visit a church in your town to worship and pray. Worship plays the church bells and improves mental health.
+- Use the Family and Joint Banking tab to see your spouse, children and household balance, care for children, and transfer joint funds to checking.
+- The new tabs are available from the notebook; Alt+7 opens Family and Joint Banking and Alt+8 opens Church.
+
 Primary owners: Carol Weeks and Joshua Hildebrand.
 
 An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3.
