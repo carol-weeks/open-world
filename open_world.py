@@ -487,6 +487,8 @@ Texting: on Bank and Phone (Alt+B), text other players. Town regulars text back 
 New in 2.11.0, Life Update:
 More college majors on the Classes tab (Alt+R): Agriculture, Culinary Arts, Music, Veterinary Technology, Psychology and Civil Engineering, each with three courses. Every degree unlocks two jobs for that degree on the Jobs tab (Alt+J): Farm Manager and Agricultural Extension Agent; Restaurant Chef and Pastry Chef; Music Teacher and Recording Studio Engineer; Veterinary Technician and Animal Shelter Manager; School Counselor and Mental Health Counselor; Civil Engineer and Traffic Safety Engineer. New starter jobs need no degree and are not trucking: Grocery Cashier, Coffee Shop Barista, Farm Hand, Hospital Patient Transporter, School Cafeteria Cook, Animal Shelter Assistant, Library Assistant and Lifeguard.
 Daily Journal and Life (Alt+Q): your day is written down for you, with the time, along with money earned and spent today. Write your own notes and read earlier days. From LifePulse Atlas: energy, health, mental health, credit score, monthly bills, a joint household account when married, caring for your children as they grow, a quote of the day, and the end of day check-in (mood, goodnight text, tomorrow's focus).
+Family and Joint Banking (Alt+7): see your spouse, children, and household balance; care for your children or transfer joint funds to checking.
+Church (Alt+8): visit a church in your town to worship the Lord and pray. Hear the church bells and take a quiet moment.
 Town Plaza (Alt+Z): Maple Ridge General Hospital (checkups, emergency room, flu shots, dentist, eye exams, a counselor and children's checkups), four schools for your children by age, and an adult education center.
 Friends (Alt+F): a search box to find a player by name or city, and a list of players online now.
 Build (Alt+W): the Farm Animal Market sells chickens, ducks, angora rabbits, goats, sheep, pigs, honeybee hives, dairy cows, alpacas and horses for your finished farm.
@@ -4950,6 +4952,8 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
             ("pets", "Pets, Shelter & _Vet", self.build_pets),
             ("classes", "Classes: A_rchery and College", self.build_classes),
             ("journal", "Daily Journal and Life (_Q)", self.build_journal),
+            ("family", "Family and Joint Banking (_7)", self.build_family),
+            ("church", "Church (_8)", self.build_church),
             ("town", "Town Pla_za: Schools and Hospital", self.build_town),
             ("restaurants", "Restaurants, Bars & Clubs (_1)", self.build_restaurants),
             ("travel", "Airport, Train & Bus (_2)", self.build_travel),
@@ -7794,6 +7798,8 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
     def refresh_all(self):
         self.refresh_journal()
+        self.refresh_family()
+        self.refresh_church()
         self.refresh_town()
         self.refresh_jobs()
         self.refresh_garage()
@@ -8510,6 +8516,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         msg = life_world.care_for_children(self.data.get("children", []), self.data["life"])
         self.save()
         self.refresh_journal()
+        self.refresh_family()
         self.say(msg)
 
     def life_joint_to_bank(self):
@@ -8524,7 +8531,61 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         bank["history"].insert(0, f"Joint household transfer: +{money(amount)}")
         self.save()
         self.refresh_journal()
+        self.refresh_family()
         self.say(f"Moved {money(amount)} from your joint household account into checking.")
+
+    def build_family(self):
+        sc_win, box = self._page_box("family_title", "family_info")
+        self._heading(box, "Family and Joint Banking")
+        self.family_details = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.family_details, False, False, 0)
+        self._button_row(box, [
+            ("Care for my children", "Feed, bathe, read to and play with your children", self.life_care_children),
+            ("Move joint account money to checking", "Transfer your household funds into bank checking", self.life_joint_to_bank),
+        ])
+        return sc_win
+
+    def refresh_family(self):
+        if not hasattr(self, "family_details"):
+            return
+        life = self.data["life"]
+        spouse = self.data.get("spouse")
+        children = self.data.get("children", [])
+        family = f"Spouse: {spouse}. " if spouse else "No spouse yet. "
+        family += ("Children: " + "; ".join(
+            f"{k['name']}, {life_world.child_stage(k).lower()}, care {k.get('care', 85)} of 100" for k in children) + "."
+            if children else "No children yet.")
+        joint = f" Joint household account: {money(life.get('joint', 0))}."
+        next_step = (" Your spouse contributes to the joint account at the end of the day."
+                     if spouse else " Meet friends and marry to start a household account; a marriage license is available at the Store or Courthouse.")
+        self.family_details.set_text(family + joint + next_step)
+
+    def build_church(self):
+        sc_win, box = self._page_box("church_title", "church_info")
+        self._heading(box, "Church")
+        self.church_details = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.church_details, False, False, 0)
+        self._button_row(box, [("Go to church and worship the Lord", "Worship, pray and hear the church bells", self.worship_at_church)])
+        return sc_win
+
+    def refresh_church(self):
+        if hasattr(self, "church_details"):
+            count = self.data["life"].get("worships", 0)
+            self.church_details.set_text(f"Church in {self.data['city']}. You have worshipped {count} "
+                                         f"{'time' if count == 1 else 'times'}.")
+
+    def worship_at_church(self):
+        life = self.data["life"]
+        life["worships"] = life.get("worships", 0) + 1
+        life["mental"] = life_world.clamp(life["mental"] + 8)
+        life["energy"] = life_world.clamp(life["energy"] - 3)
+        if self.snd():
+            self.sound.effect_named("life_church_bells", 0.7)
+        self.journal_record(f"Went to church in {self.data['city']} to worship and pray.", kind="life")
+        self.save()
+        self.refresh_church()
+        self.say(f"You worship the Lord at the church in {self.data['city']}. You take a quiet moment to pray. "
+                 f"Mental health {life['mental']} of 100.")
 
     def life_end_day(self):
         life = self.data["life"]
@@ -8548,6 +8609,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
             self.sound.effect_named("alarm_clock", 0.5)
         self.save()
         self.refresh_journal()
+        self.refresh_family()
         self.say(msg)
 
     # ---- 2.11.0: Town Plaza, schools and hospital (Alt+Z) -------------------

@@ -1389,7 +1389,7 @@ def conversation(path, me, other):
 # ----- map: places to live and work -----
 PLACE_KINDS = [("all", "All places"), ("live", "Places to live"), ("work", "Places to work"), ("shop", "Shops and the mall"),
                ("eat", "Restaurants, bars and clubs"), ("travel", "Airport, train and bus stations"),
-               ("fun", "Movies and concerts"), ("care", "Schools, hospital and doctors")]
+               ("fun", "Movies and concerts"), ("care", "Schools, hospital and doctors"), ("worship", "Churches")]
 
 
 def places(homes, roles, cities):
@@ -1429,6 +1429,9 @@ def places(homes, roles, cities):
     for c in CONCERTS:
         out.append({"name": c["venue"], "city": next((x for x in cities if c["venue"].startswith(x)), "Cedar Falls"),
                     "kind": "fun", "tab": "fun", "about": f"Concert: {c['artist']} ({c['genre']})."})
+    for city in cities:
+        out.append({"name": f"{city} Community Church", "city": city, "kind": "worship", "tab": "church",
+                    "about": "A quiet place to worship, pray and hear the church bells."})
     return out
 
 
