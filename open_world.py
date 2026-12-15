@@ -53,6 +53,7 @@ import family_work  # noqa: E402
 import home_life  # noqa: E402
 import mall_world  # noqa: E402
 import world_more  # noqa: E402
+import greetings  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -478,6 +479,8 @@ On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D d
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.21.0: a funny greeting when you walk into each tab, like the Store, your Home or the Bank. Each tab has three that take turns. It waits a moment so your screen reader says the tab first, stays quiet when you move through tabs quickly, and does not repeat in the same tab for two minutes. Turn greetings off in Settings.
 
 New in 2.20.0: 160 more stores in the Mall, each with 40 products, 8 more Main Street shops, and 40 products in every older shop too. Choose a Department, then a shop. Clothes, shoes, home goods, tech and toys come in colors: choose one in the Color box before you buy. The Bright Path Blind and Low Vision Shop has 160 products in 8 categories, from braille and talking tech to games and kitchen tools. The Velvet Rose Adult Boutique (18 and over, it asks first) has 40 items for couples.
 Car Dealership tab: 40 vehicles, from city cars and muscle cars to vans, motorcycles, four wheelers, off-road vehicles, tractors and mowers. Every vehicle has its own real recording: press Hear it start. Choose one of 20 colors, buy it, then press Drive it now; it keeps its own engine sound on the road.
@@ -1486,7 +1489,8 @@ def _new_save():
         "settings": {"speech": not screen_reader_running(), "rate": 175, "sounds": True,
                      "engine": True, "large": False, "contrast": False,
                      "autobrake": True, "traffic": 2, "chatty": True, "everyday": True,
-                     "captions": False, "online_alerts": True, "music": True, "music_volume": 30},
+                     "captions": False, "online_alerts": True, "music": True, "music_volume": 30,
+                     "greetings": True},
         "school": {"lessons": [], "written": False, "cdl": False},
         "home": {
             "owned": [], "active": "apt", "inside": False, "locked": True,
@@ -6900,6 +6904,9 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.speaker.rate = self.data["settings"]["rate"]
         self.sound = Sound()
         self.music = MusicPlayer()
+        self.greeter = greetings.Greeter(SOUNDS_DIR)
+        self._greet_id = 0
+        self.greet_pipe = None
         self.concert_on = False
         self.trip = None
         self.paused = False
@@ -9705,6 +9712,8 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         box.pack_start(snd_head, False, False, 0)
         check("_Sound effects: on or off", "sounds",
               "Every sound effect, background sound and traffic beep. Uncheck to turn them all off")
+        check("Greetings when you walk into a tab", "greetings",
+              "A short, funny welcome a moment after you open a tab. Uncheck to turn greetings off")
         self.music_check = Gtk.CheckButton.new_with_label("Music: on or off (Ctrl+M)")
         self.music_check.set_active(s.get("music", True))
         name_widget(self.music_check, "Music: on or off (Ctrl+M)",
@@ -9780,6 +9789,8 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             self.speaker.rate = value
         if key == "captions":
             self.apply_captions()
+        if key == "greetings" and not value:
+            self.stop_greeting()
         if key in ("large", "contrast"):
             self.apply_style()
             self.road.queue_draw()
@@ -11530,6 +11541,57 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             self.paused = True
             self.sound.silence()
             self.say("Paused while you look at another tab.", urgent=True)
+        self.plan_greeting(tab)
+
+    # ---------------------------------------------------------------- 2.21.0: tab greetings
+    def plan_greeting(self, tab):
+        """A light-hearted welcome a moment after walking into a tab (greetings.py)."""
+        if self._greet_id:
+            GLib.source_remove(self._greet_id)
+            self._greet_id = 0
+        if not tab or not hasattr(self, "greeter") or not hasattr(self, "data"):
+            return
+        if self.data["settings"].get("greetings", True) and self.greeter.due(tab):
+            self._greet_id = GLib.timeout_add(greetings.DELAY_MS, self._greet, tab)
+
+    def _greet(self, tab):
+        self._greet_id = 0
+        page = self.pages.get(tab)
+        if (page is None or self.notebook.get_current_page() != self.notebook.page_num(page)
+                or (self.trip and not self.paused) or not self.data["settings"].get("greetings", True)
+                or not self.greeter.due(tab)):
+            return False
+        text, path = self.greeter.next(tab)
+        if path and self.snd() and self.play_greeting(path):
+            self.add_caption(text)      # the voice says it; the words are in Recent messages
+        else:
+            self.say(text, urgent=False)
+        return False
+
+    def play_greeting(self, path):
+        self.stop_greeting()
+        if Gst is None:
+            return False
+        pipe = Gst.ElementFactory.make("playbin", "greeting")
+        if pipe is None:
+            return False
+        pipe.set_property("uri", "file://" + urllib.parse.quote(os.path.realpath(path)))
+        pipe.set_property("volume", 0.9)
+        bus = pipe.get_bus()
+        bus.add_signal_watch()
+        bus.connect("message::eos", lambda *_a: GLib.idle_add(self.stop_greeting, pipe))
+        bus.connect("message::error", lambda *_a: GLib.idle_add(self.stop_greeting, pipe))
+        self.greet_pipe = pipe
+        pipe.set_state(Gst.State.PLAYING)
+        return True
+
+    def stop_greeting(self, only=None):
+        pipe = self.greet_pipe
+        if pipe is not None and (only is None or only is pipe):
+            self.greet_pipe = None
+            pipe.get_bus().remove_signal_watch()
+            pipe.set_state(Gst.State.NULL)
+        return False
 
     def on_key(self, _w, ev):
         k = ev.keyval
@@ -12174,6 +12236,8 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
     def on_destroy(self, *_):
         if hasattr(self, "music"):
             self.music.stop()
+        if hasattr(self, "greeter"):
+            self.stop_greeting()
         if hasattr(self, "book_player"):
             self._library_save_place()
             self.book_player.stop()
