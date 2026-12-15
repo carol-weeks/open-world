@@ -1,5 +1,11 @@
 # Open World
 
+## New: church, family and joint banking
+
+- Visit a church in your town to worship and pray. Worship plays the church bells and improves mental health.
+- Use the Family and Joint Banking tab to see your spouse, children and household balance, care for children, and transfer joint funds to checking.
+- The new tabs are available from the notebook; Alt+7 opens Family and Joint Banking and Alt+8 opens Church.
+
 Primary owners: Carol Weeks and Joshua Hildebrand.
 
 An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3.
@@ -18,13 +24,46 @@ Made for **blind and sighted players**:
 
 ## Features
 
-- 14 towns (including Ocean Bay, Snowpeak, Willow Farm, and Desert Springs) and 12 cargo types. Some cargo is fragile or hazardous, and some needs a bigger truck.
-- 4 trucks to buy plus pickup/sports cars, engine, fuel tank and eco upgrades, and over a dozen homes across the map.
+- 14 towns (including Ocean Bay, Snowpeak, Willow Farm, and Desert Springs). Drive your own car to work, the gym, the mall and more.
+- Everyday cars, pickups and sports cars, engine, fuel tank and eco upgrades, and over a dozen homes across the map.
 - Speed zones, speed cameras and fines, roadworks with lane closures, rain and night driving.
 - Fuel stations on the road, roadside rescue if you run dry, damage and repairs.
-- On-time bonuses, late penalties, a career stats page and a map.
+- Jobs with interviews, an in-person bonus, work from home, a career stats page and a map.
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
+
+## New in 2.17.3: the plane is at the airport
+
+- The Plane tab is now part of the Airport, Plane, Train and Bus tab. Buy a ticket for a plane, train or bus at the top, or fly your own SkyRunner Prop Plane from the hangar further down. On the computer, Alt+2 opens it, and Alt+P still works too.
+
+## New in 2.17.2: a sound for every tab
+
+- Every tab now has its own real background sound: a quiet street on Drive, a fireplace on Daily Streak, a maternity hallway on Pregnancy, pencil and clock on the Daily Journal, a home with children on Family, a church square on Church, a town square with a fountain on Town Plaza, a garage on Mechanic, a quiet office on Home Office, and quiet rooms for Notifications, Stats, Settings, Help and the Library (the audiobook takes over while it plays).
+- Choosing a section inside a tab plays a fitting sound: each job category, each place to drive to, each meal in the Kitchen, and each car in the Mechanic.
+- 16 new real recordings, all 44.1 kHz uncompressed WAV.
+
+## New in 2.17.1: driving to and from work, engines and animals
+
+- One-tap Drive to work and Drive home: every step is done for you, in order, with its sounds: walk out, get in, start the engine, then drive. On the computer, press K or H on the road.
+- Engines play in full now. Before, a filter cut off the high sounds and made engines sound muffled.
+- New real engine recordings: a gasoline sedan and a diesel minivan, each with its own start, idle and engine-off sound.
+- More real animal recordings: dogs, a cat, a horse, a cow, a sheep, a goat, hens and a rooster, ducks and rabbits. The game picks a different one each time.
+- Every sound is still 44.1 kHz uncompressed WAV.
+
+## New in 2.17.0: Daily Life
+
+- No more truck deliveries or CDL trucking. The delivery job board, the CDL tests, air cargo runs and the big rigs for sale are gone. A big rig you already own stays yours.
+- Drive: walk out to your vehicle, get in, start the engine, choose where to go (work, home, the gym, the mall, the grocery store, the mechanic, church or the park), drive yourself with the arrow keys or take an easy drive, then turn off the engine, get out and walk inside. Walk into work before your shift for a 10 percent in-person bonus. New everyday cars: Family Sedan, Hybrid Hatchback, Family Minivan and Midsize SUV.
+- Mechanic: oil, tires, brakes, battery, air filter, washing and body work for every vehicle you own. Pay the shop, or do it yourself with a Mechanic Tool Set, pressing a key for each step.
+- Gym: Iron Valley Gym with a day pass or a month. Treadmill, exercise bike, rowing machine, dumbbells and bench, punching bag, and stretching. Press Space to keep going.
+- Kitchen: cook breakfast, lunch, dinner and snacks yourself, a key for each step, and plan today's menu. Hunger goes down over time.
+- Home Office: set up a desk and computer at home, work from home if your job allows it, and apply for jobs online with a video interview.
+- IT jobs: IT Help Desk Technician, Desktop Support Specialist and Computer Repair Technician, plus Network Administrator, Systems Administrator and Cybersecurity Analyst with the new Information Technology degree.
+- Game clock: real time or a time you choose. F2 says the time.
+- Shops: the YEAH! Store, Kitchen Corner and PC Planet at the mall, Auto Parts and Fresh Market Grocery on Main Street, and every shop has at least 10 products, with real store sounds.
+- Friends: a sound and a notification when a player comes online, and search reads out the names it finds. Ctrl+F jumps to the search.
+- Sighted players: a top bar with the time, money, place, hunger and energy, and captions of recent messages (Settings).
+- 38 new sounds, all real recordings from BigSoundBank (CC0), saved as 44.1 kHz uncompressed WAV: impact wrench, ratchets, air compressor, frying, chopping, mixer, gas stove, kettle, keyboard typing, mouse clicks, printer, car doors, engine turning off, a supermarket and a shopping arcade.
 
 ## New in 2.15.0: clear sound
 
