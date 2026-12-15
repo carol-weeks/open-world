@@ -24,6 +24,7 @@ pkgs.python3Packages.buildPythonApplication {
     install -Dm644 life_world.py $out/share/open-world/life_world.py
     install -Dm644 city_life.py $out/share/open-world/city_life.py
     install -Dm644 fun_world.py $out/share/open-world/fun_world.py
+    install -Dm644 daily_life.py $out/share/open-world/daily_life.py
     install -Dm755 open_world.py $out/bin/open-world
     install -Dm644 open-world.desktop $out/share/applications/open-world.desktop
     cp -r sounds/. $out/share/open-world/sounds/
