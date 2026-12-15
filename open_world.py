@@ -51,6 +51,7 @@ import daily_life  # noqa: E402
 import music_world  # noqa: E402
 import family_work  # noqa: E402
 import home_life  # noqa: E402
+import mall_world  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -1704,8 +1705,16 @@ APPOINTMENTS = [
 ]
 
 
+# 2.20.0: one baby, twins, triplets or quadruplets
+BABY_COUNTS = [(1, "One baby"), (2, "Twins"), (3, "Triplets"), (4, "Quadruplets")]
+
+
+def babies_word(n):
+    return {1: "a baby", 2: "twins", 3: "triplets", 4: "quadruplets"}.get(n, "a baby")
+
+
 def new_pregnancy():
-    return {"active": False, "mode": "", "start": "", "partner": "", "done_appts": [],
+    return {"active": False, "mode": "", "start": "", "partner": "", "done_appts": [], "babies": 1, "sexes": [],
             "notified": [], "craving_day": "", "craving": "", "craving_fed": False,
             "cravings_satisfied": 0, "kicks": 0, "sex": "", "sex_known": False,
             "names": [], "talks": 0, "nursery": []}
@@ -2188,6 +2197,7 @@ city_life.merge_into_game(sys.modules[__name__])
 fun_world.merge_into_game(sys.modules[__name__])
 # 2.17.0: no more deliveries or CDL trucking; everyday cars, IT jobs, the YEAH! Store and more stock.
 daily_life.merge_into_game(sys.modules[__name__], city_life)
+mall_world.install(city_life, home_life)
 home_life.install(city_life)
 
 
@@ -3502,47 +3512,106 @@ class CityLifePages:
 
     # ---- shops (Mall and Store tabs) ---------------------------------------------
     def _shop_section(self, box, stores, key, heading):
+        """2.20.0: choose a department, then a shop in it, then an item and its color."""
         self._heading(box, heading)
+        depts = ["All departments"] + mall_world.departments(stores)
+        dept_combo, _ = self._combo(box, "Department:", depts, "Show the shops in one department")
         combo, _ = self._combo(box, "Choose a s_hop:" if key == "mall" else "Choose a sho_p:",
                                [f"{s['name']} ({s['kind']})" for s in stores], "Choose which shop to walk into")
+        self.shop_desc = getattr(self, "shop_desc", {})
         lst = self._list(box, "Items for sale", "Select an item and press Enter or Buy item", 200,
                          lambda k=key: self._shop_buy(k))
+        color_combo, _ = self._combo(box, "Color:", ["No color choice"], "Choose the color of the item you are buying")
         self._pay_with_row(box)
         self._button_row(box, [("Buy ite_m" if key == "mall" else "Buy _item", "Buy the selected item", lambda k=key: self._shop_buy(k))])
-        setattr(self, f"_shop_{key}", (stores, combo, lst))
+        setattr(self, f"_shop_{key}", {"all": stores, "shown": list(stores), "dept": dept_combo, "combo": combo,
+                                       "lst": lst, "color": color_combo})
+        setattr(self, f"{key}_dept_combo", dept_combo)
+        setattr(self, f"{key}_color_combo", color_combo)
+        dept_combo.connect("changed", lambda _c, k=key: self._shop_dept_changed(k))
         combo.connect("changed", lambda _c, k=key: self._shop_changed(k))
+        color_combo.connect("changed", lambda c, k=key: self._shop_color_chosen(k, c))
         self._shop_fill(key)
 
+    def _shop_state(self, key):
+        st = getattr(self, f"_shop_{key}")
+        shown = st["shown"]
+        return st, shown[max(0, min(len(shown) - 1, st["combo"].get_active()))]
+
+    def _shop_dept_changed(self, key):
+        st = getattr(self, f"_shop_{key}")
+        i = st["dept"].get_active()
+        depts = mall_world.departments(st["all"])
+        st["shown"] = list(st["all"]) if i <= 0 else [s for s in st["all"] if s["kind"] == depts[i - 1]]
+        st["combo"].remove_all()
+        for s in st["shown"]:
+            st["combo"].append_text(f"{s['name']} ({s['kind']})")
+        st["combo"].set_active(0)
+        if st["dept"].has_focus() or st["dept"].get_property("popup-shown"):
+            if self.snd():
+                self.sound.effect_named("shop_chime", 0.5)
+            self.say(f"{'All departments' if i <= 0 else depts[i - 1]}: {len(st['shown'])} shops.", urgent=False)
+
+    def _shop_color_chosen(self, key, combo):
+        if (combo.has_focus() or combo.get_property("popup-shown")) and combo.get_active() > 0 and self.snd():
+            self.sound.effect_named("hangers" if self._shop_state(key)[1].get("colors") in ("clothes", "shoes") else "chime", 0.5)
+
     def _shop_changed(self, key):
-        stores, combo, _lst = getattr(self, f"_shop_{key}")
+        st, s = self._shop_state(key)
         self._shop_fill(key, keep=False)
-        s = stores[max(0, combo.get_active())]
         if self.snd():
             self.sound.effect_named("shop_chime" if s.get("scene") else "shop_bell", 0.55)
             scene = s.get("scene") or daily_life.STORE_SCENES.get(s["id"]) or ("page_mall" if key == "mall" else "page_store")
             self.sound.later(700, lambda: self.sound.scene(scene, 0.3, loop=True))
-        self.say(f"You walk into {s['name']}. {len(s['items'])} items for sale.", urgent=False)
+        colors = mall_world.colors_for(s)
+        extra = f" Comes in {len(colors)} colors." if colors else ""
+        adult = " Adults only, 18 and over." if s["id"] == "velvetrose" else ""
+        self.say(f"You walk into {s['name']}. {len(s['items'])} items for sale.{extra}{adult}", urgent=False)
 
     def _shop_fill(self, key, keep=True):
-        stores, combo, lst = getattr(self, f"_shop_{key}")
-        s = stores[max(0, combo.get_active())]
+        st, s = self._shop_state(key)
         owned = self._cl()["owned_items"]
         rows = []
         for it in s["items"]:
-            n = owned.get(f"{s['id']}:{it['name']}", 0)
-            rows.append(f"{it['name']} - {money(it['price'])}. {it['desc']}" + (f" You have bought {n}." if n else ""))
-        self._fill_list(lst, rows, keep_index=keep)
+            n = sum(v for k, v in owned.items() if k == f"{s['id']}:{it['name']}" or (k.startswith(f"{s['id']}:") and k.endswith(" " + it["name"])))
+            cat = f" ({it['category']})" if it.get("category") else ""
+            rows.append(f"{it['name']}{cat} - {money(it['price'])}. {it['desc']}" + (f" You have bought {n}." if n else ""))
+        self._fill_list(st["lst"], rows, keep_index=keep)
+        colors = mall_world.colors_for(s)
+        cc = st["color"]
+        cc.remove_all()
+        cc.append_text("No color choice" if not colors else "Any color (the store's usual)")
+        for c in colors:
+            cc.append_text(c)
+        cc.set_active(0)
+
+    def _adult_ok(self):
+        if self.data.get("adult_ok"):
+            return True
+        ans = self._ask_choice("Adults only", "The Velvet Rose Adult Boutique is for adults 18 and older. Are you 18 or older?",
+                               ["Yes, I am 18 or older", "No, take me back"])
+        if ans == 0:
+            self.data["adult_ok"] = True
+            self.save()
+            return True
+        self.say("Okay. The boutique stays closed for you.")
+        return False
 
     def _shop_buy(self, key):
         if not self.check_not_handcuffed():
             return False
-        stores, combo, lst = getattr(self, f"_shop_{key}")
-        s = stores[max(0, combo.get_active())]
-        row = lst.get_selected_row()
+        st, s = self._shop_state(key)
+        row = st["lst"].get_selected_row()
         if row is None:
             self.say("Choose an item first.")
             return False
+        if s["id"] == "velvetrose" and not self._adult_ok():
+            return False
         it = s["items"][row.get_index()]
+        colors = mall_world.colors_for(s)
+        ci = st["color"].get_active()
+        if colors and ci > 0:
+            it = dict(it, name=f"{colors[ci - 1]} {it['name']}", base_name=it["name"])
         if not self._checkout(it["price"], f"{it['name']} at {s['name']}"):
             return False
         effect = city_life.apply_item(self.data, s, it)
@@ -4063,8 +4132,9 @@ class CityLifePages:
             idx = next((i for i, v in enumerate(city_life.RESTAURANTS) if v["name"] == p["name"]), 0)
             self.rest_combo.set_active(idx)
         elif tab in ("mall", "store"):
-            stores, combo, _l = getattr(self, f"_shop_{tab}")
-            combo.set_active(next((i for i, s in enumerate(stores) if s["name"] == p["name"]), 0))
+            st = getattr(self, f"_shop_{tab}")
+            st["dept"].set_active(0)
+            st["combo"].set_active(next((i for i, s in enumerate(st["shown"]) if s["name"] == p["name"]), 0))
         self.say(f"{p['name']} in {p['city']}. {p['about']}", urgent=False)
 
     def map_rent(self):
@@ -9601,6 +9671,8 @@ class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, City
     # ---- Pregnancy page -----------------------------------------------------
     def build_pregnancy(self):
         sc_win, box = self._page_box("preg_title", "preg_info")
+        self.babies_combo, _ = self._combo(box, "How many babies:", [b[1] for b in BABY_COUNTS],
+                                           "One baby, twins, triplets or quadruplets")
         self.preg_start_row = self._button_row(box, [
             ("Start a family: traditional 9 months", "40 weeks in real days, like real life",
              lambda: self.start_pregnancy("months")),
@@ -9657,10 +9729,12 @@ class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, City
         prog = pregnancy_progress(p)
         craving = todays_craving(p)
         mode = PREGNANCY_MODES[p["mode"]]["name"]
-        sex = f" It's a {p['sex']}!" if p.get("sex_known") else ""
+        sexes = p.get("sexes") or [p["sex"]]
+        sex = ((f" It's a {p['sex']}!" if len(sexes) == 1 else " They are: " + ", ".join(sexes) + "!")
+               if p.get("sex_known") else "")
         self.preg_title.set_text(f"Pregnancy: week {prog['week']} of 40, month {prog['month']}, "
                                  f"trimester {prog['trimester']}")
-        self.preg_info.set_text(f"You and {p['partner']} are expecting a baby!{sex} Length: {mode}.")
+        self.preg_info.set_text(f"You and {p['partner']} are expecting {babies_word(p.get('babies', 1))}!{sex} Length: {mode}.")
         left = "The baby is ready to be born! Press Have the baby." if prog["ready"] else \
             f"{prog['days_left']} day{'s' if prog['days_left'] != 1 else ''} until the due date"
         self.preg_tracker.set_text(
@@ -9704,8 +9778,10 @@ class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, City
         if not spouse:
             return self.say("You need to be married first. Marry a friend on the Friends tab (Alt+F).")
         p = new_pregnancy()
+        n = BABY_COUNTS[max(0, self.babies_combo.get_active())][0] if hasattr(self, "babies_combo") else 1
+        sexes = [random.choice(["girl", "boy"]) for _ in range(n)]
         p.update({"active": True, "mode": mode, "start": today_str(), "partner": spouse,
-                  "sex": random.choice(["girl", "boy"])})
+                  "sex": sexes[0], "babies": n, "sexes": sexes})
         self.data["pregnancy"] = p
         if self.snd():
             self.sound.effect_named("baby_heartbeat", 0.8)
@@ -9715,7 +9791,8 @@ class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, City
         self.check_pregnancy_updates()
         self.save()
         self.refresh_pregnancy()
-        self.say(f"The test is positive! You and {spouse} are having a baby. "
+        self.say(f"The test is positive! You and {spouse} are having {babies_word(n)}"
+                 + (f": the ultrasound shows {n} heartbeats! " if n > 1 else ". ") +
                  f"{PREGNANCY_MODES[mode]['name']}. The due date is {nice_date(prog['due'])}. "
                  "Your first doctor appointment is at week 8.")
 
@@ -9851,21 +9928,31 @@ class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, City
         prog = pregnancy_progress(p)
         if not prog["ready"]:
             return self.say(f"It's not time yet. {prog['days_left']} days until the due date.")
-        default = p["names"][0] if p.get("names") else random.choice(BABY_NAME_IDEAS[p["sex"]])
-        name = self._ask_text("Your baby is here!", f"It's a {p['sex']}! What is the baby's name?", default)
-        name = (name or default)[:30].title()
-        self.data.setdefault("children", []).append({"name": name, "sex": p["sex"], "born": today_str(),
-                                                     "parents": [self.data["driver"], p["partner"]]})
+        sexes = p.get("sexes") or [p["sex"]]
+        names = []
+        for i, sex in enumerate(sexes):
+            ideas = [x for x in BABY_NAME_IDEAS[sex] if x not in names] or BABY_NAME_IDEAS[sex]
+            default = p["names"][i] if len(p.get("names", [])) > i else random.choice(ideas)
+            which = "" if len(sexes) == 1 else f" Baby number {i + 1} of {len(sexes)}:"
+            name = self._ask_text("Your baby is here!" if len(sexes) == 1 else "Your babies are here!",
+                                  f"{which} It's a {sex}! What is the baby's name?".strip(), default)
+            name = (name or default)[:30].title()
+            names.append(name)
+            self.data.setdefault("children", []).append({"name": name, "sex": sex, "born": today_str(),
+                                                         "parents": [self.data["driver"], p["partner"]]})
+        name = " and ".join([", ".join(names[:-1]), names[-1]]) if len(names) > 1 else names[0]
         self.data["pregnancy"] = new_pregnancy()
         if self.snd():
             self.sound.effect_named("baby_heartbeat", 0.8)
             self.sound.later(2300, self.sound.fanfare)
             self.sound.later(3600, lambda: self.sound.effect_named("applause"))
-        self.notify(f"Welcome to the world, {name}! Your baby {p['sex']} was born today.", None)
+        many = len(names) > 1
+        self.notify(f"Welcome to the world, {name}! " + (f"Your {babies_word(len(names))} were born today." if many
+                    else f"Your baby {p['sex']} was born today."), None)
         self.save()
         self.refresh_all()
-        self.say(f"After a long labor at the hospital, baby {name} is born, healthy and beautiful! "
-                 f"Congratulations to you and {p['partner']}!")
+        self.say(f"After a long labor at the hospital, {'your ' + babies_word(len(names)) + ' ' if many else 'baby '}{name} "
+                 f"{'are' if many else 'is'} born, healthy and beautiful! Congratulations to you and {p['partner']}!")
 
     # ---- 2.11.0: Daily Journal and Life (Alt+Q) ------------------------------
     def money_total(self):
