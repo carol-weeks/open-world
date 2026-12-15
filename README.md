@@ -32,6 +32,14 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.17.1: driving to and from work, engines and animals
+
+- One-tap Drive to work and Drive home: every step is done for you, in order, with its sounds: walk out, get in, start the engine, then drive. On the computer, press K or H on the road.
+- Engines play in full now. Before, a filter cut off the high sounds and made engines sound muffled.
+- New real engine recordings: a gasoline sedan and a diesel minivan, each with its own start, idle and engine-off sound.
+- More real animal recordings: dogs, a cat, a horse, a cow, a sheep, a goat, hens and a rooster, ducks and rabbits. The game picks a different one each time.
+- Every sound is still 44.1 kHz uncompressed WAV.
+
 ## New in 2.17.0: Daily Life
 
 - No more truck deliveries or CDL trucking. The delivery job board, the CDL tests, air cargo runs and the big rigs for sale are gone. A big rig you already own stays yours.

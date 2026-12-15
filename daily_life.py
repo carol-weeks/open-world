@@ -14,7 +14,7 @@ Primary owners: Carol Weeks and Joshua Hildebrand. GNU AGPL v3 or later.
 import datetime
 import time
 
-VERSION = "2.17.0"
+VERSION = "2.17.1"
 
 # ---------------------------------------------------------------------------
 # No more deliveries or CDL trucking
@@ -35,7 +35,7 @@ NEW_VEHICLES = [
     ("Midsize SUV", 1, 19000, 165, 12.0, 70, 8.8, (0.10, 0.10, 0.12),
      "A roomy SUV for any weather."),
 ]
-NEW_VEHICLE_SOUNDS = ["car", "car", "car", "ford"]
+NEW_VEHICLE_SOUNDS = ["sedan", "sedan", "diesel", "ford"]
 
 
 def extend_vehicles(trucks):

@@ -46,6 +46,14 @@ class DailyLifeTests(unittest.TestCase):
         for name in ("engine_off", "car_door_out", "car_door_in", "keys_jingle", "seat_belt"):
             self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, name + ".wav")), name)
 
+    def test_engines_and_animals_2_17_1(self):
+        self.assertEqual(dl.sound_kind_for(7), "sedan")
+        self.assertEqual(dl.sound_kind_for(9), "diesel")
+        for n in ("engine_sedan", "engine_diesel", "engine_start_sedan", "engine_start_diesel", "engine_off_diesel",
+                  "engine_start_car_2", "dog_bark_3", "dog_bark_4", "cat_meow_5", "farm_horse_2", "farm_cow_2",
+                  "farm_sheep_2", "farm_goat_2", "farm_chicken_2", "farm_chicken_3", "farm_duck_3", "farm_rabbit_2"):
+            self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, n + ".wav")), n)
+
     def test_clock(self):
         real = datetime.datetime(2026, 12, 14, 20, 0).timestamp()
         ok, msg = dl.set_custom_time(self.d, 7, 15, real)

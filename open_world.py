@@ -461,7 +461,11 @@ Alt+1: Restaurants, Bars and Clubs.  Alt+2: Airport, Train and Bus.  Alt+3: Musi
 
 Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.  Alt+7: Family.  Alt+8: Church.
 Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.
+On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive yourself, A easy drive,
+K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
+
+New in 2.17.1: Drive to work (K) and Drive home (H) on the Drive tab do every step for you, with sounds. Engines play in full with nothing filtered out. New real engine recordings for the sedan and the diesel minivan, and more real animal recordings.
 
 New in 2.17.0, Daily Life:
 No more truck deliveries or CDL trucking. The delivery job board, the CDL tests, air cargo runs and the big rigs are gone. If you already own a big rig, you keep it.
@@ -687,7 +691,8 @@ class Sound:
             self._eng_banks["truck"] = ((il, ir), (rl, rr))
             for bank_key, wav_key in (("car", "engine_car"), ("sport", "engine_sport"),
                                       ("chevy", "engine_chevy"), ("ford", "engine_ford"),
-                                      ("corvette", "engine_corvette")):
+                                      ("corvette", "engine_corvette"), ("sedan", "engine_sedan"),
+                                      ("diesel", "engine_diesel")):
                 if wav_key in self._samples:
                     bl, br = _bank_frames(self._samples[wav_key])
                     self._eng_banks[bank_key] = ((bl, br), (bl, br))
@@ -697,7 +702,7 @@ class Sound:
                 caps = f"audio/x-raw,format=S16LE,channels=2,rate={self._eng_sr},layout=interleaved"
                 self.eng = Gst.parse_launch(
                     f"appsrc name=src is-live=true format=time block=false caps=\"{caps}\" ! "
-                    "audiocheblimit name=flt mode=low-pass cutoff=650 ! volume name=vol volume=0 ! autoaudiosink")
+                    "audiocheblimit name=flt mode=low-pass cutoff=20000 ! volume name=vol volume=0 ! autoaudiosink")
                 self._el(self.eng, "src").connect("need-data", self._on_eng_need_data)
             else:
                 self.eng = Gst.parse_launch(
@@ -839,7 +844,7 @@ class Sound:
         if self._eng_uses_wav:
             rate = 0.78 + min(speed_kmh, 130.0) * 0.0028 + within * 0.30 + throttle * 0.08
             mix = min(1.0, 0.15 + 0.55 * throttle + 0.25 * within)
-            cutoff = min(2200.0, 440.0 + throttle * 850.0 + speed_kmh * 5.0)
+            cutoff = 20000.0   # 2.17.1: the real recordings play in full, nothing filtered out
             with self._eng_lock:
                 self._eng_active = bool(enabled)
                 self._eng_kind = kind if kind in self._eng_banks else "truck"
@@ -1092,7 +1097,8 @@ class Sound:
             self.effect("pink-noise", 100, 700, 0.35)
 
     def engine_start(self, kind="truck"):
-        name = "engine_start_car" if kind != "truck" else "engine_start"
+        name = "engine_start" if kind == "truck" else (
+            f"engine_start_{kind}" if f"engine_start_{kind}" in self._samples else "engine_start_car")
         if not self._play_wav(name, 0.78):
             for i, f in enumerate((30, 45, 38, 60, 50)):
                 self.later(i * 140, lambda f=f: self.effect("saw", f, 130, 0.5))
@@ -4941,6 +4947,9 @@ class DailyLifePages:
         for name, delay in seq:
             if name == "engine_start":
                 fn = (lambda: self.sound.engine_start(self.active_sound_kind()))
+            elif name == "engine_off":
+                kind = self.active_sound_kind()
+                fn = (lambda k=kind: self.sound.effect_named("engine_off_diesel" if k in ("diesel", "truck") else "engine_off", 0.75))
             else:
                 fn = (lambda n=name: self.sound.effect_named(n, 0.7))
             if delay <= 0:
@@ -5088,6 +5097,31 @@ class DailyLifePages:
         self.say(f"Driving to {job['to']}, {job['km']:.1f} km. You are in the right lane. Speed limit 50. "
                  "Press Up arrow to set your speed, Space to brake. Slow down and stop when you get there.")
         self.refresh_all()
+        return True
+
+    def drive_all_steps(self, dest):
+        """2.17.1: one tap to go to work or home. Each step plays its own sounds, then you drive yourself."""
+        if self.trip:
+            return self.say("You are already driving.")
+        if dest == "work" and not self.data["employment"].get("hired"):
+            return self.say("You do not have a job yet. Get hired on the Jobs tab (Alt+J) first.")
+        c = self._daily()["commute"]
+        if c["place"] == dest:
+            return self.say(f"You are already at {daily_life.place_name(dest, self._employer())}.")
+        order = {"inside": ["walk_out", "get_in", "start"], "at_vehicle": ["get_in", "start"],
+                 "seated": ["start"], "running": []}[c["stage"]]
+        self.dest_combo.set_active([k for k, _n in daily_life.DESTINATIONS].index(dest))
+
+        def next_step(steps):
+            if not steps:
+                self.start_commute(False)
+                return False
+            if not self.commute_step(steps[0]):
+                return False
+            GLib.timeout_add(3600 if steps[0] == "walk_out" else 2800, next_step, steps[1:])
+            return False
+
+        next_step(order)
         return True
 
     def _arrive(self, job, crashes, fines):
@@ -5814,6 +5848,12 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         drow.pack_start(big_button("Easy drive (A)", "The trip happens for you while you listen to the road",
                                    self.start_commute, True), False, False, 0)
         drow.pack_start(big_button("Buy fuel", "Fill your tank at the gas station", self.town_refuel), False, False, 0)
+        box.pack_start(drow, False, False, 0)
+        drow = Gtk.Box(spacing=8)
+        drow.pack_start(big_button("Drive to work (all steps)", "Walk out, get in, start the engine and drive to work (K)",
+                                   self.drive_all_steps, "work"), False, False, 0)
+        drow.pack_start(big_button("Drive home (all steps)", "Walk out, get in, start the engine and drive home (H)",
+                                   self.drive_all_steps, "home"), False, False, 0)
         box.pack_start(drow, False, False, 0)
         self.road = RoadView(self)
         self.road.connect("key-press-event", self.on_road_key)
@@ -10186,6 +10226,9 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
                 return True
             if k in (Gdk.KEY_d, Gdk.KEY_a):
                 self.start_commute(k == Gdk.KEY_a)
+                return True
+            if k in (Gdk.KEY_k, Gdk.KEY_h):
+                self.drive_all_steps("work" if k == Gdk.KEY_k else "home")
                 return True
             if k in (Gdk.KEY_Up, Gdk.KEY_Down, Gdk.KEY_space):
                 self.say("You are not driving yet. Press W to walk out to your vehicle, I to get in, N to start the engine, "
