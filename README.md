@@ -32,6 +32,20 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.18.0: music, Work Day and Children
+
+- Music in every tab, from calm piano in the Library to arcade tunes in the Arcade. Turn it off or on with Ctrl+M or in Settings, where there is also a music volume. No music plays while you drive or listen to an audiobook.
+- Every concert plays its own style: country at the country concert, jazz at the jazz club, and rock, pop, gospel, classical, hip hop and Latin too. Hear a 15 second preview first, and leave early with Leave the concert.
+- The music files are compressed (Ogg Vorbis). Every sound effect stays an uncompressed 44.1 kHz WAV, including 9 new real recordings.
+- Every tab plays its own sound when you open it, and every choice in every category list plays a fitting sound.
+- Work Day tab (Ctrl+W): Drive to work and Drive home do the whole trip, from the front door to walking inside. Start shift clocks you in; End shift clocks you out and pays you.
+- Children tab (Ctrl+K): opens when you start your family. Feed, bathe, read, play, go to the playground, pack the school bag, help with homework, or sing a lullaby.
+- Friends tab: a list of every player, online and offline, with when each one was last seen.
+
+### Music credits
+
+Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/ . The song list is in sounds/SOURCES.md.
+
 ## New in 2.17.3: the plane is at the airport
 
 - The Plane tab is now part of the Airport, Plane, Train and Bus tab. Buy a ticket for a plane, train or bus at the top, or fly your own SkyRunner Prop Plane from the hangar further down. On the computer, Alt+2 opens it, and Alt+P still works too.

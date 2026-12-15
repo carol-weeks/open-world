@@ -14,7 +14,7 @@ Primary owners: Carol Weeks and Joshua Hildebrand. GNU AGPL v3 or later.
 import datetime
 import time
 
-VERSION = "2.17.3"
+VERSION = "2.18.0"
 
 # ---------------------------------------------------------------------------
 # No more deliveries or CDL trucking
@@ -960,6 +960,7 @@ TAB_SCENES = {
     "stats": ["page_stats", 0.3], "settings": ["page_settings", 0.3], "help": ["page_help", 0.3],
     "library": ["page_library", 0.28], "mechanic": ["page_mechanic", 0.26], "gym": ["gym_ambience", 0.26],
     "kitchen": ["room_kitchen", 0.26], "office": ["page_office", 0.28],
+    "workday": ["page_jobs", 0.26], "children": ["life_playground", 0.22],
 }
 JOB_CATEGORY_SOUNDS = {"all": "menu_click", "it": "typing_fast", "school": "class_bell", "hospital": "ecg_beep",
                        "doctor": "ecg_beep", "mall": "shop_chime", "food": "silverware", "travel": "pass_whoosh",
