@@ -195,7 +195,7 @@ class OpenWorldTests(unittest.TestCase):
         self.assertTrue(dummy.toggle_home_lock())
         self.assertTrue(data["home"]["locked"])
 
-    def test_daily_streak_pays_6000_once_a_day(self):
+    def test_daily_streak_pays_40000_once_a_day(self):
         import datetime
         import open_world as ow
 
@@ -204,14 +204,14 @@ class OpenWorldTests(unittest.TestCase):
         day = datetime.date(2026, 12, 10)
         start = d["money"]
         self.assertEqual(ow.claim_daily_streak(d, day)["count"], 1)
-        self.assertEqual(d["money"], start + 6000)
+        self.assertEqual(d["money"], start + 40000)
         self.assertIsNone(ow.claim_daily_streak(d, day))
-        self.assertEqual(d["money"], start + 6000)
+        self.assertEqual(d["money"], start + 40000)
         self.assertEqual(ow.claim_daily_streak(d, day + datetime.timedelta(days=1))["count"], 2)
         got = ow.claim_daily_streak(d, day + datetime.timedelta(days=5))
         self.assertEqual(got["count"], 1)
         self.assertEqual(d["streak"]["best"], 2)
-        self.assertEqual(d["money"], start + 18000)
+        self.assertEqual(d["money"], start + 120000)
         nobody = ow.new_save()
         self.assertIsNone(ow.claim_daily_streak(nobody, day))
 

@@ -145,7 +145,7 @@ The new content and rules are in `life_world.py`. Tests: `tests/test_life_world.
 
 - **Notifications tab** (Alt+N): friend requests, new players, daily streak rewards, pregnancy updates, building progress and pet alerts.
 - **Friends tab**: a Send friend request button, Accept and Decline buttons, and a list of everyone who has joined Open World.
-- **Daily Streak tab** (Alt+K): every day you join on your account you get $6,000.
+- **Daily Streak tab** (Alt+K): every day you join on your account you get $40,000.
 - **Pregnancy tab** (Alt+Y): married couples choose the traditional 9 months (40 weeks) or quick 9 days (each day is one month, so each trimester is 3 days). Tracker with weeks, months, trimester, baby size, symptoms, daily cravings, 15 doctor appointments (hear the heartbeat, find out boy or girl), kick counting, baby name talks with your spouse, nursery shopping, and the birth.
 - **Build Your Own Home or Farm tab** (Alt+W): buy a lot, build in six stages, move in. Farms grow crops and keep chickens, goats and cows.
 - **Pets, Shelter & Vet tab** (Alt+V): adopt from the animal shelter, pet store, groomer and vet. Every time you care for your pet you earn $800.
