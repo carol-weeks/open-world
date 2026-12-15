@@ -117,7 +117,17 @@ def run(win):
         check(rows and all("offline" in r for r in rows), f"offline only: {rows}")
 
         # Music: Ctrl+M, the Settings box, concert previews.
-        check(win.data["settings"]["music"] is True, "music on by default")
+        check(win.data["settings"]["music"] is True and win.data["settings"]["sounds"] is True, "sound effects and music on by default")
+        labels = []
+
+        def find(w):
+            if isinstance(w, Gtk.CheckButton):
+                labels.append((w.get_label() or "").replace("_", ""))
+            if isinstance(w, Gtk.Container):
+                for c in w.get_children():
+                    find(c)
+        find(win.pages["settings"])
+        check(labels[:2] == ["Sound effects: on or off", "Music: on or off (Ctrl+M)"], f"settings switches: {labels[:3]}")
         win.toggle_music()
         check(win.data["settings"]["music"] is False and not win.music_check.get_active(), "Ctrl+M turns music off")
         win.toggle_music()
