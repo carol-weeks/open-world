@@ -457,13 +457,15 @@ M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
 Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Daily Journal and Life, Town Plaza, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
-Alt+1: Restaurants, Bars and Clubs.  Alt+2: Airport, Train and Bus.  Alt+3: Music and Movies.
+Alt+1: Restaurants, Bars and Clubs.  Alt+2 or Alt+P: Airport, Plane, Train and Bus.  Alt+3: Music and Movies.
 
 Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.  Alt+7: Family.  Alt+8: Church.
 Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.
 On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive yourself, A easy drive,
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
+
+New in 2.17.3: the Plane tab is now part of the Airport tab (Alt+2, and Alt+P still works). Buy a ticket for a plane, train or bus at the top, or fly your own SkyRunner Prop Plane from the hangar at the bottom.
 
 New in 2.17.2: every tab has its own real background sound (a quiet street on Drive, a fireplace on Daily Streak, a maternity hallway on Pregnancy, a church square, a town square with a fountain, a garage on Mechanic, and quiet rooms for Stats, Settings, Help and the Library), and choosing a section inside a tab plays a fitting sound.
 
@@ -3642,6 +3644,9 @@ class CityLifePages:
                                       self.travel_go)
         self._pay_with_row(box)
         self._button_row(box, [("Buy ticket and _go", "Buy a ticket to the selected city and travel there", self.travel_go)])
+        # 2.17.3: your own plane lives here at the airport now (it used to have its own Plane tab).
+        self._heading(box, "Your own plane, at the airport hangar:")
+        box.pack_start(self.build_plane(), False, False, 0)
         return sc_win
 
     def _mode(self):
@@ -5682,7 +5687,6 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         for key, title, builder in (
             ("drive", "_Drive", self.build_drive), ("jobs", "_Jobs", self.build_jobs),
             ("garage", "_Garage", self.build_garage), ("mechanic", "Mechanic (_9)", self.build_mechanic),
-            ("plane", "_Plane", self.build_plane),
             ("school", "Driving Schoo_l", self.build_school),
             ("home", "H_ome", self.build_home), ("office", "Home Office (Ctrl+O)", self.build_office),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
@@ -5700,7 +5704,7 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
             ("church", "Church (_8)", self.build_church),
             ("town", "Town Pla_za: Schools and Hospital", self.build_town),
             ("restaurants", "Restaurants, Bars & Clubs (_1)", self.build_restaurants),
-            ("travel", "Airport, Train & Bus (_2)", self.build_travel),
+            ("travel", "Airport, Plane, Train & Bus (_2)", self.build_travel),
             ("fun", "Music & Movies (_3)", self.build_fun),
             ("library", "Library: Audiobooks (_4)", self.build_library),
             ("marina", "Marina & Yacht Club (_5)", self.build_marina),
@@ -5786,7 +5790,7 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
             box.set_spacing(8)
             box.set_border_width(12)
             intro = Gtk.Label(label=f"Welcome to {APP_NAME}! You arrive in Maple Ridge with "
-                                    f"$50,467.49 cash, a starter truck, and your own SkyRunner Prop Plane (Alt+P). "
+                                    f"$50,467.49 cash, a starter truck, and your own SkyRunner Prop Plane at the airport (Alt+2). "
                                     f"Every home includes a full-size kitchen with a Coffee Pot and Fridge. "
                                     f"Shop and buy groceries at the Mall (Alt+A), fight and train in the Combat Arena (Alt+C), "
                                     f"rent your apartment ($350) in Home (Alt+O), apply for a job on the Job Board (Alt+J), "
@@ -6384,17 +6388,18 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         self.plane_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.plane_info, False, False, 0)
         btn_row = Gtk.Box(spacing=8)
-        btn_row.pack_start(big_button("_Start Plane Engine", "Start your SkyRunner propeller engine", self.start_plane_engine), False, False, 0)
-        btn_row.pack_start(big_button("Re_fuel Plane", "Fill aviation fuel tank to 100%", self.refuel_plane), False, False, 0)
-        btn_row.pack_start(big_button("_Fly to Selected Town", "Take off and fly immediately to the chosen town", self.fly_plane_selected), False, False, 0)
+        btn_row.pack_start(big_button("Start Plane Engine", "Start your SkyRunner propeller engine", self.start_plane_engine), False, False, 0)
+        btn_row.pack_start(big_button("Refuel Plane", "Fill aviation fuel tank to 100%", self.refuel_plane), False, False, 0)
+        btn_row.pack_start(big_button("Fly to Selected Town", "Take off and fly immediately to the chosen town", self.fly_plane_selected), False, False, 0)
         box.pack_start(btn_row, False, False, 0)
         box.pack_start(Gtk.Label(label="Select a destination airport and fly anytime (your plane starts owned immediately):", xalign=0), False, False, 0)
         self.plane_list = Gtk.ListBox()
         name_widget(self.plane_list, "Plane destinations", "Select a town and press Enter or Fly to Selected Town")
         self.plane_list.connect("row-activated", lambda _l, _r: self.fly_plane_selected())
-        sc = Gtk.ScrolledWindow(vexpand=True)
+        sc = Gtk.ScrolledWindow()
+        sc.set_min_content_height(220)
         sc.add(self.plane_list)
-        box.pack_start(sc, True, True, 0)
+        box.pack_start(sc, False, True, 0)
         return box
 
     def refresh_plane(self):
@@ -10208,6 +10213,11 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
     def on_key(self, _w, ev):
         k = ev.keyval
         ctrl = bool(ev.state & Gdk.ModifierType.CONTROL_MASK)
+        if ev.state & Gdk.ModifierType.MOD1_MASK and k in (Gdk.KEY_p, Gdk.KEY_P):
+            # 2.17.3: the plane moved to the Airport tab; Alt+P still takes you there.
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["travel"]))
+            self.say("Airport, Plane, Train and Bus. Your own plane is at the bottom of this tab.")
+            return True
         if k == Gdk.KEY_F2 or (ctrl and k in (Gdk.KEY_t, Gdk.KEY_T)):
             self.say_clock()
             return True

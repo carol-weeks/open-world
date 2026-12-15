@@ -32,6 +32,10 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.17.3: the plane is at the airport
+
+- The Plane tab is now part of the Airport, Plane, Train and Bus tab. Buy a ticket for a plane, train or bus at the top, or fly your own SkyRunner Prop Plane from the hangar further down. On the computer, Alt+2 opens it, and Alt+P still works too.
+
 ## New in 2.17.2: a sound for every tab
 
 - Every tab now has its own real background sound: a quiet street on Drive, a fireplace on Daily Streak, a maternity hallway on Pregnancy, pencil and clock on the Daily Journal, a home with children on Family, a church square on Church, a town square with a fountain on Town Plaza, a garage on Mechanic, a quiet office on Home Office, and quiet rooms for Notifications, Stats, Settings, Help and the Library (the audiobook takes over while it plays).

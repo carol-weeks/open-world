@@ -84,7 +84,17 @@ def run(win):
                 for c in w.get_children():
                     out += buttons(c)
             return out
-        check(not any("Cargo" in b for b in buttons(win.pages["plane"])), "no air cargo")
+        check(not any("Cargo" in b for b in buttons(win.pages["travel"])), "no air cargo")
+        # 2.17.3: the plane is part of the Airport tab, and there is no Plane tab.
+        check("plane" not in win.pages, "no separate Plane tab")
+        check(any("Fly to Selected Town" in b for b in buttons(win.pages["travel"])), "plane controls on the Airport tab")
+        check(any("Plane" in t and "Airport" in t for t in tabs), f"Airport tab name: {tabs}")
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["travel"]))
+        win.plane_list.select_row(win.plane_list.get_row_at_index(0))
+        city0 = win.data["city"]
+        win.start_plane_engine()
+        win.fly_plane_selected()
+        check(win.data["city"] != city0, "fly your own plane from the Airport tab: " + status(win))
 
         # Drive: walk out, get in, start, drive to the gym, park and walk in.
         check(not win.start_commute(False), "cannot drive before starting the engine")
