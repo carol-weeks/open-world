@@ -77,7 +77,7 @@ class GreetingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             os.makedirs(os.path.join(d, "greetings"))
             for i in range(3):
-                open(os.path.join(d, "greetings", f"home_{i + 1}.mp3"), "wb").close()
+                open(os.path.join(d, "greetings", f"home_{i + 1}.wav"), "wb").close()
             old = dict(greetings.RECORDED)
             greetings.RECORDED["home"] = [True, True, True]
             try:
@@ -86,7 +86,32 @@ class GreetingTests(unittest.TestCase):
                 greetings.RECORDED.clear()
                 greetings.RECORDED.update(old)
             i = GREETINGS["home"].index(text)
-            self.assertEqual(path, os.path.join(d, "greetings", f"home_{i + 1}.mp3"))
+            self.assertEqual(path, os.path.join(d, "greetings", f"home_{i + 1}.wav"))
+
+    def test_recordings_are_uncompressed_wav(self):
+        import importlib.util
+        import wave
+        spec = importlib.util.spec_from_file_location("make_greetings", os.path.join(ROOT, "tools", "make_greetings.py"))
+        mg = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mg)
+        asked = []
+        mg.speak = lambda key, voice, text: (asked.append(text), (24000, b"\x01\x00" * 2400))[1]
+        os.environ["ELEVENLABS_API_KEY"] = "test"
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                a, b = os.path.join(d, "a"), os.path.join(d, "b")
+                data = {"home": ["Hi.", "Hello.", "Hey."]}
+                mg.record(data, [a, b])
+                self.assertEqual(len(asked), 3)
+                for folder in (a, b):
+                    with wave.open(os.path.join(folder, "home_2.wav"), "rb") as w:
+                        self.assertEqual((w.getnchannels(), w.getsampwidth(), w.getframerate(), w.getnframes()),
+                                         (1, 2, 24000, 2400))
+                mg.record(data, [a, b])
+                self.assertEqual(len(asked), 3, "greetings already recorded are kept")
+                self.assertEqual(mg.recorded(a, data), {"home": [True, True, True]})
+        finally:
+            del os.environ["ELEVENLABS_API_KEY"]
 
     def test_greetings_are_on_in_a_new_save(self):
         import open_world

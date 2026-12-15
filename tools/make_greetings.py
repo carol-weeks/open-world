@@ -8,7 +8,8 @@ writes greetings_data.py (the computer version) and, when the Android folder is 
 www/greetings_data.js. Do not edit those two by hand: change greetings.json and run this again.
 
 Recorded voices (optional): with ELEVENLABS_API_KEY set, each greeting is also spoken by an
-ElevenLabs voice and saved as sounds/greetings/TAB_N.mp3 (N is 1, 2 or 3), in both versions.
+ElevenLabs voice and saved uncompressed as sounds/greetings/TAB_N.wav (N is 1, 2 or 3; 16-bit,
+one channel, like the game's other sound effects), in both versions.
 Greetings already recorded are kept, so it only asks ElevenLabs for new or changed ones.
 ELEVENLABS_VOICE_ID picks the voice (a cheerful one by default). Without a recording the game
 speaks the greeting with its own voice or the screen reader, so the key is never required.
@@ -18,13 +19,17 @@ import json
 import os
 import shutil
 import sys
+import urllib.error
 import urllib.request
+import wave
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(HERE)
 SOURCE = os.path.join(HERE, "greetings.json")
 DEFAULT_VOICE = "21m00Tcm4TlvDq8ikWAM"   # "Rachel", a warm, bright voice from the ElevenLabs library
 MODEL = "eleven_multilingual_v2"
+# Uncompressed PCM, the best rate the account allows (44100 needs a paid ElevenLabs plan).
+RATES = (44100, 24000)
 
 
 def load():
@@ -36,11 +41,31 @@ def load():
 
 
 def clip_name(tab, i):
-    return f"{tab}_{i + 1}.mp3"
+    return f"{tab}_{i + 1}.wav"
 
 
 def text_hash(text, voice):
     return hashlib.sha256(f"{voice}\n{MODEL}\n{text}".encode()).hexdigest()[:16]
+
+
+def speak(key, voice, text):
+    """One greeting from ElevenLabs as raw 16-bit mono PCM: (rate, bytes)."""
+    body = json.dumps({"text": text, "model_id": MODEL,
+                       "voice_settings": {"stability": 0.4, "similarity_boost": 0.75,
+                                          "style": 0.45, "use_speaker_boost": True}}).encode()
+    last = None
+    for rate in RATES:
+        req = urllib.request.Request(
+            f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=pcm_{rate}",
+            data=body, headers={"xi-api-key": key, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return rate, r.read()
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code not in (400, 403, 422):
+                raise
+    raise last
 
 
 def record(data, sound_dirs):
@@ -66,16 +91,12 @@ def record(data, sound_dirs):
             want = text_hash(text, voice)
             path = os.path.join(main, name)
             if index.get(name) != want or not os.path.exists(path):
-                req = urllib.request.Request(
-                    f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_64",
-                    data=json.dumps({"text": text, "model_id": MODEL,
-                                     "voice_settings": {"stability": 0.4, "similarity_boost": 0.75,
-                                                        "style": 0.45, "use_speaker_boost": True}}).encode(),
-                    headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"})
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    audio = r.read()
-                with open(path + ".new", "wb") as f:
-                    f.write(audio)
+                rate, pcm = speak(key, voice, text)
+                with wave.open(path + ".new", "wb") as w:
+                    w.setnchannels(1)
+                    w.setsampwidth(2)
+                    w.setframerate(rate)
+                    w.writeframes(pcm)
                 os.replace(path + ".new", path)
                 index[name] = want
             done += 1

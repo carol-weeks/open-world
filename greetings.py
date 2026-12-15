@@ -5,8 +5,8 @@ The words are in greetings_data.py (made from tools/greetings.json). Each tab ha
 greetings that take turns. A greeting waits a moment after you arrive, so the screen reader
 says the tab's name first, and is skipped when you have already moved on to another tab, so
 moving through the tabs quickly stays quiet. The same tab does not greet you again for two
-minutes. A recorded voice (sounds/greetings, made with ElevenLabs) plays when there is one;
-otherwise the game speaks the words. Settings has a switch to turn greetings off.
+minutes. A recorded voice (sounds/greetings, uncompressed WAV made with ElevenLabs) plays
+when there is one; otherwise the game speaks the words. Settings has a switch to turn greetings off.
 """
 import os
 import random
@@ -53,7 +53,7 @@ class Greeter:
         self.last[k] = self.clock()
         path = None
         if self.sounds_dir and RECORDED.get(k, [])[i:i + 1] == [True]:
-            p = os.path.join(self.sounds_dir, "greetings", f"{k}_{i + 1}.mp3")
+            p = os.path.join(self.sounds_dir, "greetings", f"{k}_{i + 1}.wav")
             if os.path.exists(p):
                 path = p
         return lines[i], path
