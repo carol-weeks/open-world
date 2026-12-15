@@ -54,7 +54,7 @@ NAME_PLACES = [
     (("bed", "table", "sofa", "couch", "chair", "armchair", "recliner", "rug"), "living"),
     (("towel", "soap", "lotion", "shampoo"), "bathroom"),
     (("milk", "egg", "cheese", "meat", "steak", "bacon", "fruit", "veggie", "produce", "yogurt", "juice",
-      "soda", "chicken", "butter"), "fridge"),
+      "soda", "chicken", "butter", "grocery", "groceries"), "fridge"),
     (("coffee", "snack", "cereal", "chip", "candy", "chocolate", "gummy", "taffy", "pasta", "bread", "cookie",
       "tea", "rice", "beans", "flour"), "pantry"),
 ]
@@ -228,3 +228,60 @@ def install(cl):
 
     apply_item._home_life = True
     cl.apply_item = apply_item
+
+
+# ---------------------------------------------------------------------------
+# 2.20.0: a description and an uncompressed sound for every outfit, pair of shoes and place
+# ---------------------------------------------------------------------------
+OUTFIT_DETAILS = {
+    "Comfy T-shirt and blue jeans": ("A soft cotton T-shirt and broken-in jeans with a zip fly.", "backpack_zip"),
+    "Work uniform": ("A pressed shirt with your name tag and pants with a key clip.", "keys_jingle"),
+    "Sunday best": ("Your nicest church clothes, pressed and ready.", "hangers"),
+    "Soft pajamas": ("Flannel pajamas, warm and cozy for bedtime.", "carpet_step"),
+    "Gym shorts and tank top": ("Light, stretchy clothes for a workout.", "whoosh_2"),
+    "Flowered summer dress": ("A light cotton dress covered in little flowers.", "hangers"),
+    "Suit and tie": ("A dark suit, white shirt and silk tie for interviews.", "get_dressed"),
+    "Cozy sweater and leggings": ("A chunky knit sweater over soft leggings.", "couch_sit"),
+    "Raincoat over jeans": ("A hooded raincoat that keeps you dry.", "splash"),
+    "Sparkly party outfit": ("Sequins that shimmer when you dance.", "chime"),
+    "Hoodie and joggers": ("A zip-up hoodie and comfy joggers.", "backpack_zip"),
+    "Swimsuit and cover-up": ("Ready for the beach, the pool or the marina.", "splash"),
+}
+SHOE_DETAILS = {
+    "Sneakers": ("Cushioned sneakers for everyday walking.", "footstep"),
+    "Sandals": ("Open sandals for warm days.", "grass_step"),
+    "Black dress shoes": ("Shiny leather shoes that click on the floor.", "indoor_step"),
+    "Hiking boots": ("Sturdy boots with deep treads for trails.", "grass_step_3"),
+    "Fuzzy slippers": ("Soft slippers that pad quietly around the house.", "carpet_step"),
+    "High heels": ("Tall heels that click with every step.", "indoor_step_2"),
+    "Flip-flops": ("Rubber flip-flops for the beach.", "splash"),
+    "Rain boots": ("Waterproof boots for splashing through puddles.", "splash"),
+}
+PLACE_DETAILS = {
+    "closet": "A walk-in closet with hangers for shirts, dresses, suits and coats.",
+    "shoes": "A rack by the door with a spot for every pair of shoes.",
+    "dresser": "Wooden drawers for pajamas, socks and underwear.",
+    "jewelry": "A velvet-lined box for rings, necklaces, watches and glasses.",
+    "fridge": "The full-size fridge for milk, eggs, meat, fruit and cold drinks.",
+    "pantry": "Shelves for coffee, snacks, cereal, pasta and candy.",
+    "kitchen": "Cabinets for pots, pans, dishes and kitchen gadgets.",
+    "bathroom": "A cabinet for soap, lotion, towels and makeup.",
+    "medicine": "A small cabinet for vitamins, medicine and first aid.",
+    "bookshelf": "Shelves for books, audiobooks and games.",
+    "desk": "Drawers for laptops, chargers, earbuds and school supplies.",
+    "toybox": "A big wooden box full of toys.",
+    "kids": "A small dresser for baby and kids' clothes.",
+    "music": "A corner with stands for guitars, keyboards and drums.",
+    "living": "The living room, where furniture is set up for you.",
+    "laundry": "The laundry room with the washer, dryer and vacuum.",
+    "hall": "The hall closet for cleaning supplies, party things and everything else.",
+    "garage": "Garage shelves for tools, sports gear, garden and car supplies.",
+}
+
+
+def outfit_detail(name):
+    return OUTFIT_DETAILS.get(name, ("Something you bought at the mall.", "hangers"))
+
+
+def shoe_detail(name):
+    return SHOE_DETAILS.get(name, ("A pair you bought at the mall.", "footstep"))

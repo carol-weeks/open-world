@@ -425,6 +425,9 @@ DEFAULT_PLAYERS = [
     {"name": "Maya", "city": "Sunvale", "vehicle": "Ford F-150", "status": "Shopping at the store"},
     {"name": "Alex", "city": "Lakeshore", "vehicle": "Chevy Camaro", "status": "Taking a break at home"},
     {"name": "Sam", "city": "Westbrook", "vehicle": "Titan XL", "status": "In Driving School"},
+    # 2.20.0: Josh, one of Open World's makers, is listed as an offline player.
+    {"name": "Josh", "city": "Maple Ridge", "vehicle": "Family Sedan", "status": "Offline for now",
+     "joined": "2026-12-10", "last_seen": 1797278400},
 ]
 
 STREET_VEHICLES = [
@@ -6183,6 +6186,10 @@ class HomeLifePages:
         sc_win, box = self._page_box("closet_title", "closet_info")
         self.outfit_combo, _ = self._combo(box, "Outfit:", ["-"], "Choose what to wear")
         self.shoe_combo, _ = self._combo(box, "Shoes:", ["-"], "Choose your shoes")
+        self.closet_detail = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.closet_detail, False, False, 0)
+        for combo in (self.outfit_combo, self.shoe_combo):
+            combo.connect("changed", lambda c: self._closet_chosen(c))
         self._button_row(box, [
             ("Get dressed", "Put on the outfit and shoes you chose", self.closet_dress),
             ("What am I wearing?", "Hear what you have on", lambda: self.say(home_life.wearing(self.data))),
@@ -6206,7 +6213,31 @@ class HomeLifePages:
                     combo.append_text(n)
                 combo.set_active(next((i for i, (n, _w) in enumerate(items) if n == cur), 0))
         self.closet_title.set_text("Closet")
+        self.closet_detail.set_text(self._closet_detail_text())
         self.closet_info.set_text(home_life.wearing(self.data) + f" {len(outfits)} outfits and {len(shoes)} pairs of shoes.")
+
+    def _closet_detail_text(self):
+        o, s = home_life.outfits(self.data), home_life.shoes(self.data)
+        oi, si = self.outfit_combo.get_active(), self.shoe_combo.get_active()
+        parts = []
+        if 0 <= oi < len(o):
+            parts.append(f"{o[oi][0]}: {home_life.outfit_detail(o[oi][0])[0]}")
+        if 0 <= si < len(s):
+            parts.append(f"{s[si][0]}: {home_life.shoe_detail(s[si][0])[0]}")
+        return " ".join(parts)
+
+    def _closet_chosen(self, combo):
+        if not hasattr(self, "closet_detail"):
+            return
+        self.closet_detail.set_text(self._closet_detail_text())
+        if combo.has_focus() or combo.get_property("popup-shown"):
+            items = home_life.outfits(self.data) if combo is self.outfit_combo else home_life.shoes(self.data)
+            i = combo.get_active()
+            if 0 <= i < len(items):
+                detail = (home_life.outfit_detail if combo is self.outfit_combo else home_life.shoe_detail)(items[i][0])
+                if self.snd():
+                    self.sound.effect_named(detail[1], 0.55)
+                self.say(detail[0], urgent=False)
 
     def closet_dress(self):
         ok, msg, seq = home_life.get_dressed(self.data, self.outfit_combo.get_active(), self.shoe_combo.get_active())
@@ -6278,7 +6309,7 @@ class HomeLifePages:
     def putaway_look(self):
         pid, _n, open_s, close_s = home_life.PLACES[max(0, self.look_place_combo.get_active())]
         self._play_seq([(open_s, 0), (close_s, 1800)])
-        self.say(home_life.look_in(self.data, pid))
+        self.say(home_life.PLACE_DETAILS.get(pid, "") + " " + home_life.look_in(self.data, pid))
 
     def putaway_take_out(self):
         pid = home_life.PLACES[max(0, self.look_place_combo.get_active())][0]
