@@ -239,3 +239,44 @@ Real recordings from BigSoundBank.com (CC0), saved as 44100 Hz, 16-bit stereo PC
 - `page_help.wav`: #0080 Paris Apartment, closed window. `page_library.wav`: #0080 with #3235 pencil. `page_office.wav`: #2458 with #1733 Slow Keyboard.
 - `page_mechanic.wav`: #0604 Underground parking, with #0965 Impact wrench and #1487 Air compressor.
 
+
+
+## Added in 2.18.0 (Children tab, Work Day tab)
+
+Real recordings from BigSoundBank.com (CC0), saved as uncompressed 44100 Hz, 16-bit mono PCM WAV with nothing filtered out.
+
+- `child_laugh.wav`: #0980 Laughing Boy of 16 Months. `child_giggle.wav`: #1420 Boy 2-3 years old, tickling. `toy_squeak.wav`: #3336 Toy squeak.
+- `playground_swing.wav`: #1094 Swing, lightly loaded. `backpack_zip.wav`: #1862 Zip. `music_box.wav`: #0416 Plush music box.
+- `child_bath.wav`: #0192 Swirl in the water (bathtub). `child_feed.wav`: #0686 Yoghurt pot and spoon. `shift_bell.wav`: #1922 Industrial doorbell (the shift bell).
+
+
+## Added in 2.19.0 (Closet and Put Things Away)
+
+Real recordings from BigSoundBank.com (CC0), uncompressed 44100 Hz 16-bit PCM WAV.
+
+- `drawer_open.wav`: #1499 Wooden drawer, opening. `drawer_close.wav`: #1500 Wooden drawer, closing. `cupboard.wav`: #0046 Cupboard.
+
+## Added in 2.20.0 (Car Dealership, Playground and Park, Day Care, Nursery, School for the Blind)
+
+Real recordings from BigSoundBank.com (CC0), trimmed and saved as uncompressed 44100 Hz 16-bit mono PCM WAV with nothing filtered out.
+Every Car Dealership vehicle has its own recording (`veh_<id>.wav`) and a 2 second seamless engine loop cut from the same recording (`veh_<id>_loop.wav`):
+breeze #0189, pip #0966, valor #0291, roadster32 #0290, viper427 #0534, monarch #0600, faithful #0872, thunder #0675, racer #0677, rally #0676,
+lowrider #1571, wagon #0187, barnfind #0678, carnival #0967, courier #0896, deliveryvan #0512, workvan #1145, boxtruck #1147, utility #1146,
+towtruck #1443, farmtruck #0674, granturismo #0884, street75 #0603, cruiser #0281, motocross #0888, caferacer #0906, scooter #0533,
+trailboss #0712, ranchhand #0713, youthatv #0711, sportquad #0714, sidebyside #0715, dunebuggy #0673, trailjeep #0557, crawler #0849,
+compacttractor #0499, farmtractor #0132, ridingmower #1770, classictractor #0949, lawntractor #1018.
+
+- Bicycles: `bike_bell` #1102, `bike_ride` #1282, `bike_gravel` #1284, `bike_brake` #1087.
+- Playground: `pg_seesaw` #1817, `pg_merry` #2674, `pg_park` #2746, `pg_girl` #1662, `pg_boy` #1664, `pg_kids` #1681, `pg_kick` #1044, `pg_bounce` #1045, `pg_trampoline` #1535, `pg_slide` #1818, `pg_bars` #0995, `pg_climb` #3440.
+- Day Care: `daycare_room` #2744, `school_bus` #1700. Nursery: `vacuum` #2695, `pg_broom` #0163, `paint_brush` #1106, `newborn_cry` #0873, `music_box_wind` #1674.
+- School for the Blind: `brailler` #2839 and `brailler_bell` #2844 (a mechanical typewriter, which sounds like a Perkins brailler and has the same bell).
+- Shops and the dealership: `shop_door` #3588, `register_beep` #1417, `dealer_door` #1526, `dealer_horn` #0258, `dealer_lock` #0190.
+
+## Music (2.18.0)
+
+The music in `music/` is compressed (Ogg Vorbis, 44100 Hz stereo, about 128 kbit/s). Only the music is compressed; every sound effect stays an uncompressed WAV.
+
+Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
+"Hall of the Mountain King" (Edvard Grieg) uses source recordings placed in the public domain by the Musopen project. Songs longer than 3 minutes are shortened to 3 minutes with a fade out.
+
+Songs: Sunshine, Guts and Bourbon, River Valley Breakdown, In Your Arms, Cool Vibes, Exhilarate, Amazing Grace 2011, Hall of the Mountain King, Vicious, Arroz Con Pollo, Fireflies and Stardust, Local Forecast, Daily Beetle, Funky Chunk, Carefree, Morning, Wallpaper, Fluffing a Duck, Werq, Easy Lemon, Lobby Time, Hidden Agenda, Happy Alley, Dreamy Flashback, Monkeys Spinning Monkeys, Cattails, Wagon Wheel, Investigations, Meditation Impromptu 01, Evening, With Regards, Merry Go, Bossa Antigua, Airport Lounge, The Entertainer, Gymnopedie No. 1, Secret of Tiki Island, 8bit Dungeon Level, Thief in the Night, Sneaky Snitch, Mining by Moonlight, Peaceful Desolation.

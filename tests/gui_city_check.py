@@ -31,6 +31,7 @@ class Quiet:
 RealSound = ow.Sound
 ow.Speaker = Quiet
 ow.Sound = Quiet
+ow.MusicPlayer = Quiet
 os.makedirs(ow.DATA_DIR, exist_ok=True)
 save = ow.new_save()
 save.update({"driver": "Tester", "grant": True, "money": 50000})
@@ -102,7 +103,7 @@ def run(win):
 
         # Mall: buy a toy by card with the right finger, then try the wrong finger.
         win.notebook.set_current_page(win.notebook.page_num(win.pages["mall"]))
-        stores, combo, lst = win._shop_mall
+        stores, combo, lst = (lambda st: (st["shown"], st["combo"], st["lst"]))(win._shop_mall)
         toys = next(i for i, s in enumerate(stores) if s["id"] == "toys")
         combo.set_active(toys)
         lst.select_row(lst.get_row_at_index(0))
@@ -122,7 +123,7 @@ def run(win):
         # Store tab: Main Street shops, paying cash.
         win._pay_combos[0].set_active(0)
         check(win.data["city_life"]["pay_with"] == "cash", "switch to cash")
-        stores, combo, lst = win._shop_store
+        stores, combo, lst = (lambda st: (st["shown"], st["combo"], st["lst"]))(win._shop_store)
         combo.set_active(next(i for i, s in enumerate(stores) if s["id"] == "pharmacy"))
         lst.select_row(lst.get_row_at_index(0))
         cash = win.data["money"]
@@ -357,7 +358,7 @@ def run(win):
         win._arcade_clear()
         win._game = None
         # Mall: liquor store and spa.
-        stores, combo, lst = win._shop_mall
+        stores, combo, lst = (lambda st: (st["shown"], st["combo"], st["lst"]))(win._shop_mall)
         combo.set_active(next(i for i, s in enumerate(stores) if s["id"] == "spa"))
         lst.select_row(lst.get_row_at_index(0))
         win.data["city_life"]["pay_with"] = "cash"

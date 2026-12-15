@@ -29,6 +29,7 @@ class Quiet:
 
 ow.Speaker = Quiet
 ow.Sound = Quiet
+ow.MusicPlayer = Quiet
 os.makedirs(ow.DATA_DIR, exist_ok=True)
 save = ow.new_save()
 save.update({"driver": "Tester", "grant": True, "money": 50000})
@@ -138,7 +139,7 @@ def run(win):
         check(win.data["daily"]["meals_cooked"] == 1, "breakfast cooked: " + status(win))
 
         # YEAH! Store tool set, then an oil change yourself.
-        stores, combo, lst = win._shop_mall
+        stores, combo, lst = (lambda st: (st["shown"], st["combo"], st["lst"]))(win._shop_mall)
         combo.set_active(next(i for i, s in enumerate(stores) if s["id"] == "yeah"))
         yeah = stores[combo.get_active()]
         lst.select_row(lst.get_row_at_index(next(i for i, it in enumerate(yeah["items"]) if it.get("tool_set"))))
