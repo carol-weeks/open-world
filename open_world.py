@@ -50,6 +50,7 @@ import fun_world  # noqa: E402
 import daily_life  # noqa: E402
 import music_world  # noqa: E402
 import family_work  # noqa: E402
+import home_life  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -466,7 +467,9 @@ Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work Fro
 On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive yourself, A easy drive,
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
-Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.
+Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.19.0: the Home tab has three tabs of its own: My Home, Closet and Put Things Away. Closet (Ctrl+L): choose an outfit and shoes, then press Get dressed. Clothes and shoes you buy show up there once they are put away. Put Things Away (Ctrl+P): everything you buy goes in your shopping bags. Put each thing where it belongs (the fridge, the pantry, the closet, the shoe rack, the bathroom cabinet, the bookshelf, the toy box and more), choose your own place, or put everything away at once. Look inside any place to hear what is there.
 
 New in 2.18.0: music in every tab, and Ctrl+M turns it off or on (Settings has a music volume too). Concerts play their own style: country music at the country concert, jazz at the jazz club, rock, pop, gospel, classical, hip hop and Latin. Hear a 15 second preview before you buy a ticket. Music is compressed; every sound effect stays uncompressed. Each tab now plays its own sound when you open it, and so does every choice in every list of categories.
 Work Day tab (Ctrl+W): Drive to work and Drive home do the whole trip for you, from the front door to walking inside. Start shift clocks you in at the time clock; End shift clocks you out and pays you.
@@ -2182,6 +2185,7 @@ city_life.merge_into_game(sys.modules[__name__])
 fun_world.merge_into_game(sys.modules[__name__])
 # 2.17.0: no more deliveries or CDL trucking; everyday cars, IT jobs, the YEAH! Store and more stock.
 daily_life.merge_into_game(sys.modules[__name__], city_life)
+home_life.install(city_life)
 
 
 def archery_wind(rng=random):
@@ -6151,7 +6155,147 @@ class FamilyWorkPages:
             self.say(f"{len(rows)} players shown. {n_on} online, {n_off} offline.", urgent=False)
 
 
-class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
+class HomeLifePages:
+    """2.19.0: the Closet and Put Things Away tabs inside the Home tab."""
+
+    HOME_SUBTABS = ("My Home", "Closet (Ctrl+L)", "Put Things Away (Ctrl+P)")
+
+    def _wrap_home(self, home_page):
+        self.home_nb = Gtk.Notebook()
+        name_widget(self.home_nb, "Home tabs", "My Home, Closet, and Put Things Away")
+        for page, title in zip((home_page, self.build_closet(), self.build_putaway()), self.HOME_SUBTABS):
+            self.home_nb.append_page(page, Gtk.Label(label=title))
+        self.home_nb.connect("switch-page", self._home_sub_switched)
+        return self.home_nb
+
+    def _home_sub_switched(self, _nb, _page, num):
+        if hasattr(self, "data") and self.snd():
+            self.sound.effect_named(("door_unlock", "hangers", "shopping_bag")[num], 0.5)
+
+    def open_home_sub(self, num):
+        self.notebook.set_current_page(self.notebook.page_num(self.pages["home"]))
+        self.home_nb.set_current_page(num)
+        self.say(self.HOME_SUBTABS[num].split(" (")[0] + ". " + (
+            home_life.wearing(self.data) if num == 1 else self._bags_text()))
+
+    # ---- Closet -------------------------------------------------------------
+    def build_closet(self):
+        sc_win, box = self._page_box("closet_title", "closet_info")
+        self.outfit_combo, _ = self._combo(box, "Outfit:", ["-"], "Choose what to wear")
+        self.shoe_combo, _ = self._combo(box, "Shoes:", ["-"], "Choose your shoes")
+        self._button_row(box, [
+            ("Get dressed", "Put on the outfit and shoes you chose", self.closet_dress),
+            ("What am I wearing?", "Hear what you have on", lambda: self.say(home_life.wearing(self.data))),
+        ])
+        self._heading(box, "Clothes and shoes you bought show up here once they are put away in the closet, "
+                           "the dresser or on the shoe rack.")
+        return sc_win
+
+    def refresh_closet(self):
+        if not hasattr(self, "outfit_combo"):
+            return
+        h = home_life.ensure(self.data)
+        outfits, shoes = home_life.outfits(self.data), home_life.shoes(self.data)
+        for combo, items, cur, attr in ((self.outfit_combo, outfits, h["outfit"], "_outfit_names"),
+                                        (self.shoe_combo, shoes, h["shoes"], "_shoe_names")):
+            names = [f"{n} (for {w})" for n, w in items]
+            if names != getattr(self, attr, None):
+                setattr(self, attr, names)
+                combo.remove_all()
+                for n in names:
+                    combo.append_text(n)
+                combo.set_active(next((i for i, (n, _w) in enumerate(items) if n == cur), 0))
+        self.closet_title.set_text("Closet")
+        self.closet_info.set_text(home_life.wearing(self.data) + f" {len(outfits)} outfits and {len(shoes)} pairs of shoes.")
+
+    def closet_dress(self):
+        ok, msg, seq = home_life.get_dressed(self.data, self.outfit_combo.get_active(), self.shoe_combo.get_active())
+        if ok:
+            self._play_seq(seq)
+            self.save()
+            self.refresh_closet()
+        self.say(msg)
+        return ok
+
+    # ---- Put Things Away ------------------------------------------------------
+    def build_putaway(self):
+        sc_win, box = self._page_box("putaway_title", "putaway_info")
+        self._heading(box, "Your shopping bags:")
+        self.bags_list = self._list(box, "Shopping bags", "Things you bought. Select one and put it away", 170,
+                                    lambda: self.putaway_selected(False))
+        self.putaway_place_combo, _ = self._combo(box, "Or put it in:", [p[1] for p in home_life.PLACES],
+                                                  "Choose your own place for the selected thing")
+        self._button_row(box, [
+            ("Put it where it belongs", "Put the selected thing in its usual place", lambda: self.putaway_selected(False)),
+            ("Put it in the place I chose", "Put the selected thing in the place chosen above", lambda: self.putaway_selected(True)),
+            ("Put everything away", "Unpack every bag and put each thing where it belongs", self.putaway_all),
+        ])
+        self._heading(box, "Look in a place at home:")
+        self.look_place_combo, _ = self._combo(box, "Place:", [p[1] for p in home_life.PLACES], "Choose a place to look in")
+        self._button_row(box, [
+            ("Look inside", "Open the chosen place and hear what is in it", self.putaway_look),
+            ("Take the first thing out", "Take something back out into your bag", self.putaway_take_out),
+        ])
+        return sc_win
+
+    def _bags_text(self):
+        bags = home_life.ensure(self.data)["bags"]
+        return (f"{len(bags)} {'thing' if len(bags) == 1 else 'things'} in your shopping bags." if bags
+                else "Your shopping bags are empty. Everything is put away.")
+
+    def refresh_putaway(self):
+        if not hasattr(self, "bags_list"):
+            return
+        bags = home_life.ensure(self.data)["bags"]
+        self.putaway_title.set_text("Put Things Away")
+        self.putaway_info.set_text(self._bags_text())
+        self._fill_list(self.bags_list, [f"{b['name']}: goes in the {home_life.PLACE_NAMES[b['place']].lower()}"
+                                         for b in bags] or ["Nothing to put away. Things you buy show up here."])
+
+    def putaway_selected(self, chosen):
+        row = self.bags_list.get_selected_row()
+        idx = row.get_index() if row is not None else 0
+        place = home_life.PLACES[max(0, self.putaway_place_combo.get_active())][0] if chosen else None
+        ok, msg, seq = home_life.put_away(self.data, idx, place)
+        if ok:
+            self._play_seq(seq)
+            self.save()
+            self.refresh_putaway()
+            self.refresh_closet()
+        self.say(msg)
+        return ok
+
+    def putaway_all(self):
+        ok, msg, seq = home_life.put_all_away(self.data)
+        if ok:
+            self._play_seq(seq)
+            self.save()
+            self.refresh_putaway()
+            self.refresh_closet()
+        self.say(msg)
+        return ok
+
+    def putaway_look(self):
+        pid, _n, open_s, close_s = home_life.PLACES[max(0, self.look_place_combo.get_active())]
+        self._play_seq([(open_s, 0), (close_s, 1800)])
+        self.say(home_life.look_in(self.data, pid))
+
+    def putaway_take_out(self):
+        pid = home_life.PLACES[max(0, self.look_place_combo.get_active())][0]
+        things = home_life.ensure(self.data)["stored"].get(pid, [])
+        if not things:
+            return self.say(home_life.look_in(self.data, pid))
+        ok, msg = home_life.take_out(self.data, pid, things[0])
+        if ok:
+            self._play_seq([("drawer_open", 0), ("shopping_bag", 900)])
+            self.save()
+            self.refresh_putaway()
+            self.refresh_closet()
+        self.say(msg)
+        return ok
+
+
+class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_default_size(980, 760)
@@ -6206,7 +6350,7 @@ class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.
             ("workday", "Work Day (Ctrl+W)", self.build_workday),
             ("garage", "_Garage", self.build_garage), ("mechanic", "Mechanic (_9)", self.build_mechanic),
             ("school", "Driving Schoo_l", self.build_school),
-            ("home", "H_ome", self.build_home), ("office", "Home Office (Ctrl+O)", self.build_office),
+            ("home", "H_ome", lambda: self._wrap_home(self.build_home())), ("office", "Home Office (Ctrl+O)", self.build_office),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
             ("store", "Stor_e", self.build_store),
             ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
@@ -7516,6 +7660,8 @@ class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.
             inv["smokes"] = inv.get("smokes", 0) + it["qty"]
         elif it["kind"] == "drink":
             inv["drinks"] = inv.get("drinks", 0) + it["qty"]
+        if it["kind"] in ("smoke", "drink", "license"):
+            home_life.add_to_bags(self.data, it["name"], {"smoke": "dollar", "drink": "grocery", "license": "office"}[it["kind"]])
         if self.snd():
             self.sound.cash()
         self.save()
@@ -7613,6 +7759,8 @@ class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.
         if it["price"] > self.data["money"]:
             return self.say(f"{it['name']} costs {money(it['price'])}. You have {money(self.data['money'])}.")
         self.data["money"] -= it["price"]
+        if it["kind"] in ("grocery", "coffee", "grocery_bundle"):
+            home_life.add_to_bags(self.data, it["name"], "grocery")
         if it["kind"] == "grocery":
             inv["groceries"] = inv.get("groceries", 0) + it["qty"]
             msg = f"Scanned {it['name']} and stocked your Fridge ({inv['groceries']} meals total)."
@@ -7644,12 +7792,14 @@ class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.
                 self.sound.later(300, self.sound.eat_meal)
         elif it["kind"] == "mall_gift":
             inv["gifts"] = inv.get("gifts", 0) + it["qty"]
+            home_life.add_to_bags(self.data, it["name"], "mall")
             msg = f"Picked up a {it['name']} ({inv['gifts']} in bag)."
             if self.snd():
                 self.sound.shopping_bag()
         else:
             inv.setdefault("mall_items", []).append(it["id"])
-            msg = f"Bought {it['name']} at the Mall!"
+            home_life.add_to_bags(self.data, it["name"], "mall")
+            msg = f"Bought {it['name']} at the Mall! It is in your shopping bag."
             if self.snd():
                 self.sound.shopping_bag()
         self.save()
@@ -9087,6 +9237,8 @@ class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.
         self.refresh_family()
         self.refresh_children()
         self.refresh_workday()
+        self.refresh_closet()
+        self.refresh_putaway()
         self.refresh_church()
         self.refresh_town()
         self.refresh_jobs()
@@ -10782,6 +10934,12 @@ class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.
             return True
         if ctrl and k in (Gdk.KEY_m, Gdk.KEY_M):
             self.toggle_music()
+            return True
+        if ctrl and k in (Gdk.KEY_l, Gdk.KEY_L):
+            self.open_home_sub(1)
+            return True
+        if ctrl and k in (Gdk.KEY_p, Gdk.KEY_P):
+            self.open_home_sub(2)
             return True
         if ctrl and k in (Gdk.KEY_f, Gdk.KEY_F):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["friends"]))

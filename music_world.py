@@ -137,6 +137,10 @@ COMBO_SOUNDS = {
     "petstore_combo": ["pet_bowl", "pet_eat", "pet_toy", "couch_sit", "keys_jingle", "trash_bin"],
     "child_combo": ["child_giggle"],
     "players_filter_combo": ["friend_request", "notification", "door_close"],
+    "outfit_combo": ["hangers"],
+    "shoe_combo": ["shopping_bag"],
+    "putaway_place_combo": ["cupboard"],
+    "look_place_combo": ["drawer_open"],
 }
 
 
