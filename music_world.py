@@ -68,6 +68,8 @@ TAB_MUSIC = {
     "arcade": "dungeon_level", "jail": "thief_in_the_night", "court": "sneaky_snitch",
     "bank_phone": "mining_by_moonlight", "map": "peaceful_desolation", "stats": "wallpaper",
     "settings": "easy_lemon", "help": "easy_lemon",
+    "dealership": "funky_chunk", "playground": "carefree", "daycare": "monkeys_spinning_monkeys",
+    "blindschool": "investigations",
 }
 
 # Music for every kind of concert: country plays country, jazz plays jazz, and so on.
@@ -111,6 +113,8 @@ TAB_ARRIVAL_SOUNDS = {
     "fun": "popcorn", "library": "page_turn", "marina": "splash", "arcade": "arcade_coin",
     "jail": "jail_door", "court": "gavel", "bank_phone": "bank_open", "map": "mail_open",
     "stats": "mouse_click", "settings": "light_switch", "help": "chime",
+    "dealership": "dealer_door", "playground": "playground_swing", "daycare": "child_giggle",
+    "blindschool": "brailler_bell",
 }
 
 # ... and one for every category you choose inside a tab. Keyed by the chooser's name in the game.
@@ -137,10 +141,19 @@ COMBO_SOUNDS = {
     "petstore_combo": ["pet_bowl", "pet_eat", "pet_toy", "couch_sit", "keys_jingle", "trash_bin"],
     "child_combo": ["child_giggle"],
     "players_filter_combo": ["friend_request", "notification", "door_close"],
-    "outfit_combo": ["hangers"],
-    "shoe_combo": ["shopping_bag"],
     "putaway_place_combo": ["cupboard"],
     "look_place_combo": ["drawer_open"],
+    "dealer_cat_combo": ["dealer_door"],
+    "dealer_color_combo": ["dealer_lock"],
+    "bike_combo": ["bike_bell"],
+    "bike_color_combo": ["bike_bell"],
+    "nursery_color_combo": ["paint_brush"],
+    "nursery_theme_combo": ["music_box"],
+    "nursery_item_combo": ["drawer_open"],
+    "playroom_item_combo": ["toy_squeak"],
+    "bs_course_combo": ["brailler_bell"],
+    "gd_combo": ["dog_bark_4"],
+    "babies_combo": ["baby_heartbeat"],
 }
 
 

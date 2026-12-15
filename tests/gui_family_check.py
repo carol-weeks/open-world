@@ -166,6 +166,46 @@ def run(win):
         win.putaway_look()
         check("Milk" in status(win), "look in the fridge: " + status(win))
 
+        # 2.20.0: Dealership, Playground and Park, Day Care, Nursery, Playroom, School for the Blind, guide dogs, twins.
+        win.data["money"] += 500000
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["dealership"]))
+        win.dealer_cat_combo.set_active(4)        # four wheelers and off-road
+        win.dealer_list.select_row(win.dealer_list.get_row_at_index(0))
+        win.dealer_color_combo.set_active(4)
+        check(win.dealer_buy() and "Red Trail Boss" in status(win), "buy a red four wheeler: " + status(win))
+        check(win.dealer_use() and win.active_sound_kind() == "veh_trailboss", "drive it, with its own engine: " + status(win))
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["playground"]))
+        win.pg_list.select_row(win.pg_list.get_row_at_index(6))
+        check(win.pg_play() and "Seesaw" in status(win), "seesaw: " + status(win))
+        check(win.pg_listen() and "Ava is laughing" in status(win), "listen to my children: " + status(win))
+        check(not win.bike_ride(), "no bike yet")
+        check(win.bike_rent() and win.bike_ride() and "bike path" in status(win), "rent and ride: " + status(win))
+        check(win.dc_drop() and win.dc_pick() and "Ava" in status(win), "day care: " + status(win))
+        win.home_nb.set_current_page(3)
+        check(win.nursery_paint() and win.nursery_add(), "nursery: " + status(win))
+        win.nursery_clean("vacuum")
+        check("percent clean" in status(win), "clean the nursery: " + status(win))
+        win.home_nb.set_current_page(4)
+        check(win.playroom_build() and win.playroom_add() and win.playroom_play(), "playroom: " + status(win))
+        import world_more as wmod
+        win._ask_choice = lambda title, q, options, intro="": options.index(wmod.course_lesson(win.data, "braille")[2])
+        check(win.bs_lesson() and "Right" in status(win), "braille lesson: " + status(win))
+        check(win.gd_apply() and win.gd_choose(), "guide dog: " + status(win))
+        for _ in wmod.GUIDE_TRAINING:
+            win.gd_lesson()
+        check(win.gd_walk(), "walk with the guide dog: " + status(win))
+        win.data["spouse"] = "Josh"
+        win.data["pregnancy"] = ow.new_pregnancy()
+        win.babies_combo.set_active(1)
+        win.start_pregnancy("days")
+        check(win.data["pregnancy"]["babies"] == 2 and "twins" in status(win), "twins: " + status(win))
+        ms = win._shop_mall
+        ms["dept"].set_active(1 + ow.mall_world.departments(ms["all"]).index("Shoes"))
+        check(all(s["kind"] == "Shoes" for s in ms["shown"]) and len(ms["shown"]) >= 5, "shoe department")
+        ms["lst"].select_row(ms["lst"].get_row_at_index(0))
+        ms["color"].set_active(8)
+        check(win._shop_buy("mall") and "Pink" in status(win), "buy pink shoes: " + status(win))
+
         unnamed = []
 
         def walk(w, tab):
