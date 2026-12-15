@@ -24,13 +24,28 @@ Made for **blind and sighted players**:
 
 ## Features
 
-- 14 towns (including Ocean Bay, Snowpeak, Willow Farm, and Desert Springs) and 12 cargo types. Some cargo is fragile or hazardous, and some needs a bigger truck.
-- 4 trucks to buy plus pickup/sports cars, engine, fuel tank and eco upgrades, and over a dozen homes across the map.
+- 14 towns (including Ocean Bay, Snowpeak, Willow Farm, and Desert Springs). Drive your own car to work, the gym, the mall and more.
+- Everyday cars, pickups and sports cars, engine, fuel tank and eco upgrades, and over a dozen homes across the map.
 - Speed zones, speed cameras and fines, roadworks with lane closures, rain and night driving.
 - Fuel stations on the road, roadside rescue if you run dry, damage and repairs.
-- On-time bonuses, late penalties, a career stats page and a map.
+- Jobs with interviews, an in-person bonus, work from home, a career stats page and a map.
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
+
+## New in 2.17.0: Daily Life
+
+- No more truck deliveries or CDL trucking. The delivery job board, the CDL tests, air cargo runs and the big rigs for sale are gone. A big rig you already own stays yours.
+- Drive: walk out to your vehicle, get in, start the engine, choose where to go (work, home, the gym, the mall, the grocery store, the mechanic, church or the park), drive yourself with the arrow keys or take an easy drive, then turn off the engine, get out and walk inside. Walk into work before your shift for a 10 percent in-person bonus. New everyday cars: Family Sedan, Hybrid Hatchback, Family Minivan and Midsize SUV.
+- Mechanic: oil, tires, brakes, battery, air filter, washing and body work for every vehicle you own. Pay the shop, or do it yourself with a Mechanic Tool Set, pressing a key for each step.
+- Gym: Iron Valley Gym with a day pass or a month. Treadmill, exercise bike, rowing machine, dumbbells and bench, punching bag, and stretching. Press Space to keep going.
+- Kitchen: cook breakfast, lunch, dinner and snacks yourself, a key for each step, and plan today's menu. Hunger goes down over time.
+- Home Office: set up a desk and computer at home, work from home if your job allows it, and apply for jobs online with a video interview.
+- IT jobs: IT Help Desk Technician, Desktop Support Specialist and Computer Repair Technician, plus Network Administrator, Systems Administrator and Cybersecurity Analyst with the new Information Technology degree.
+- Game clock: real time or a time you choose. F2 says the time.
+- Shops: the YEAH! Store, Kitchen Corner and PC Planet at the mall, Auto Parts and Fresh Market Grocery on Main Street, and every shop has at least 10 products, with real store sounds.
+- Friends: a sound and a notification when a player comes online, and search reads out the names it finds. Ctrl+F jumps to the search.
+- Sighted players: a top bar with the time, money, place, hunger and energy, and captions of recent messages (Settings).
+- 38 new sounds, all real recordings from BigSoundBank (CC0), saved as 44.1 kHz uncompressed WAV: impact wrench, ratchets, air compressor, frying, chopping, mixer, gas stove, kettle, keyboard typing, mouse clicks, printer, car doors, engine turning off, a supermarket and a shopping arcade.
 
 ## New in 2.15.0: clear sound
 

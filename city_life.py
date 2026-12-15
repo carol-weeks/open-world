@@ -1323,7 +1323,7 @@ def record_journal_answers(d, day, questions, choices):
 # ----- texting other players -----
 MAX_MESSAGES = 400
 AUTO_REPLIES = [
-    "Hey! Great to hear from you.", "Ha, sounds fun! Want to meet at the diner later?", "I'm on a delivery right now, talk soon!",
+    "Hey! Great to hear from you.", "Ha, sounds fun! Want to meet at the diner later?", "I'm driving right now, talk soon!",
     "Good luck at work today!", "Did you see the new movie at Starlight Cinema?", "Let's grab tacos at Casa Colibri sometime.",
 ]
 

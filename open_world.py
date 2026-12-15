@@ -47,6 +47,7 @@ import app_voices  # noqa: E402
 import life_world  # noqa: E402
 import city_life  # noqa: E402
 import fun_world  # noqa: E402
+import daily_life  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -108,8 +109,8 @@ TRUCKS = [
 
 
 def vehicle_sound_kind(idx):
-    """Return 'truck', 'chevy', 'ford', or 'corvette' for vehicle index idx."""
-    return {4: "chevy", 5: "ford", 6: "corvette"}.get(idx, "truck")
+    """Return 'truck', 'chevy', 'ford', 'corvette' or 'car' for vehicle index idx."""
+    return daily_life.sound_kind_for(idx)
 
 SCHOOL_LESSONS = [
     {"id": "l1", "title": "Lesson 1: Speed, Gears, and Air Brakes", "kind": "drive", "km": 1.6, "reward": 250,
@@ -449,7 +450,7 @@ X: pass the slow vehicle ahead cleanly.  H: horn.   R: pull in for fuel at a fue
 O: get in or out of the cab when stopped (Arrow keys walk around outside).
 G: break into a parked street car outside.  T: hotwire and steal the broken-in car.
 K: have a smoke (when stopped or at home).  B: have a cold drink (when stopped or at home).
-1: speed.  2: fuel.  3: distance to the depot.  4: traffic around you.
+1: speed.  2: fuel.  3: distance to where you are going.  4: traffic around you.
 5: time left.  6: the next road sign or stop.  7: damage and money.
 C: check wanted level and handcuffs.  8: list every key.
 M: sound on or off.  E: engine sound on or off.
@@ -458,7 +459,22 @@ P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
 Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Daily Journal and Life, Town Plaza, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
 Alt+1: Restaurants, Bars and Clubs.  Alt+2: Airport, Train and Bus.  Alt+3: Music and Movies.
 
-Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.
+Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.  Alt+7: Family.  Alt+8: Church.
+Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.
+F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
+
+New in 2.17.0, Daily Life:
+No more truck deliveries or CDL trucking. The delivery job board, the CDL tests, air cargo runs and the big rigs are gone. If you already own a big rig, you keep it.
+Drive (Alt+D): walk out to your vehicle, get in, start the engine, choose where to drive (work, home, the gym, the mall, the grocery store, the mechanic, church or the park), then Drive there yourself with the arrow keys, or press Easy drive. When you arrive, turn off the engine, get out, and walk inside. Walk into work before your shift for a 10 percent in-person bonus. Every step has real sounds: footsteps, keys, car doors, the seat belt, the engine starting and turning off.
+Mechanic (Alt+9): see the oil, tires, brakes, battery, air filter and body of every vehicle you own. Pay the shop, or do the work yourself with a Mechanic Tool Set (YEAH! Store, Auto Parts or Hardware): each job is a set of steps, and you press the key for each step, like J to jack up the car and I for the impact wrench. Real impact wrench, ratchet, air compressor and hood sounds.
+Gym (Alt+0): Iron Valley Gym. Buy a day pass or a month. Treadmill, exercise bike, rowing machine, dumbbells and bench, punching bag, and stretching. Press Space to keep going through each part of your workout. Shower in the locker room after. Your fitness goes up.
+Kitchen (Alt+X): cook breakfast, lunch, dinner or a snack yourself. Each recipe is a set of steps and you press the key for each one, like C to crack eggs or F to flip pancakes, with real frying, chopping, mixer, stove, kettle and oven sounds. Plan today's menu, then press Cook the next meal on my menu and the clock picks breakfast, lunch or dinner. Eating fills your hunger.
+Home Office (Ctrl+O): set up a home office, turn on the computer, work your shift from home if your job allows it (IT and office jobs), and apply for new jobs online, with real keyboard, mouse and printer sounds.
+IT jobs: IT Help Desk Technician, Desktop Support Specialist and Computer Repair Technician need no degree. Network Administrator, Systems Administrator and Cybersecurity Analyst need the new Information Technology degree on the Classes tab.
+Game clock (Settings): follow real time, or set your own time. Press F2 to hear it.
+Mall and Store: the YEAH! Store, Kitchen Corner and PC Planet at the mall, Auto Parts and Fresh Market Grocery on Main Street, more products in every shop, and real store sounds.
+Friends: when a player comes online you hear a sound and get a notification. Search reads out the names it finds. Press Ctrl+F to jump to the search box.
+Sighted players: turn on Show captions in Settings to see a list of recent messages, and the top bar always shows the time, money, hunger and where you are.
 
 New in 2.15.0, clear sound: every sound in Open World was made again from its original recording at full quality (44100 Hz, uncompressed, with nothing filtered out), so nothing sounds muffled. Natural sounds like thunder, rain, punches, engines and the plane now use real recordings.
 
@@ -516,19 +532,19 @@ Fighting & Combat (Alt+C):
 Train in the gym, buy boxing gloves/guards, and challenge sparring partners, street brawlers, or the Heavyweight Champion. Listen for the opponent's next telegraphed attack: throw Jabs or Heavy Kicks to build Combo 2+ for a Combo Finisher, Block to recover stamina and cut damage, or Dodge to evade heavy haymakers and counter! Brew coffee or eat from your Full-Size Kitchen Fridge between bouts to restore HP and stamina.
 
 How to drive:
-You set a target speed and the truck speeds up or slows down by itself.
+You set a target speed and your vehicle speeds up or slows down by itself.
 Stay at or below the speed limit, or speed cameras will fine you.
 Beeps mean a vehicle is ahead in your lane. Faster, higher beeps mean it is closer.
 Slow down or change lanes to pass it. A low knock on the left or right
 means a car is beside you there, so you cannot move into that lane.
 Fuel stations are on the right. Move into the right lane, slow to 40 or less,
 and press R when you are told the station is here.
-At the end, stop in the depot bay to deliver. Deliver on time for a bonus.
+At the end, slow down and stop to arrive.
 Sounds: the engine hum gets higher as you go faster, and clunks when it changes gear.
 Clicking means your indicator is on. A hiss is the air brake. A ding means a road sign
 is coming up. A camera flash with a high beep means a speeding fine. Three beeps mean
 low fuel. A rumble means you tried to move into a closed lane or off the road.
-A glugging sound is fuel going in. A tune plays when you deliver."""
+A glugging sound is fuel going in."""
 
 
 def money(v):
@@ -1374,6 +1390,7 @@ label { color: #111; }
           border: 2px solid #d9b100; border-radius: 6px; }
 .big { font-size: 17px; padding: 8px 14px; }
 .warn { color: #a00000; }
+.captions { font-size: 15px; padding: 6px; background-color: #ffffff; color: #222; border: 1px solid #9aa; }
 """
 CSS_LARGE = b"label, button, list, row { font-size: 22px; } .title { font-size: 32px; } .hud { font-size: 24px; }"
 CSS_CONTRAST = b"""
@@ -1412,6 +1429,12 @@ def grant_money(d):
 
 
 def new_save():
+    d = _new_save()
+    daily_life.ensure(d)
+    return d
+
+
+def _new_save():
     return {
         "driver": "", "grant": False, "money": STARTING_MONEY, "city": "Maple Ridge", "owned": [0], "truck": 0,
         "fuel": TRUCKS[0][5], "damage": 0.0,
@@ -1419,7 +1442,8 @@ def new_save():
         "stats": {"deliveries": 0, "km": 0.0, "earned": 0, "fines": 0, "crashes": 0, "on_time": 0},
         "settings": {"speech": not screen_reader_running(), "rate": 175, "sounds": True,
                      "engine": True, "large": False, "contrast": False,
-                     "autobrake": True, "traffic": 2, "chatty": True, "everyday": True},
+                     "autobrake": True, "traffic": 2, "chatty": True, "everyday": True,
+                     "captions": False, "online_alerts": True},
         "school": {"lessons": [], "written": False, "cdl": False},
         "home": {
             "owned": [], "active": "apt", "inside": False, "locked": True,
@@ -1494,6 +1518,7 @@ def load_save():
         data["city_life"]["card"].setdefault(k, v)
     data["city_life"]["interviews"].setdefault("passed", 0)
     data["city_life"]["interviews"].setdefault("failed", 0)
+    daily_life.ensure(data)
     return data
 
 
@@ -2136,6 +2161,8 @@ life_world.merge_into_game(sys.modules[__name__])
 city_life.merge_into_game(sys.modules[__name__])
 # 2.14.0: liquor store, spa, more stock in every store, marina jobs.
 fun_world.merge_into_game(sys.modules[__name__])
+# 2.17.0: no more deliveries or CDL trucking; everyday cars, IT jobs, the YEAH! Store and more stock.
+daily_life.merge_into_game(sys.modules[__name__], city_life)
 
 
 def archery_wind(rng=random):
@@ -2659,7 +2686,7 @@ class Trip:
         for st in self.stations:
             if st > p - 30:
                 out.append((max(0, st - p), "fuel", "Fuel station on the right"))
-        out.append((self.length - p, "depot", f"Depot at {self.job['to']}"))
+        out.append((self.length - p, "depot", f"{'Arrival' if self.job.get('commute') else 'Finish'} at {self.job['to']}"))
         out.sort(key=lambda t: t[0])
         return out
 
@@ -3006,7 +3033,7 @@ class Trip:
             self.elapsed += 60
             self.cars = []
             self.announced = {k for k in self.announced if k[0] != "depot"}
-            events.append(("missed", "You drove past the depot. You turned around, which cost one minute."))
+            events.append(("missed", f"You drove past {self.job['to']}. You turned around, which cost one minute."))
         if self.fuel <= 0 and self.speed < 0.5 and not getattr(self, "towed", False):
             self.towed = True
             events.append(("empty", None))
@@ -3465,7 +3492,9 @@ class CityLifePages:
         self._shop_fill(key, keep=False)
         s = stores[max(0, combo.get_active())]
         if self.snd():
-            self.sound.effect_named("shop_bell", 0.55)
+            self.sound.effect_named("shop_chime" if s.get("scene") else "shop_bell", 0.55)
+            scene = s.get("scene") or daily_life.STORE_SCENES.get(s["id"]) or ("page_mall" if key == "mall" else "page_store")
+            self.sound.later(700, lambda: self.sound.scene(scene, 0.3, loop=True))
         self.say(f"You walk into {s['name']}. {len(s['items'])} items for sale.", urgent=False)
 
     def _shop_fill(self, key, keep=True):
@@ -3674,7 +3703,7 @@ class CityLifePages:
         self.save()
         self.refresh_all()
         self.say(f"{ride} {km} km from {here} to {dest} in about {city_life.travel_minutes(m, km)} minutes. "
-                 f"Welcome to {dest}! The job board has new jobs here." + self._paid_note())
+                 f"Welcome to {dest}!" + self._paid_note())
         return True
 
     # ---- Music and movies tab ---------------------------------------------------
@@ -4898,7 +4927,668 @@ class FunPages:
         return True
 
 
-class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
+class DailyLifePages:
+    """2.17.0 screens: the commute on the Drive tab, Mechanic, Gym, Kitchen and Home Office."""
+
+    # ---- shared helpers ---------------------------------------------------
+    def _daily(self):
+        return daily_life.ensure(self.data)
+
+    def _play_seq(self, seq):
+        """Play (sound name, delay ms) pairs."""
+        if not self.snd():
+            return
+        for name, delay in seq:
+            if name == "engine_start":
+                fn = (lambda: self.sound.engine_start(self.active_sound_kind()))
+            else:
+                fn = (lambda n=name: self.sound.effect_named(n, 0.7))
+            if delay <= 0:
+                fn()
+            else:
+                self.sound.later(delay, fn)
+
+    def _task_area(self, box, key, name):
+        """A focusable line that shows the current step and takes the key presses."""
+        lab = Gtk.Label(label="No task started.", xalign=0, wrap=True, selectable=False)
+        lab.get_style_context().add_class("hud")
+        lab.set_can_focus(True)
+        name_widget(lab, name, "When a task starts, the focus moves here. Press the key that each step asks for. Escape stops.")
+        lab.connect("key-press-event", self._task_key)
+        box.pack_start(lab, False, False, 4)
+        setattr(self, f"task_label_{key}", lab)
+        return lab
+
+    def _start_task(self, page_key, task, on_done, intro=""):
+        self.task = task
+        self.task_page = page_key
+        self.task_done_cb = on_done
+        lab = getattr(self, f"task_label_{page_key}")
+        text = task_text = daily_life.task_prompt(task)
+        lab.set_text(text)
+        lab.grab_focus()
+        self.say((intro + " " if intro else "") + task_text)
+
+    def _task_key(self, _w, ev):
+        t = getattr(self, "task", None)
+        if t is None:
+            return False
+        if ev.state & (Gdk.ModifierType.MOD1_MASK | Gdk.ModifierType.CONTROL_MASK):
+            return False
+        k = ev.keyval
+        if k == Gdk.KEY_Escape:
+            self.task = None
+            getattr(self, f"task_label_{self.task_page}").set_text("Task stopped.")
+            self.say(f"You stopped: {t['title']}.")
+            return True
+        if k in (Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab):
+            return False
+        if k == Gdk.KEY_space:
+            name = "space"
+        elif k in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+            name = "enter"
+        else:
+            ch = Gdk.keyval_to_unicode(k)
+            if not ch:
+                return False
+            name = chr(ch).lower()
+        if name == "?" or name == "/":
+            self.say(daily_life.task_prompt(t))
+            return True
+        status, st = daily_life.task_press(t, name)
+        lab = getattr(self, f"task_label_{self.task_page}")
+        if status == "wrong":
+            if self.snd():
+                self.sound.effect_named("menu_click", 0.4)
+            self.say(f"Not that key. {st['prompt']} Press {daily_life.key_name(st['key'])}.")
+            return True
+        if self.snd():
+            self.sound.effect_named(st["sound"], 0.75)
+        if status == "ok":
+            nxt = daily_life.task_prompt(t)
+            lab.set_text(nxt)
+            self.say(f"{st['done']} {nxt}")
+            return True
+        self.task = None
+        lab.set_text(f"Done: {t['title']}.")
+        msg = self.task_done_cb(t)
+        self.save()
+        self.refresh_all()
+        self.say(f"{st['done']} {msg}")
+        return True
+
+    # ---- the commute (Drive tab) ------------------------------------------
+    def _employer(self):
+        emp = self.data["employment"]
+        return emp.get("employer", "") if emp.get("hired") else ""
+
+    def refresh_commute(self):
+        if hasattr(self, "commute_label"):
+            self.commute_label.set_text(daily_life.commute_status(self.data, self.truck_def()[0], self._employer()))
+
+    def commute_step(self, action):
+        if self.trip:
+            return self.say("You are driving. Stop and end the drive first.")
+        if action == "walk_out" and self._daily()["commute"]["place"] == "home" and not self.check_home_door():
+            return False
+        ok, msg, seq = daily_life.commute_action(self.data, action, self.truck_def()[0], self._employer(),
+                                                 today=today_str())
+        if ok:
+            self._play_seq(seq)
+            if action == "walk_in":
+                place = self._daily()["commute"]["place"]
+                scene = {"gym": "gym_ambience", "mall": "page_mall", "grocery": "store_supermarket",
+                         "mechanic": "page_garage", "church": "life_church_bells"}.get(place)
+                if scene and self.snd():
+                    self.sound.later(3300, lambda: self.sound.scene(scene, 0.28, loop=scene != "life_church_bells"))
+            elif action == "walk_out" and self.snd():
+                self.sound.later(800, lambda: self.sound.scene(PLACE_SOUNDS.get(self.data["city"], "outdoors"), 0.26, loop=True))
+            self.save()
+        self.refresh_commute()
+        self.refresh_topbar()
+        self.say(msg)
+        return ok
+
+    def start_commute(self, easy):
+        if self.trip:
+            return self.say("You are already driving.")
+        if not self.check_not_handcuffed():
+            return False
+        ok, why = daily_life.can_drive(self.data)
+        if not ok:
+            return self.say(why)
+        dest = daily_life.DESTINATIONS[max(0, self.dest_combo.get_active())][0]
+        here = self._daily()["commute"]["place"]
+        if dest == here:
+            return self.say(f"You are already at {daily_life.place_name(dest, self._employer())}.")
+        if dest == "work" and not self.data["employment"].get("hired"):
+            return self.say("You do not have a job yet. Get hired on the Jobs tab (Alt+J) first.")
+        if self.data["fuel"] < 2:
+            return self.say("Your tank is nearly empty. Press Buy fuel first.")
+        job = daily_life.commute_job(self.data, dest, self.data["city"], self._employer())
+        if easy:
+            km = job["km"]
+            self.data["fuel"] = max(0, self.data["fuel"] - km * self.truck_stats()["lpk"] * 0.1)
+            if self.snd():
+                kind = self.active_sound_kind()
+                self.sound.engine(45, 0.5, self.data["settings"]["engine"], kind)
+                self.sound.later(2500, lambda: self.sound.engine(70, 0.3, self.data["settings"]["engine"], kind))
+                self.sound.later(5000, lambda: self.sound.engine(25, 0.1, self.data["settings"]["engine"], kind))
+                self.sound.later(6500, lambda: self.sound.engine(0, 0, False, kind))
+                self.sound.later(6600, self.sound.air_brake)
+            self.say(f"You pull out and drive {km:.1f} km to {job['to']}.")
+            GLib.timeout_add(6800, lambda: (self._arrive(job, 0, 0) and False))
+            return True
+        self.trip = Trip(job, self.truck_stats(), self.data["settings"], self.data["fuel"])
+        self.trip.rain = False if random.random() < 0.7 else self.trip.rain
+        self.paused = False
+        self.notebook.set_current_page(0)
+        self.road.grab_focus()
+        self.sound.hush()
+        self.say(f"Driving to {job['to']}, {job['km']:.1f} km. You are in the right lane. Speed limit 50. "
+                 "Press Up arrow to set your speed, Space to brake. Slow down and stop when you get there.")
+        self.refresh_all()
+        return True
+
+    def _arrive(self, job, crashes, fines):
+        dest = job["dest"]
+        daily_life.arrive(self.data, dest)
+        st = daily_life.wear(self.data, self.data["truck"], job["km"])
+        self.data["stats"]["km"] += job["km"]
+        self.data["stats"]["fines"] += fines
+        self.data["stats"]["crashes"] += crashes
+        self.data["money"] -= fines
+        warn = daily_life.warnings(self.data, self.data["truck"])
+        lines = [f"You arrived at {job['to']}."]
+        if fines:
+            lines.append(f"Speeding fines {money(fines)}.")
+        if warn:
+            lines.append("Your vehicle needs work: " + ", ".join(warn).lower() + ". Visit the Mechanic tab, Alt+9.")
+        lines.append("Turn off the engine, get out, and walk inside.")
+        self.save()
+        self.refresh_all()
+        self.say(" ".join(lines))
+        return True
+
+    # ---- Mechanic tab -------------------------------------------------------
+    def build_mechanic(self):
+        sc_win, box = self._page_box("mech_title", "mech_info")
+        self.mech_car_combo, _ = self._combo(box, "Vehicle to work on:", [TRUCKS[i][0] for i in self._mech_owned()],
+                                             "Choose which of your vehicles to work on")
+        self.mech_car_combo.connect("changed", lambda _c: self.refresh_mechanic())
+        self.mech_list = self._list(box, "Mechanic jobs", "Select a job. Do it yourself with a tool set, or pay the shop.",
+                                    200, lambda: self.mech_start(True))
+        self._button_row(box, [
+            ("Do it myself", "Do the work yourself, step by step, for the cost of parts", lambda: self.mech_start(True)),
+            ("Pay the shop", "The shop mechanic does it for you", lambda: self.mech_start(False)),
+            ("Check my vehicle", "Hear the condition of every part", self.mech_check),
+        ])
+        self._task_area(box, "mechanic", "Mechanic work in progress")
+        return sc_win
+
+    def _mech_owned(self):
+        return sorted(set(self.data.get("owned", [0])) | {self.data["truck"]})
+
+    def _mech_idx(self):
+        owned = self._mech_owned()
+        a = self.mech_car_combo.get_active() if hasattr(self, "mech_car_combo") else -1
+        return owned[a] if 0 <= a < len(owned) else self.data["truck"]
+
+    def refresh_mechanic(self):
+        if not hasattr(self, "mech_list"):
+            return
+        owned = self._mech_owned()
+        if self.mech_car_combo.get_model() is not None and len(self.mech_car_combo.get_model()) != len(owned):
+            act = max(0, self.mech_car_combo.get_active())
+            self.mech_car_combo.remove_all()
+            for i in owned:
+                self.mech_car_combo.append_text(TRUCKS[i][0])
+            self.mech_car_combo.set_active(min(act, len(owned) - 1))
+        idx = self._mech_idx()
+        dmg = self.data["damage"] if idx == self.data["truck"] else 0
+        tools = "You have a Mechanic Tool Set." if self._daily()["tool_set"] else \
+            "To do work yourself, buy a Mechanic Tool Set at the YEAH! Store, Auto Parts or the Hardware store."
+        self.mech_title.set_text(f"Mechanic Shop  -  {money(self.data['money'])}")
+        self.mech_info.set_text(daily_life.condition_text(self.data, idx, TRUCKS[idx][0], dmg) + " " + tools)
+        st = daily_life.car_state(self.data, idx)
+        rows = []
+        for j in daily_life.MECHANIC_JOBS:
+            now = (f"body damage {dmg:.0f} percent" if j["part"] == "damage" else f"now {st[j['part']]:.0f} percent")
+            rows.append(f"{j['name']}: {now}. Do it yourself {money(daily_life.mech_cost(j, True, dmg))}, "
+                        f"shop {money(daily_life.mech_cost(j, False, dmg))}. {len(j['steps'])} steps.")
+        self._fill_list(self.mech_list, rows)
+
+    def mech_check(self):
+        idx = self._mech_idx()
+        dmg = self.data["damage"] if idx == self.data["truck"] else 0
+        if self.snd():
+            self.sound.effect_named("cab_open", 0.6)
+            self.sound.later(1500, lambda: self.sound.effect_named("hood_close", 0.7))
+        self.say("You open the hood and look it over. " + daily_life.condition_text(self.data, idx, TRUCKS[idx][0], dmg))
+
+    def mech_start(self, diy):
+        if self.trip:
+            return self.say("Stop driving first.")
+        row = self.mech_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a job first.")
+        job = daily_life.MECHANIC_JOBS[row.get_index()]
+        idx = self._mech_idx()
+        dmg = self.data["damage"] if idx == self.data["truck"] else 0
+        if job["part"] == "damage" and dmg < 0.5:
+            return self.say("This vehicle has no body damage.")
+        if job["part"] != "damage" and daily_life.car_state(self.data, idx)[job["part"]] >= 99:
+            return self.say(f"{job['name']} is not needed yet. That part is in good shape.")
+        if diy and not self._daily()["tool_set"]:
+            return self.say("You need a Mechanic Tool Set first. Buy one at the YEAH! Store at the Mall, "
+                            "or at Auto Parts or the Hardware store on the Store tab.")
+        cost = daily_life.mech_cost(job, diy, dmg)
+        if not self._checkout(cost, f"{job['name']} {'parts' if diy else 'at the shop'}"):
+            return False
+
+        def done(_t, job=job, idx=idx):
+            daily_life.mech_finish(self.data, idx, job)
+            if job["part"] == "damage":
+                self.data["damage"] = 0
+            return f"{job['name']} finished on your {TRUCKS[idx][0]}. Paid {money(cost)}.{self._paid_note()}"
+
+        if not diy:
+            if self.snd():
+                self._play_seq([("air_compressor", 0), ("impact_wrench", 1800), ("ratchet", 3600), ("cash", 5200)])
+            msg = done(None)
+            self.save()
+            self.refresh_all()
+            return self.say(f"The shop mechanic takes your keys and gets to work. {msg}")
+        if self.snd():
+            self.sound.scene("page_garage", 0.22, loop=True)
+        self._start_task("mechanic", daily_life.new_task("mech", job["id"], job["name"], job["steps"]), done,
+                         intro=f"You roll your toolbox over to the {TRUCKS[idx][0]}.")
+        return True
+
+    # ---- Gym tab --------------------------------------------------------------
+    def build_gym(self):
+        sc_win, box = self._page_box("gym_title", "gym_info")
+        self._button_row(box, [
+            (f"Buy a day pass ({money(daily_life.GYM_DAY_PASS)})", "One day at the gym", lambda: self.gym_join(False)),
+            (f"Buy a month ({money(daily_life.GYM_MONTH)})", "Thirty days at the gym", lambda: self.gym_join(True)),
+            ("Shower in the locker room", "Shower after your workout", self.gym_shower),
+        ])
+        self.gym_list = self._list(box, "Gym equipment", "Choose a machine and press Enter or Start workout", 200, self.gym_start)
+        self._button_row(box, [("Start workout", "Start on the selected machine. Press Space to keep going.", self.gym_start)])
+        self._task_area(box, "gym", "Workout in progress")
+        return sc_win
+
+    def refresh_gym(self):
+        if not hasattr(self, "gym_list"):
+            return
+        dl = self._daily()
+        member = daily_life.gym_member(self.data, today_str())
+        self.gym_title.set_text(f"{daily_life.GYM_NAME}  -  {money(self.data['money'])}")
+        self.gym_info.set_text(
+            ("You can work out today" + (f", member until {nice_date(dl['gym_member_until'])}" if dl["gym_member_until"] > today_str() else "")
+             + "." if member else "Buy a day pass or a month to work out.")
+            + f" Fitness {dl['fitness']} of 100. Workouts done: {dl['workouts']}. "
+            + f"Energy {self.data['life']['energy']} of 100. You feel {daily_life.hunger_words(dl['hunger'])}.")
+        self._fill_list(self.gym_list, [f"{e['name']}: {len(e['rounds'])} parts. " + e["rounds"][0]
+                                        for e in daily_life.GYM_EQUIPMENT])
+
+    def gym_join(self, monthly):
+        price = daily_life.GYM_MONTH if monthly else daily_life.GYM_DAY_PASS
+        if not self._checkout(price, "Gym month" if monthly else "Gym day pass"):
+            return False
+        daily_life.gym_join(self.data, monthly, today_str())
+        self._daily()["gym_visits"] += 1
+        if self.snd():
+            self.sound.effect_named("card_tap", 0.6)
+            self.sound.later(400, lambda: self.sound.scene("gym_ambience", 0.26, loop=True))
+        self.save()
+        self.refresh_all()
+        self.say(f"The front desk scans your card. Welcome to {daily_life.GYM_NAME}!{self._paid_note()}")
+        return True
+
+    def gym_start(self):
+        if self.trip:
+            return self.say("Stop driving first.")
+        if not daily_life.gym_member(self.data, today_str()):
+            return self.say("Buy a day pass or a month first.")
+        row = self.gym_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a machine first.")
+        eq = daily_life.GYM_EQUIPMENT[row.get_index()]
+        if self.data["life"]["energy"] < 10 and eq["energy"] > 0:
+            return self.say("You are too tired to work out. Eat something or rest first.")
+        if self.snd():
+            self.sound.scene("gym_ambience", 0.18, loop=True)
+
+        def done(_t, eq=eq):
+            return daily_life.finish_workout(self.data, eq, self.data["life"])
+
+        self._start_task("gym", daily_life.workout_task(eq), done, intro=f"You step onto the {eq['name'].lower()}.")
+        return True
+
+    def gym_shower(self):
+        if self.snd():
+            self._play_seq([("door_open", 0), ("shower", 600)])
+        self.data["life"]["mental"] = min(100, self.data["life"]["mental"] + 2)
+        self.save()
+        self.say("You take a hot shower in the locker room and change into clean clothes.")
+
+    # ---- Kitchen tab ------------------------------------------------------------
+    def build_kitchen(self):
+        sc_win, box = self._page_box("kitchen_title", "kitchen_info")
+        self.meal_combo, _ = self._combo(box, "Meal:", ["Breakfast", "Lunch", "Dinner", "Snack"],
+                                         "Choose which meal to see recipes for")
+        self.meal_combo.connect("changed", lambda _c: self.refresh_kitchen())
+        self.recipe_list = self._list(box, "Recipes", "Choose a recipe and press Enter or Cook it", 180, self.cook_selected)
+        self._button_row(box, [
+            ("Cook it", "Cook the selected recipe, pressing a key for each step", self.cook_selected),
+            ("Put it on today's menu", "Make the selected recipe today's breakfast, lunch or dinner", self.menu_selected),
+            ("Cook the next meal on my menu", "The clock picks breakfast, lunch or dinner", self.cook_from_menu),
+            ("Hear today's menu", "Say what is on today's menu", lambda: self.say("Today's menu. " + daily_life.menu_text(self.data))),
+        ])
+        self._task_area(box, "kitchen", "Cooking in progress")
+        return sc_win
+
+    def _meal(self):
+        return daily_life.MEALS[max(0, self.meal_combo.get_active())] if hasattr(self, "meal_combo") else "breakfast"
+
+    def refresh_kitchen(self):
+        if not hasattr(self, "recipe_list"):
+            return
+        dl = self._daily()
+        now = daily_life.game_now(self.data)
+        self.kitchen_title.set_text(f"Kitchen  -  {daily_life.time_words(now)}, {daily_life.meal_for_time(now)} time")
+        self.kitchen_info.set_text(
+            f"You feel {daily_life.hunger_words(dl['hunger'])} (hunger {dl['hunger']} of 100). "
+            f"Today's menu: {daily_life.menu_text(self.data)} "
+            + (f"Last meal: {dl['last_meal']}." if dl["last_meal"] else ""))
+        self._fill_list(self.recipe_list, [
+            f"{r['name']}: {len(r['steps'])} steps, groceries {money(r['cost'])}." for r in daily_life.recipes_for(self._meal())])
+
+    def _cook(self, r):
+        if self.trip:
+            return self.say("Stop driving first.")
+        if self._daily()["commute"]["place"] != "home" or self._daily()["commute"]["stage"] != "inside":
+            return self.say("You need to be inside at home to cook. Drive home and walk inside on the Drive tab.")
+        if not self._checkout(r["cost"], f"Groceries for {r['name']}"):
+            return False
+        if self.snd():
+            self.sound.scene("room_kitchen", 0.2, loop=True)
+
+        def done(_t, r=r):
+            return daily_life.finish_meal(self.data, r, self.data["life"]) + self._paid_note()
+
+        self._start_task("kitchen", daily_life.cook_task(r), done, intro=f"Let's make {r['name'].lower()}.")
+        return True
+
+    def cook_selected(self):
+        row = self.recipe_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a recipe first.")
+        return self._cook(daily_life.recipes_for(self._meal())[row.get_index()])
+
+    def menu_selected(self):
+        row = self.recipe_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a recipe first.")
+        meal = self._meal()
+        if meal == "snack":
+            return self.say("The daily menu has breakfast, lunch and dinner. Choose one of those meals.")
+        ok, msg = daily_life.set_menu(self.data, meal, daily_life.recipes_for(meal)[row.get_index()]["id"])
+        if ok and self.snd():
+            self.sound.effect_named("class_writing", 0.5)
+        self.save()
+        self.refresh_kitchen()
+        self.say(msg)
+
+    def cook_from_menu(self):
+        return self._cook(daily_life.next_menu_recipe(self.data))
+
+    # ---- Home Office tab ------------------------------------------------------
+    def build_office(self):
+        sc_win, box = self._page_box("office_title", "office_info")
+        self._button_row(box, [
+            (f"Set up a home office ({money(daily_life.HOME_OFFICE_PRICE)})", "Buy " + daily_life.HOME_OFFICE_ITEMS, self.office_buy),
+            ("Turn the computer on or off", "Power the home office computer on or off", self.office_power),
+            ("Work from home shift", "Work your shift at the computer, a key for each step", self.office_wfh),
+            ("Check email", "Read your email", self.office_email),
+        ])
+        self._task_area(box, "office", "Computer work in progress")
+        self._heading(box, "Apply for jobs online:")
+        srow = Gtk.Box(spacing=8)
+        slab = Gtk.Label.new_with_mnemonic("Search jobs:")
+        self.office_search = Gtk.SearchEntry()
+        slab.set_mnemonic_widget(self.office_search)
+        name_widget(self.office_search, "Search jobs", "Type a job title, employer or IT. The list updates as you type.")
+        self.office_search.connect("search-changed", lambda _e: self.refresh_office(announce=True))
+        self.office_search.connect("activate", lambda _e: self.office_jobs.grab_focus())
+        srow.pack_start(slab, False, False, 0)
+        srow.pack_start(self.office_search, True, True, 0)
+        box.pack_start(srow, False, False, 0)
+        self.office_jobs = self._list(box, "Online job listings", "Select a job and press Enter or Apply online", 200, self.office_apply)
+        self._button_row(box, [("Apply online", "Fill in the application, then a video interview", self.office_apply)])
+        self.office_apps = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.office_apps, False, False, 0)
+        return sc_win
+
+    def _office_roles(self):
+        q = " ".join(self.office_search.get_text().lower().split()) if hasattr(self, "office_search") else ""
+        roles = [r for r in EMPLOYMENT_ROLES]
+        if q:
+            roles = [r for r in roles if q in r["title"].lower() or q in r["employer"].lower()
+                     or q in city_life.role_category(r) or (q == "remote" and daily_life.remote_ok(r))]
+        return roles
+
+    def refresh_office(self, announce=False):
+        if not hasattr(self, "office_jobs"):
+            return
+        dl = self._daily()
+        role = find_role(self.data["employment"].get("role_id")) if self.data["employment"].get("hired") else None
+        self.office_title.set_text(f"Home Office  -  computer {'on' if dl['computer_on'] else 'off'}")
+        if not dl["home_office"]:
+            info = f"No home office yet. Set one up for {money(daily_life.HOME_OFFICE_PRICE)}: {daily_life.HOME_OFFICE_ITEMS}."
+        else:
+            info = "Your home office has " + daily_life.HOME_OFFICE_ITEMS + "."
+        if role:
+            info += (f" Your job as {role['title']} can be done from home." if daily_life.remote_ok(role)
+                     else f" Your job as {role['title']} is on site. Drive to work on the Drive tab.")
+        info += f" Work from home shifts: {dl['wfh_shifts']}."
+        self.office_info.set_text(info)
+        roles = self._office_roles()
+        self._office_shown = roles
+        rows = []
+        for r in roles:
+            tag = "Degree needed: " + r["degree"] + ". " if r.get("degree") and not has_degree_for_role(self.data, r) else ""
+            rows.append(f"{r['title']} at {r['employer']}, {money(degree_pay(self.data, r['pay']))} per shift. "
+                        + ("Remote OK. " if daily_life.remote_ok(r) else "") + tag)
+        self._fill_list(self.office_jobs, rows or ["No jobs match your search."])
+        apps = dl["applications"]
+        self.office_apps.set_text("Applications sent: " + ("; ".join(apps[:5]) + "." if apps else "none yet."))
+        if announce:
+            q = self.office_search.get_text().strip()
+            names = ", ".join(r["title"] for r in roles[:3])
+            self.say(f"{len(roles)} jobs match {q}. {names}." if q else f"Showing all {len(roles)} jobs.", urgent=False)
+
+    def _need_computer(self):
+        dl = self._daily()
+        if not dl["home_office"]:
+            self.say(f"Set up a home office first, for {money(daily_life.HOME_OFFICE_PRICE)}.")
+            return False
+        if dl["commute"]["place"] != "home" or dl["commute"]["stage"] != "inside":
+            self.say("Your home office is at home. Drive home and walk inside first.")
+            return False
+        if not dl["computer_on"]:
+            self.say("Turn the computer on first.")
+            return False
+        return True
+
+    def office_buy(self):
+        dl = self._daily()
+        if dl["home_office"]:
+            return self.say("You already have a home office.")
+        if not self._checkout(daily_life.HOME_OFFICE_PRICE, "Home office setup"):
+            return False
+        dl["home_office"] = True
+        if self.snd():
+            self._play_seq([("cash", 0), ("build_hammer", 900), ("computer_on", 2600)])
+        self.save()
+        self.refresh_all()
+        self.say("The delivery crew sets up your home office: " + daily_life.HOME_OFFICE_ITEMS + "." + self._paid_note())
+        return True
+
+    def office_power(self):
+        dl = self._daily()
+        if not dl["home_office"]:
+            return self.say("Set up a home office first.")
+        dl["computer_on"] = not dl["computer_on"]
+        if self.snd():
+            self.sound.effect_named("computer_on" if dl["computer_on"] else "mouse_click", 0.7)
+            if dl["computer_on"]:
+                self.sound.scene("room_desk", 0.2, loop=True)
+        self.save()
+        self.refresh_office()
+        self.say("The computer starts up. You are at your desk." if dl["computer_on"] else "You shut down the computer.")
+
+    def office_email(self):
+        if not self._need_computer():
+            return
+        apps = self._daily()["applications"]
+        if self.snd():
+            self._play_seq([("mouse_click", 0), ("notification", 500)])
+        msg = (f"You have {len(apps)} job applications sent. The latest: {apps[0]}." if apps
+               else "No new email. Apply for a job below.")
+        self.say(msg)
+
+    def office_wfh(self):
+        if not self.check_not_handcuffed():
+            return False
+        if not self._need_computer():
+            return False
+        emp = self.data["employment"]
+        if not emp.get("hired"):
+            return self.say("You do not have a job yet. Apply for one below.")
+        role = find_role(emp.get("role_id"))
+        if not daily_life.remote_ok(role):
+            return self.say(f"Your job as {emp['role_title']} has to be done on site. Drive to work on the Drive tab.")
+
+        def done(_t):
+            res = complete_career_shift(self.data)
+            self._daily()["wfh_shifts"] += 1
+            if self.snd():
+                self.sound.later(300, self.sound.bank_atm if res.get("deposit") else self.sound.cash)
+            return "You worked from home. " + res["msg"]
+
+        self._start_task("office", daily_life.wfh_task(role), done, intro="You put on your headset.")
+        return True
+
+    def office_apply(self):
+        if not self._need_computer():
+            return False
+        row = self.office_jobs.get_selected_row()
+        roles = getattr(self, "_office_shown", [])
+        if row is None or row.get_index() >= len(roles):
+            return self.say("Choose a job first.")
+        role = roles[row.get_index()]
+        emp = self.data["employment"]
+        if emp.get("hired") and emp.get("role_id") == role["id"]:
+            return self.say(f"You already work as a {role['title']}.")
+        if not has_degree_for_role(self.data, role):
+            return self.say(f"This job needs a {role['degree']}. Earn it on the Classes tab (Alt+R).")
+
+        def done(_t, role=role):
+            daily_life.record_application(self.data, role, today_str())
+            GLib.timeout_add(1500, lambda: (self._video_interview(role) and False))
+            if self.snd():
+                self.sound.later(900, lambda: self.sound.effect_named("notification", 0.7))
+            return f"Application sent to {role['employer']}. An email arrives: they want a video interview right now."
+
+        self._start_task("office", daily_life.apply_task(role), done, intro=f"You open the listing for {role['title']}.")
+        return True
+
+    def _video_interview(self, role):
+        if self.snd():
+            self.sound.effect_named("phone_ring", 0.7)
+        if not self.run_interview(role):
+            self.save()
+            self.refresh_all()
+            return False
+        ok, msg = hire_career_role(self.data, role)
+        if ok and self.snd():
+            self.sound.job_hired()
+        self.save()
+        self.refresh_all()
+        self.say(getattr(self, "_interview_note", "") + msg)
+        return ok
+
+    # ---- clock, top bar, captions and online players ----------------------------
+    def refresh_topbar(self):
+        if not hasattr(self, "topbar"):
+            return
+        dl = self._daily()
+        now = daily_life.game_now(self.data)
+        c = dl["commute"]
+        where = daily_life.place_name(c["place"], self._employer())
+        state = {"inside": "inside", "at_vehicle": "by your vehicle", "seated": "in your vehicle",
+                 "running": "in your vehicle, engine on"}[c["stage"]]
+        if self.trip:
+            state, where = "driving", self.trip.job["to"]
+        self.topbar.set_text(f"{daily_life.time_words(now)}, {now.strftime('%A')}  |  {money(self.data['money'])} cash  |  "
+                             f"{where}, {state}  |  {daily_life.hunger_words(dl['hunger']).capitalize()}  |  "
+                             f"Energy {self.data['life']['energy']}")
+
+    def say_clock(self):
+        self.say(daily_life.clock_text(self.data))
+
+    def add_caption(self, text):
+        if not hasattr(self, "captions"):
+            return
+        self._caption_lines = ([f"{daily_life.game_now(self.data).strftime('%H:%M')}  {text}"]
+                               + getattr(self, "_caption_lines", []))[:8]
+        self.captions.set_text("\n".join(self._caption_lines))
+
+    def apply_captions(self):
+        if hasattr(self, "captions"):
+            self.captions.set_visible(bool(self.data["settings"].get("captions")))
+
+    def daily_tick(self, dt):
+        self._daily_acc = getattr(self, "_daily_acc", 0.0) + dt
+        if self._daily_acc < 20:
+            return
+        self._daily_acc = 0.0
+        before = self._daily()["hunger"]
+        h = daily_life.hunger_tick(self.data)
+        if before >= 30 > h and not self.trip:
+            self.say("Your stomach growls. You are getting hungry. Cook something on the Kitchen tab, Alt+X.", urgent=False)
+        self.refresh_topbar()
+        self.check_online_players()
+
+    def check_online_players(self):
+        me = self.data.get("driver", "")
+        if not me:
+            return
+        self._roster()       # keeps your own "last seen" fresh for other players
+        now_ts = time.time()
+        online = {p["name"] for p in everyone_joined(me) if p["name"] != me and "joined" in p
+                  and life_world.online_status(p, now_ts, me)}
+        prev = getattr(self, "_online_seen", None)
+        self._online_seen = online
+        if prev is None:
+            return
+        for name in sorted(online - prev):
+            add_notification(self.data, f"{name} came online.")
+            if self.data["settings"].get("online_alerts", True):
+                if self.snd():
+                    self.sound.effect_named("friend_request", 0.6)
+                if not self.trip:
+                    self.say(f"{name} came online.", urgent=False)
+        if online != prev:
+            self.save()
+            if hasattr(self, "friends_list"):
+                self.refresh_friends()
+            self.refresh_notifications()
+
+
+class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_default_size(980, 760)
@@ -4932,17 +5622,28 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         except Exception:
             pass
 
+        self.topbar = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.topbar.get_style_context().add_class("hud")
+        name_widget(self.topbar, "Time, money and where you are")
+        outer.pack_start(self.topbar, False, False, 0)
         self.notebook = Gtk.Notebook()
         self.notebook.set_scrollable(True)
         outer.pack_start(self.notebook, True, True, 0)
         outer.pack_start(self.status, False, False, 0)
+        self.captions = Gtk.Label(xalign=0, yalign=0, wrap=True, selectable=True)
+        self.captions.get_style_context().add_class("captions")
+        name_widget(self.captions, "Recent messages")
+        outer.pack_start(self.captions, False, False, 0)
 
         self.pages = {}
         for key, title, builder in (
             ("drive", "_Drive", self.build_drive), ("jobs", "_Jobs", self.build_jobs),
-            ("garage", "_Garage", self.build_garage), ("plane", "_Plane", self.build_plane),
+            ("garage", "_Garage", self.build_garage), ("mechanic", "Mechanic (_9)", self.build_mechanic),
+            ("plane", "_Plane", self.build_plane),
             ("school", "Driving Schoo_l", self.build_school),
-            ("home", "H_ome", self.build_home), ("store", "Stor_e", self.build_store),
+            ("home", "H_ome", self.build_home), ("office", "Home Office (Ctrl+O)", self.build_office),
+            ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
+            ("store", "Stor_e", self.build_store),
             ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
             ("friends", "_Friends", self.build_friends),
             ("notifications", "_Notifications", self.build_notifications),
@@ -4977,6 +5678,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
         GLib.timeout_add(33, self.tick)
         self.show_all()
+        self.apply_captions()
         if not self.data["jobs"]:
             self.new_jobs()
         self.refresh_all()
@@ -4990,6 +5692,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
     def say(self, text, speak=True, urgent=True):
         self.status.set_text(text)
+        self.add_caption(text)
         self.journal_record(text)
         acc = self.status.get_accessible()
         if acc is not None:
@@ -5065,7 +5768,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
             self.notebook.set_current_page(1)
             if self.snd() and not self.trip:
                 self.sound.scene("page_jobs", 0.34, loop=True)
-            self.say(f"Hi {self.data['driver']}! {gift}Here is the job board. Pick a job and press Accept. "
+            self.say(f"Hi {self.data['driver']}! {gift}Here are the jobs. Pick one and press Apply & Get Hired. "
                      "Press F1 any time for help.")
         else:
             gift = grant_money(self.data)
@@ -5090,6 +5793,28 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
             self.hud_labels[key] = lab
             grid.add(lab)
         box.pack_start(grid, False, False, 0)
+        self.commute_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.commute_label.get_style_context().add_class("hud")
+        box.pack_start(self.commute_label, False, False, 0)
+        crow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=7, column_spacing=6)
+        for label, tip, act in (
+                ("Walk out to vehicle (W)", "Walk outside to your parked vehicle", "walk_out"),
+                ("Get in (I)", "Unlock your vehicle, get in and buckle up", "get_in"),
+                ("Start engine (N)", "Turn the key and start the engine", "start"),
+                ("Turn off engine (N)", "Park and turn off the engine", "turn_off"),
+                ("Get out (O)", "Get out and lock your vehicle", "get_out"),
+                ("Walk inside (W)", "Walk from the parking lot into the building", "walk_in")):
+            crow.add(big_button(label, tip, self.commute_step, act))
+        box.pack_start(crow, False, False, 0)
+        drow = Gtk.Box(spacing=8)
+        self.dest_combo, _ = self._combo(drow, "Drive to:", [n for _k, n in daily_life.DESTINATIONS],
+                                         "Where to drive: work, home, the gym, the mall and more")
+        drow.pack_start(big_button("Drive there yourself (D)", "Drive with the arrow keys. Up to speed up, Space to brake",
+                                   self.start_commute, False), False, False, 0)
+        drow.pack_start(big_button("Easy drive (A)", "The trip happens for you while you listen to the road",
+                                   self.start_commute, True), False, False, 0)
+        drow.pack_start(big_button("Buy fuel", "Fill your tank at the gas station", self.town_refuel), False, False, 0)
+        box.pack_start(drow, False, False, 0)
         self.road = RoadView(self)
         self.road.connect("key-press-event", self.on_road_key)
         box.pack_start(self.road, True, True, 0)
@@ -5101,7 +5826,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
                                   lambda: self.road.grab_focus()), False, False, 0)
         row.pack_start(self.cab_btn, False, False, 0)
         row.pack_start(self.pause_btn, False, False, 0)
-        row.pack_start(big_button("_Abandon job", "Give up this delivery. You lose a fee.",
+        row.pack_start(big_button("End _drive", "Stop this drive and pull over where you are",
                                   self.abandon), False, False, 0)
         box.pack_start(row, False, False, 0)
         return box
@@ -5112,17 +5837,17 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         if t is None:
             for lab in L.values():
                 lab.set_text("")
-            L["speed"].set_text("No job yet.")
+            L["speed"].set_text("Parked.")
             L["fuel"].set_text(f"Fuel {self.data['fuel']:.0f} of {self.tank_size()} litres")
             return
         lim = t.limit_at(t.pos)
         L["speed"].set_text("Outside truck (walking)" if t.outside else f"Speed {t.speed:.0f} km/h (target {t.target:.0f})")
         L["limit"].set_text(f"Limit {lim}")
         L["fuel"].set_text(f"Fuel {t.fuel:.0f} L")
-        L["left"].set_text(f"Depot in {max(0, t.length - t.pos) / 1000:.2f} km")
+        L["left"].set_text(f"{'Arrive' if t.job.get('commute') else 'Finish'} in {max(0, t.length - t.pos) / 1000:.2f} km")
         rem = t.job["deadline"] - t.elapsed
-        L["time"].set_text(("Time left " if rem >= 0 else "Late by ") + self.fmt_time(abs(rem)))
-        L["damage"].set_text(f"Cargo damage {t.damage_cargo:.0f}%")
+        L["time"].set_text(daily_life.time_words(daily_life.game_now(self.data)) if t.job.get("commute") else ("Time left " if rem >= 0 else "Over by ") + self.fmt_time(abs(rem)))
+        L["damage"].set_text(f"Damage {self.data['damage'] + t.damage_truck:.0f}%")
         L["lane"].set_text(SIDE_NAMES[t.lane].capitalize())
         nxt = [u for u in t.upcoming() if u[0] > 0]
         L["next"].set_text(f"Next: {nxt[0][2]} in {Trip.round_dist(nxt[0][0])}" if nxt else "")
@@ -5138,29 +5863,17 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         self.jobs_title = Gtk.Label(xalign=0)
         self.jobs_title.get_style_context().add_class("title")
         box.pack_start(self.jobs_title, False, False, 0)
-        hint = Gtk.Label(label="Use the arrow keys to read the jobs. Press Enter or Accept to take one.",
+        hint = Gtk.Label(label="Choose a job, pass the interview and work shifts. Drive to work on the Drive tab "
+                               "(Alt+D) for a 10 percent in-person bonus, or work from home on the Home Office tab "
+                               "(Ctrl+O) if your job allows it. Apply online from the Home Office computer too.",
                          xalign=0, wrap=True)
         box.pack_start(hint, False, False, 0)
-        self.job_list = Gtk.ListBox()
-        name_widget(self.job_list, "Job board", "Available deliveries from this town")
-        self.job_list.connect("row-activated", lambda _l, _r: self.accept_job())
-        sc = Gtk.ScrolledWindow(vexpand=True)
-        sc.add(self.job_list)
-        box.pack_start(sc, True, True, 0)
-        row = Gtk.Box(spacing=8)
-        row.pack_start(big_button("_Accept job", "Start driving the selected delivery", self.accept_job),
-                       False, False, 0)
-        row.pack_start(big_button("_New jobs ($50)", "Pay $50 for a fresh list of jobs",
-                                  self.paid_new_jobs), False, False, 0)
-        row.pack_start(big_button("Buy _fuel", "Fill your tank here in town", self.town_refuel),
-                       False, False, 0)
-        box.pack_start(row, False, False, 0)
         self.emp_status = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.emp_status, False, False, 0)
         self._jobs_category_row(box)
         self.emp_list = self._list(
             box,
-            "Career employment openings",
+            "Job openings",
             "Choose a steady job. Pass a 4-question interview (3 right) to get hired. Starter jobs need no degree; degree jobs unlock after you graduate from College on the Classes tab. Press Enter or Apply & Get Hired.",
             180,
             self.apply_career_job,
@@ -5192,25 +5905,12 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         jobs.sort(key=lambda j: j["km"])
         self.data["jobs"] = jobs
 
-    def job_text(self, j):
-        flags = []
-        if j["fragile"]:
-            flags.append("fragile")
-        if j["hazard"]:
-            flags.append("hazardous, pays more")
-        need = ""
-        if j["class"] > self.truck_def()[1]:
-            need = f" Needs a class {j['class']} truck: {TRUCKS[j['class'] - 1][0]}."
-        f = (", " + ", ".join(flags)) if flags else ""
-        return (f"{j['cargo']} to {j['to']}, {j['km']} km, pays {money(j['pay'])}, "
-                f"time limit {self.fmt_time(j['deadline'])}{f}.{need}")
-
     def refresh_jobs(self):
         emp = self.data["employment"]
         emp_pay = degree_pay(self.data, int(emp.get("pay", 180))) if emp.get("hired") else 0
         emp_txt = (f"Employment: {emp['role_title']} at {emp['employer']} ({money(emp_pay)}/shift, {emp['shifts']} shifts)"
                    if emp.get("hired") else "Employment: Unemployed (apply below to get hired; earn college degrees on the Classes tab to unlock degree careers)")
-        self.jobs_title.set_text(f"Job board in {self.data['city']}  -  {money(self.data['money'])}")
+        self.jobs_title.set_text(f"Jobs in {self.data['city']}  -  {money(self.data['money'])}")
         if hasattr(self, "emp_status"):
             self.emp_status.set_text(emp_txt)
         if hasattr(self, "emp_list"):
@@ -5226,21 +5926,6 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
                 eff = degree_pay(self.data, role["pay"])
                 rows.append(f"{tag}: {role['title']} at {role['employer']} - {money(eff)} per shift. {role['desc']}")
             self._fill_list(self.emp_list, rows)
-        for child in self.job_list.get_children():
-            self.job_list.remove(child)
-        for j in self.data["jobs"]:
-            text = self.job_text(j)
-            lab = Gtk.Label(label=text, xalign=0, wrap=True, margin=8)
-            if j["class"] > self.truck_def()[1]:
-                lab.get_style_context().add_class("warn")
-            row = Gtk.ListBoxRow()
-            row.add(lab)
-            name_widget(row, text)
-            self.job_list.add(row)
-        self.job_list.show_all()
-        first = self.job_list.get_row_at_index(0)
-        if first:
-            self.job_list.select_row(first)
 
     def apply_career_job(self):
         if not self.check_not_handcuffed():
@@ -5276,10 +5961,16 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
     def work_career_shift(self):
         if not self.check_not_handcuffed():
             return False
+        onsite = daily_life.onsite_today(self.data, today_str())
         res = complete_career_shift(self.data)
         if not res["ok"]:
             self.say(res["msg"])
             return False
+        if onsite:
+            bonus = round(res["pay"] * daily_life.ONSITE_BONUS, 2)
+            self.data["money"] += bonus
+            self.data["stats"]["earned"] += bonus
+            res["msg"] += f" You drove in and worked on site: {money(bonus)} in-person bonus, in cash."
         if self.snd():
             pay_fn = self.sound.bank_atm if res["deposit"] else self.sound.cash
             if res.get("sound"):
@@ -5291,18 +5982,6 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         self.refresh_all()
         self.say(res["msg"])
         return True
-
-    def paid_new_jobs(self):
-        if self.trip:
-            return self.say("Finish your current delivery first.")
-        if self.data["money"] < 50:
-            return self.say("You need $50 for a new job list.")
-        self.data["money"] -= 50
-        self.new_jobs()
-        self.refresh_all()
-        self.save()
-        self.say(f"New jobs posted. {len(self.data['jobs'])} jobs available. "
-                 f"First: {self.job_text(self.data['jobs'][0])}")
 
     def town_refuel(self):
         if self.trip:
@@ -5344,49 +6023,19 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
             return False
         return True
 
-    def accept_job(self):
-        if self.trip:
-            return self.say("You already have a delivery. Finish it or abandon it first.")
-        if not self.check_not_handcuffed():
-            return
-        if not self.check_home_door():
-            return
-        row = self.job_list.get_selected_row()
-        if row is None:
-            return self.say("Choose a job first.")
-        job = self.data["jobs"][row.get_index()]
-        if job["class"] > self.truck_def()[1]:
-            return self.say(f"Your truck is too small for {job['cargo']}. You need the "
-                            f"{TRUCKS[job['class'] - 1][0]} or bigger. Visit the Garage.")
-        est = job["km"] * self.truck_stats()["lpk"] * (0.6 + 0.8 * job["weight"]) * 0.8
-        if self.data["fuel"] < 5:
-            return self.say("Your tank is nearly empty. Press Buy fuel first.")
-        self.data["jobs"].remove(job)
-        self.trip = Trip(job, self.truck_stats(), self.data["settings"], self.data["fuel"])
-        self.paused = False
-        self.notebook.set_current_page(0)
-        self.road.grab_focus()
-        self.sound.hush()
-        if self.snd():
-            self.sound.effect_named("seat_belt")
-            self.sound.engine_start(self.active_sound_kind())
-        extra = []
-        if self.trip.rain:
-            extra.append("It is raining, so braking takes longer.")
-        if self.trip.night:
-            extra.append("It is night time.")
-        if est > self.data["fuel"]:
-            extra.append("Warning: you may not have enough fuel. Stop at a fuel station on the way.")
-        if job["fragile"]:
-            extra.append("This cargo is fragile. Avoid crashes and sudden stops.")
-        self.say(f"Job accepted: {job['cargo']} to {job['to']}, {job['km']} km. "
-                 f"You are in the right lane. Speed limit 50. Press Up arrow to set your speed. "
-                 + " ".join(extra))
-        self.refresh_all()
-
     def abandon(self):
         if not self.trip:
-            return self.say("You have no delivery to abandon.")
+            return self.say("You are not driving.")
+        if self.trip.job.get("commute"):
+            self.data["fuel"] = self.trip.fuel
+            self.data["damage"] = min(100, self.data["damage"] + self.trip.damage_truck)
+            dest = self.trip.job["to"]
+            self.trip = None
+            self.sound.silence()
+            self.save()
+            self.refresh_all()
+            return self.say(f"You pull over and stop. You did not reach {dest}. Your engine is still running; "
+                            "choose where to drive, or turn off the engine.")
         if self.trip.job.get("school"):
             title = self.trip.job["cargo"]
             self.trip = None
@@ -5438,16 +6087,13 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
     def refresh_school(self):
         sc = self.data["school"]
-        cdl_txt = ("Driver's License" if fun_world.has_license(self.data, "drivers") else "No Driver's License") + ", " + \
-            ("CDL earned" if sc.get("cdl") else "No CDL yet")
-        self.school_title.set_text(f"Driving School  -  {cdl_txt}  -  {money(self.data['money'])}")
+        lic_txt = "Driver's License" if fun_world.has_license(self.data, "drivers") else "No Driver's License"
+        self.school_title.set_text(f"Driving School  -  {lic_txt}  -  {money(self.data['money'])}")
         done_n = len(sc.get("lessons", []))
-        wr_txt = "passed" if sc.get("written") else "not taken"
         self.school_info.set_text(
-            f"Practice in the school truck with no repair bills or cargo fees. "
+            f"Practice driving with no repair bills. "
             f"Driving lessons completed: {done_n} of 3 (practice, not required). "
-            "Written tests: 6 multiple-choice questions, get 4 right. The Driver's License test and the CDL test "
-            f"give you your license without driving. CDL written test: {wr_txt}.")
+            "The Driver's License written test has 6 multiple-choice questions; get 4 right to earn your license.")
         for c in self.school_list.get_children():
             self.school_list.remove(c)
         for item in SCHOOL_LESSONS:
@@ -5571,13 +6217,13 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         self.garage_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.garage_info, False, False, 0)
         row = Gtk.Box(spacing=8)
-        row.pack_start(big_button("_Repair truck", "Fix all damage on your truck", self.repair),
+        row.pack_start(big_button("_Repair vehicle", "Pay the garage to fix all body damage. For oil, tires and more, use the Mechanic tab (Alt+9)", self.repair),
                        False, False, 0)
         box.pack_start(row, False, False, 0)
-        box.pack_start(Gtk.Label(label="Upgrades for your current truck:", xalign=0), False, False, 0)
+        box.pack_start(Gtk.Label(label="Upgrades for your current vehicle:", xalign=0), False, False, 0)
         self.upgrade_box = Gtk.Box(spacing=8)
         box.pack_start(self.upgrade_box, False, False, 0)
-        box.pack_start(Gtk.Label(label="Truck dealer. Buy a truck, or switch to one you own:", xalign=0),
+        box.pack_start(Gtk.Label(label="Car dealer. Buy a vehicle, or switch to one you own:", xalign=0),
                        False, False, 0)
         self.dealer_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         box.pack_start(self.dealer_box, False, False, 0)
@@ -5589,7 +6235,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         u = self.upgrades()
         self.garage_title.set_text(f"Garage  -  {money(self.data['money'])}")
         self.garage_info.set_text(
-            f"Your truck: {t[0]}, class {t[1]}. {t[8]} Top speed {st['top']} km/h, "
+            f"Your vehicle: {t[0]}. {t[8]} Top speed {st['top']} km/h, "
             f"fuel tank {self.tank_size()} litres, uses {st['lpk']:.2f} litres per km. "
             f"Damage {self.data['damage']:.0f} percent. Upgrades: engine {u['engine']}, "
             f"tank {u['tank']}, eco {u['eco']} (of {MAX_UPGRADE} each).")
@@ -5607,6 +6253,8 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         for c in self.dealer_box.get_children():
             self.dealer_box.remove(c)
         for i, tr in enumerate(TRUCKS):
+            if not daily_life.for_sale(i, self.data["owned"]):
+                continue
             if i == self.data["truck"]:
                 label = f"{tr[0]} (driving now)"
             elif i in self.data["owned"]:
@@ -5624,10 +6272,10 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
     def repair(self):
         if self.trip:
-            return self.say("Finish the delivery before going to the garage.")
+            return self.say("Finish your drive before going to the garage.")
         d = self.data["damage"]
         if d < 0.5:
-            return self.say("Your truck has no damage.")
+            return self.say("Your vehicle has no damage.")
         cost = d * REPAIR_PRICE
         if cost > self.data["money"]:
             return self.say(f"Repairs cost {money(cost)}. You do not have enough money.")
@@ -5635,11 +6283,11 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         self.data["damage"] = 0
         self.save()
         self.refresh_all()
-        self.say(f"Truck repaired for {money(cost)}. Good as new!")
+        self.say(f"Vehicle repaired for {money(cost)}. Good as new!")
 
     def buy_upgrade(self, key):
         if self.trip:
-            return self.say("Finish the delivery before going to the garage.")
+            return self.say("Finish your drive before going to the garage.")
         u = self.upgrades()
         title, _d, base = UPGRADES[key]
         if u[key] >= MAX_UPGRADE:
@@ -5656,7 +6304,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
     def buy_truck(self, i):
         if self.trip:
-            return self.say("Finish the delivery before going to the garage.")
+            return self.say("Finish your drive before going to the garage.")
         tr = TRUCKS[i]
         if i not in self.data["owned"]:
             if tr[2] > self.data["money"]:
@@ -5674,7 +6322,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         self.new_jobs()
         self.save()
         self.refresh_all()
-        self.say(msg + f"You are now driving the {tr[0]}. The job board has new jobs for it.")
+        self.say(msg + f"You are now driving the {tr[0]}.")
 
     # ---- Plane page ------------------------------------------------------
     def build_plane(self):
@@ -5688,7 +6336,6 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         btn_row.pack_start(big_button("_Start Plane Engine", "Start your SkyRunner propeller engine", self.start_plane_engine), False, False, 0)
         btn_row.pack_start(big_button("Re_fuel Plane", "Fill aviation fuel tank to 100%", self.refuel_plane), False, False, 0)
         btn_row.pack_start(big_button("_Fly to Selected Town", "Take off and fly immediately to the chosen town", self.fly_plane_selected), False, False, 0)
-        btn_row.pack_start(big_button("Fly Air _Cargo Run", "Fly air cargo to the chosen town for extra pay", self.fly_plane_cargo), False, False, 0)
         box.pack_start(btn_row, False, False, 0)
         box.pack_start(Gtk.Label(label="Select a destination airport and fly anytime (your plane starts owned immediately):", xalign=0), False, False, 0)
         self.plane_list = Gtk.ListBox()
@@ -7733,6 +8380,33 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         check("_High contrast", "contrast", "Yellow on black colours")
         check("Everyday neighborhood sounds", "everyday",
               "Church bells, kids at the playground, dogs, traffic and more, now and then when you are not driving")
+        check("Show _captions of recent messages (for sighted players)", "captions",
+              "Show the last 8 messages on screen under the status line")
+        check("Tell me when a player comes online", "online_alerts",
+              "Play a sound and say the name when another player comes online")
+
+        clock = Gtk.Box(spacing=8)
+        clock.pack_start(Gtk.Label(label="Game clock:", xalign=0), False, False, 0)
+        self.clock_real = Gtk.RadioButton.new_with_label(None, "Real time")
+        self.clock_custom = Gtk.RadioButton.new_with_label_from_widget(self.clock_real, "Custom time")
+        name_widget(self.clock_real, "Game clock follows real time")
+        name_widget(self.clock_custom, "Game clock uses a time you choose")
+        self.clock_custom.set_active(self._daily()["clock"]["mode"] == "custom")
+        now = daily_life.game_now(self.data)
+        self.clock_hour = Gtk.SpinButton.new_with_range(0, 23, 1)
+        self.clock_hour.set_value(now.hour)
+        self.clock_min = Gtk.SpinButton.new_with_range(0, 59, 1)
+        self.clock_min.set_value(now.minute)
+        name_widget(self.clock_hour, "Hour, 0 to 23")
+        name_widget(self.clock_min, "Minutes")
+        for w in (self.clock_real, self.clock_custom):
+            clock.pack_start(w, False, False, 0)
+        clock.pack_start(Gtk.Label(label="Hour:"), False, False, 0)
+        clock.pack_start(self.clock_hour, False, False, 0)
+        clock.pack_start(Gtk.Label(label="Minutes:"), False, False, 0)
+        clock.pack_start(self.clock_min, False, False, 0)
+        clock.pack_start(big_button("Set clock", "Use the clock choice above", self.set_clock), False, False, 0)
+        box.pack_start(clock, False, False, 0)
 
         box.pack_start(app_voices.voice_row(before=self.speaker.stop, get_rate=lambda: self.speaker.rate),
                        False, False, 0)
@@ -7763,6 +8437,8 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         self.data["settings"][key] = value
         if key == "rate":
             self.speaker.rate = value
+        if key == "captions":
+            self.apply_captions()
         if key in ("large", "contrast"):
             self.apply_style()
             self.road.queue_draw()
@@ -7772,6 +8448,17 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
             self.on_switch_page(self.notebook, self.notebook.get_nth_page(self.notebook.get_current_page()),
                                 self.notebook.get_current_page())
         self.save()
+
+    def set_clock(self):
+        if self.clock_custom.get_active():
+            ok, msg = daily_life.set_custom_time(self.data, int(self.clock_hour.get_value()), int(self.clock_min.get_value()))
+        else:
+            ok, msg = daily_life.set_real_time(self.data)
+        if ok and self.snd():
+            self.sound.effect_named("alarm_clock", 0.4)
+        self.save()
+        self.refresh_all()
+        self.say(msg)
 
     def reset_game(self):
         dlg = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
@@ -7797,6 +8484,12 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         return sc
 
     def refresh_all(self):
+        self.refresh_topbar()
+        self.refresh_commute()
+        self.refresh_mechanic()
+        self.refresh_gym()
+        self.refresh_kitchen()
+        self.refresh_office()
         self.refresh_journal()
         self.refresh_family()
         self.refresh_church()
@@ -9456,6 +10149,18 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
     def on_key(self, _w, ev):
         k = ev.keyval
+        ctrl = bool(ev.state & Gdk.ModifierType.CONTROL_MASK)
+        if k == Gdk.KEY_F2 or (ctrl and k in (Gdk.KEY_t, Gdk.KEY_T)):
+            self.say_clock()
+            return True
+        if ctrl and k in (Gdk.KEY_o, Gdk.KEY_O):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["office"]))
+            return True
+        if ctrl and k in (Gdk.KEY_f, Gdk.KEY_F):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["friends"]))
+            self.player_search.grab_focus()
+            self.say("Search players. Type a name or a city.")
+            return True
         if k == Gdk.KEY_F1:
             self.notebook.set_current_page(self.notebook.page_num(self.pages["help"]))
             self.say(HELP_TEXT.split("\n\n")[0].replace("\n", " "))
@@ -9473,8 +10178,18 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
         if ev.state & (Gdk.ModifierType.MOD1_MASK | Gdk.ModifierType.CONTROL_MASK):
             return False
         if t is None:
+            st = self._daily()["commute"]["stage"]
+            keymap = {Gdk.KEY_w: "walk_in" if st == "at_vehicle" else "walk_out", Gdk.KEY_i: "get_in",
+                      Gdk.KEY_n: "turn_off" if st == "running" else "start", Gdk.KEY_o: "get_out"}
+            if k in keymap:
+                self.commute_step(keymap[k])
+                return True
+            if k in (Gdk.KEY_d, Gdk.KEY_a):
+                self.start_commute(k == Gdk.KEY_a)
+                return True
             if k in (Gdk.KEY_Up, Gdk.KEY_Down, Gdk.KEY_space):
-                self.say("No job yet. Press Alt+J for the job board.")
+                self.say("You are not driving yet. Press W to walk out to your vehicle, I to get in, N to start the engine, "
+                         "then D to drive yourself or A for an easy drive. Choose where to go in Drive to.")
                 return True
             return False
         if k in (Gdk.KEY_p, Gdk.KEY_P, Gdk.KEY_Escape):
@@ -9684,7 +10399,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
     def info_left(self):
         t = self.trip
-        return f"{Trip.round_dist(max(0, t.length - t.pos))} to the depot in {t.job['to']}."
+        return f"{Trip.round_dist(max(0, t.length - t.pos))} to {t.job['to']}. Stop there to arrive."
 
     def info_traffic(self):
         t = self.trip
@@ -9712,10 +10427,12 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
     def info_time(self):
         t = self.trip
+        if t.job.get("commute"):
+            return f"You have been driving {self.fmt_time(t.elapsed)}. {daily_life.time_words(daily_life.game_now(self.data))}."
         rem = t.job["deadline"] - t.elapsed
         if rem >= 0:
-            return f"{self.fmt_time(rem)} left to deliver on time."
-        return f"You are {self.fmt_time(-rem)} late. Pay drops the later you are."
+            return f"{self.fmt_time(rem)} left."
+        return f"You are {self.fmt_time(-rem)} over time."
 
     def info_next(self):
         t = self.trip
@@ -9726,9 +10443,8 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
 
     def info_money(self):
         t = self.trip
-        return (f"Truck damage {t.damage_truck + self.data['damage']:.0f} percent, cargo damage "
-                f"{t.damage_cargo:.0f} percent. Fines this trip {money(t.fines)}. "
-                f"Job pays {money(t.job['pay'])}. You have {money(self.data['money'])}.")
+        return (f"Vehicle damage {t.damage_truck + self.data['damage']:.0f} percent. Fines this trip {money(t.fines)}. "
+                f"You have {money(self.data['money'])}.")
 
     def info_law(self):
         law = self.data["law"]
@@ -9785,6 +10501,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
                 self.refresh_pregnancy()
                 self.refresh_build()
         self.everyday_tick(dt)
+        self.daily_tick(dt)
         law = self.data["law"]
         if law.get("in_jail") and law.get("jail_seconds", 0) > 0:
             self.jail_tick_acc += dt
@@ -9952,6 +10669,15 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
     def finish_trip(self):
         t = self.trip
         job = t.job
+        if job.get("commute"):
+            self.data["fuel"] = t.fuel
+            self.data["damage"] = min(100, self.data["damage"] + t.damage_truck)
+            self.trip = None
+            self.sound.silence()
+            if self.data["settings"]["sounds"]:
+                kind = self.active_sound_kind()
+                self.sound.engine(0, 0, self.data["settings"]["engine"], kind)
+            return self._arrive(job, t.crashes, t.fines)
         if job.get("school"):
             sc = self.data["school"]
             item = job["school"]
@@ -10040,8 +10766,7 @@ class TruckWindow(FunPages, CityLifePages, Gtk.ApplicationWindow):
             self.book_player.stop()
         if self.trip:
             if not self.trip.job.get("school"):
-                # keep the fuel you have; the job goes back on the board
-                self.data["jobs"].insert(0, self.trip.job)
+                # keep the fuel you have
                 self.data["fuel"] = self.trip.fuel
         write_save(self.data)
         self.speaker.stop()

@@ -444,7 +444,7 @@ class OpenWorldTests(unittest.TestCase):
             if "sound" in role:
                 self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, role["sound"] + ".wav")), role["sound"])
         # Starter jobs stay open without a degree
-        for sid in ("courier", "clerk", "freight"):
+        for sid in ("clerk", "it_help_desk", "computer_repair"):
             role = ow.find_role(sid)
             self.assertIsNotNone(role)
             self.assertTrue(ow.has_degree_for_role(d, role))
@@ -458,7 +458,7 @@ class OpenWorldTests(unittest.TestCase):
         self.assertIn("Education", msg)
         self.assertFalse(d["employment"]["hired"])
         # Starter job can still be hired
-        ok, msg = ow.hire_career_role(d, ow.find_role("courier"))
+        ok, msg = ow.hire_career_role(d, ow.find_role("clerk"))
         self.assertTrue(ok, msg)
         # Earn the Education degree through lectures and exams
         rng = random.Random(2)
