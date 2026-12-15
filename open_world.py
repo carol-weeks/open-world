@@ -536,7 +536,7 @@ College: choose a major (Business, Nursing, Computer Science, Education, or Crim
 New in 2.8.0:
 Notifications (Alt+N): friend requests, new players, your daily streak, pregnancy updates, building, and pets.
 Friends (Alt+F): send a friend request, accept or decline requests, and see a list of everyone who has joined Open World.
-Daily Streak (Alt+K): every day you join on your account you get $6,000. Play every day to grow your streak.
+Daily Streak (Alt+K): every day you join on your account you get $40,000. Play every day to grow your streak.
 Pregnancy (Alt+Y): once married, choose the traditional 9 months (40 weeks) or quick 9 days, where each day is one month and each trimester lasts 3 days. Track the weeks, baby size, symptoms, daily cravings, doctor appointments with the baby's heartbeat, kicks, baby name talks with your spouse, and the nursery, then have the baby.
 Build Your Own Home or Farm (Alt+W): buy land, build in six stages with real hammer and saw sounds, then move in. On a farm, plant and harvest crops and keep chickens, goats, and cows.
 Pets, Shelter & Vet (Alt+V): adopt a dog, cat, or rabbit from the animal shelter, shop at the pet store, book the groomer, and see the vet. Every time you care for your pet you earn $800.
@@ -1594,7 +1594,7 @@ def write_save(data):
 # (2.8.0). These are plain functions so they can be tested without a window.
 # --------------------------------------------------------------------------
 
-DAILY_STREAK_REWARD = 6000   # dollars for every day you come back to your account
+DAILY_STREAK_REWARD = 40000  # dollars for every day you come back to your account
 PET_CARE_REWARD = 800        # dollars every time you care for a pet
 MAX_NOTIFICATIONS = 200
 
@@ -1624,7 +1624,7 @@ def unread_count(d):
 
 
 def claim_daily_streak(d, today=None):
-    """Give $6,000 the first time a named player plays on a new day.
+    """Give $40,000 the first time a named player plays on a new day.
     Returns {"reward", "count", "kept"} or None if today was already paid."""
     if not d.get("driver", "").strip():
         return None
@@ -9304,10 +9304,10 @@ class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.
     def build_streak(self):
         sc_win, box = self._page_box("streak_title", "streak_info")
         self._button_row(box, [
-            ("Collect today's reward", "Get $6,000 if you have not been paid today", self.collect_streak_button),
+            ("Collect today's reward", "Get $40,000 if you have not been paid today", self.collect_streak_button),
         ])
         self._heading(box, "Days you joined (newest first):")
-        self.streak_list = self._list(box, "Days you joined", "Every day you played and got $6,000", 300)
+        self.streak_list = self._list(box, "Days you joined", "Every day you played and got $40,000", 300)
         return sc_win
 
     def refresh_streak(self):
