@@ -32,6 +32,16 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.20.0: stores, Car Dealership, Playground, Day Care, School for the Blind
+
+- 160 more mall stores (40 departments, 4 stores each), each with 40 products; 8 more Main Street shops; every older shop now has 40 products. Department and Color choosers when you shop.
+- Bright Path Blind and Low Vision Shop: 160 products in 8 categories. Velvet Rose Adult Boutique (18 and over): 40 items.
+- Car Dealership: 40 vehicles, including four wheelers and off-road vehicles, each with its own real recording and engine sound, in 20 colors.
+- Playground and Park: swings, slides, merry-go-round, seesaw, picnic tables and more; "Listen to my children"; rent or buy a bicycle and ride the park bike path.
+- Day Care, a Nursery and a Playroom at home, and the School for the Blind with a Guide Dog School.
+- Pregnancy with one baby, twins, triplets or quadruplets. Josh is an offline player. Closet descriptions and sounds.
+- 110 new uncompressed 44.1 kHz WAV sounds made from real recordings (BigSoundBank, CC0).
+
 ## New in 2.19.0: Closet and Put Things Away
 
 - The Home tab now has three tabs: My Home, Closet and Put Things Away.

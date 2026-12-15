@@ -52,6 +52,7 @@ import music_world  # noqa: E402
 import family_work  # noqa: E402
 import home_life  # noqa: E402
 import mall_world  # noqa: E402
+import world_more  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -113,7 +114,12 @@ TRUCKS = [
 
 
 def vehicle_sound_kind(idx):
-    """Return 'truck', 'chevy', 'ford', 'corvette' or 'car' for vehicle index idx."""
+    """Return 'truck', 'chevy', 'ford', 'corvette' or 'car' for vehicle index idx,
+    or 'veh_<id>' for the 40 Car Dealership vehicles, which each have their own engine."""
+    if 0 <= idx < len(TRUCKS):
+        vid = world_more.sound_id_for_name(TRUCKS[idx][0])
+        if vid:
+            return "veh_" + vid
     return daily_life.sound_kind_for(idx)
 
 SCHOOL_LESSONS = [
@@ -473,6 +479,13 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 
+New in 2.20.0: 160 more stores in the Mall, each with 40 products, 8 more Main Street shops, and 40 products in every older shop too. Choose a Department, then a shop. Clothes, shoes, home goods, tech and toys come in colors: choose one in the Color box before you buy. The Bright Path Blind and Low Vision Shop has 160 products in 8 categories, from braille and talking tech to games and kitchen tools. The Velvet Rose Adult Boutique (18 and over, it asks first) has 40 items for couples.
+Car Dealership tab: 40 vehicles, from city cars and muscle cars to vans, motorcycles, four wheelers, off-road vehicles, tractors and mowers. Every vehicle has its own real recording: press Hear it start. Choose one of 20 colors, buy it, then press Drive it now; it keeps its own engine sound on the road.
+Playground and Park tab: swings, slides, a merry-go-round, a seesaw, monkey bars, a sandbox, a splash pad, picnic tables and more. Listen to my children tells you where each child is playing, with their laughs. Rent or buy a bicycle and ride the park bike path.
+Day Care tab: drop your children off before work and pick them up after. Home tab: a Nursery (paint, decorate, add furniture and clean) and a Playroom (build it and fill it with toys).
+School for the Blind and Guide Dogs tab: classes in braille, the brailler, the white cane, screen readers, daily living, travel, sports and jobs; and the Guide Dog School, where you are matched with a dog and train together until you graduate.
+Pregnancy: choose one baby, twins, triplets or quadruplets. The Closet: every outfit and pair of shoes has a description and its own sound. Josh is listed as an offline player.
+
 New in 2.19.0: the Home tab has three tabs of its own: My Home, Closet and Put Things Away. Closet (Ctrl+L): choose an outfit and shoes, then press Get dressed. Clothes and shoes you buy show up there once they are put away. Put Things Away (Ctrl+P): everything you buy goes in your shopping bags. Put each thing where it belongs (the fridge, the pantry, the closet, the shoe rack, the bathroom cabinet, the bookshelf, the toy box and more), choose your own place, or put everything away at once. Look inside any place to hear what is there.
 
 New in 2.18.0: music in every tab, and Ctrl+M turns it off or on (Settings has a music volume too). Concerts play their own style: country music at the country concert, jazz at the jazz club, rock, pop, gospel, classical, hip hop and Latin. Hear a 15 second preview before you buy a ticket. Music is compressed; every sound effect stays uncompressed. Each tab now plays its own sound when you open it, and so does every choice in every list of categories.
@@ -716,6 +729,10 @@ class Sound:
                 if wav_key in self._samples:
                     bl, br = _bank_frames(self._samples[wav_key])
                     self._eng_banks[bank_key] = ((bl, br), (bl, br))
+            # 2.20.0: every dealership vehicle has its own engine loop (veh_<id>_loop.wav).
+            for wav_key in [n for n in self._samples if n.startswith("veh_") and n.endswith("_loop")]:
+                bl, br = _bank_frames(self._samples[wav_key])
+                self._eng_banks[wav_key[:-5]] = ((bl, br), (bl, br))
             self._eng_uses_wav = True
         try:
             if self._eng_uses_wav:
@@ -2197,6 +2214,7 @@ city_life.merge_into_game(sys.modules[__name__])
 fun_world.merge_into_game(sys.modules[__name__])
 # 2.17.0: no more deliveries or CDL trucking; everyday cars, IT jobs, the YEAH! Store and more stock.
 daily_life.merge_into_game(sys.modules[__name__], city_life)
+world_more.extend_vehicles(TRUCKS)
 mall_world.install(city_life, home_life)
 home_life.install(city_life)
 
@@ -5409,13 +5427,19 @@ class DailyLifePages:
     def refresh_mechanic(self):
         if not hasattr(self, "mech_list"):
             return
+        if getattr(self, "_mech_filling", False):
+            return       # refilling the vehicle list below fires "changed"; do not start over
         owned = self._mech_owned()
         if self.mech_car_combo.get_model() is not None and len(self.mech_car_combo.get_model()) != len(owned):
             act = max(0, self.mech_car_combo.get_active())
-            self.mech_car_combo.remove_all()
-            for i in owned:
-                self.mech_car_combo.append_text(TRUCKS[i][0])
-            self.mech_car_combo.set_active(min(act, len(owned) - 1))
+            self._mech_filling = True
+            try:
+                self.mech_car_combo.remove_all()
+                for i in owned:
+                    self.mech_car_combo.append_text(TRUCKS[i][0])
+                self.mech_car_combo.set_active(min(act, len(owned) - 1))
+            finally:
+                self._mech_filling = False
         idx = self._mech_idx()
         dmg = self.data["damage"] if idx == self.data["truck"] else 0
         tools = "You have a Mechanic Tool Set." if self._daily()["tool_set"] else \
@@ -6231,19 +6255,20 @@ class FamilyWorkPages:
 class HomeLifePages:
     """2.19.0: the Closet and Put Things Away tabs inside the Home tab."""
 
-    HOME_SUBTABS = ("My Home", "Closet (Ctrl+L)", "Put Things Away (Ctrl+P)")
+    HOME_SUBTABS = ("My Home", "Closet (Ctrl+L)", "Put Things Away (Ctrl+P)", "Nursery", "Playroom")
 
     def _wrap_home(self, home_page):
         self.home_nb = Gtk.Notebook()
         name_widget(self.home_nb, "Home tabs", "My Home, Closet, and Put Things Away")
-        for page, title in zip((home_page, self.build_closet(), self.build_putaway()), self.HOME_SUBTABS):
+        for page, title in zip((home_page, self.build_closet(), self.build_putaway(), self.build_nursery(),
+                                self.build_playroom()), self.HOME_SUBTABS):
             self.home_nb.append_page(page, Gtk.Label(label=title))
         self.home_nb.connect("switch-page", self._home_sub_switched)
         return self.home_nb
 
     def _home_sub_switched(self, _nb, _page, num):
         if hasattr(self, "data") and self.snd():
-            self.sound.effect_named(("door_unlock", "hangers", "shopping_bag")[num], 0.5)
+            self.sound.effect_named(("door_unlock", "hangers", "shopping_bag", "music_box", "toy_squeak")[num], 0.5)
 
     def open_home_sub(self, num):
         self.notebook.set_current_page(self.notebook.page_num(self.pages["home"]))
@@ -6396,7 +6421,477 @@ class HomeLifePages:
         return ok
 
 
-class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
+class MorePages:
+    """2.20.0: Car Dealership, Playground and Park, Day Care, Nursery and Playroom (Home tabs),
+    School for the Blind and Guide Dog School."""
+
+    # ---- Car Dealership ---------------------------------------------------------
+    def build_dealership(self):
+        sc_win, box = self._page_box("dealer_title", "dealer_info")
+        self.dealer_cat_combo, _ = self._combo(box, "Kind of vehicle:", ["All 40 vehicles"] + world_more.DEALER_CATEGORIES,
+                                               "Cars, trucks and vans, motorcycles, four wheelers and off-road, farm and yard")
+        self.dealer_cat_combo.connect("changed", lambda _c: self.refresh_dealership(keep=False))
+        self.dealer_list = self._list(box, "Vehicles for sale", "Select a vehicle. Press Hear it start to hear its own sound", 240,
+                                      self.dealer_hear)
+        self.dealer_color_combo, _ = self._combo(box, "Color:", mall_world.COLORS["vehicle"], "Choose the color of your vehicle")
+        self._button_row(box, [
+            ("Hear it start", "Hear this vehicle's own engine", self.dealer_hear),
+            ("Test drive", "Take it around the block", self.dealer_test_drive),
+            ("Buy this vehicle", "Pay for it and take it home in the color you chose", self.dealer_buy),
+            ("Drive it now", "Make a vehicle you own your active vehicle", self.dealer_use),
+        ])
+        return sc_win
+
+    def _dealer_shown(self):
+        i = self.dealer_cat_combo.get_active() if hasattr(self, "dealer_cat_combo") else 0
+        return [v for v in world_more.VEHICLES if i <= 0 or v[2] == i - 1]
+
+    def _dealer_selected(self):
+        row = self.dealer_list.get_selected_row()
+        shown = self._dealer_shown()
+        return shown[row.get_index()] if row is not None and row.get_index() < len(shown) else None
+
+    def _truck_index(self, v):
+        return next(i for i, t in enumerate(TRUCKS) if t[0] == v[1])
+
+    def refresh_dealership(self, keep=True):
+        if not hasattr(self, "dealer_list"):
+            return
+        owned = set(self.data.get("owned", []))
+        colors = self.data.get("vehicle_colors", {})
+        self.dealer_title.set_text("Open Road Auto Mall: Car Dealership")
+        self.dealer_info.set_text(f"40 vehicles, each with its own real engine recording, in 20 colors. "
+                                  f"Cash {money(self.data['money'])}.")
+        rows = []
+        for v in self._dealer_shown():
+            i = self._truck_index(v)
+            own = f" You own it ({colors.get(str(i), 'factory color')})." if i in owned else ""
+            rows.append(f"{v[1]} ({world_more.DEALER_CATEGORIES[v[2]].lower()}) - {money(v[3])}. {v[8]} "
+                        f"Top speed {v[4]} km per hour.{own}")
+        self._fill_list(self.dealer_list, rows, keep_index=keep)
+
+    def dealer_hear(self):
+        v = self._dealer_selected()
+        if v is None:
+            return self.say("Choose a vehicle first.")
+        if self.snd():
+            self.sound.hush()
+            self.sound.effect_named("veh_" + v[0], 0.8)
+        self.say(f"The {v[1]} starts up.", urgent=False)
+        return True
+
+    def dealer_test_drive(self):
+        v = self._dealer_selected()
+        if v is None:
+            return self.say("Choose a vehicle first.")
+        if self.snd():
+            self.sound.hush()
+            self._play_seq([("dealer_door", 0), ("seat_belt", 1500), ("veh_" + v[0], 2600)])
+        self.say(f"The salesperson hands you the keys. You get in the {v[1]}, buckle up and take it around the block.")
+        return True
+
+    def dealer_buy(self):
+        v = self._dealer_selected()
+        if v is None:
+            return self.say("Choose a vehicle first.")
+        i = self._truck_index(v)
+        if i in self.data.get("owned", []):
+            return self.say(f"You already own the {v[1]}.")
+        color = mall_world.COLORS["vehicle"][max(0, self.dealer_color_combo.get_active())]
+        if not self._checkout(v[3], f"a {color} {v[1]}"):
+            return False
+        self.data.setdefault("owned", []).append(i)
+        self.data.setdefault("vehicle_colors", {})[str(i)] = color
+        if self.snd():
+            self._play_seq([("cash", 0), ("dealer_lock", 1200), ("veh_" + v[0], 2400)])
+        self.save()
+        self.refresh_all()
+        self.say(f"Congratulations! You bought a {color} {v[1]}. Press Drive it now to make it your active vehicle."
+                 + self._paid_note())
+        return True
+
+    def dealer_use(self):
+        v = self._dealer_selected()
+        if v is None:
+            return self.say("Choose a vehicle first.")
+        i = self._truck_index(v)
+        if i not in self.data.get("owned", []):
+            return self.say(f"You do not own the {v[1]} yet. Buy it first.")
+        if self.trip:
+            return self.say("Finish your drive first.")
+        self.data["truck"] = i
+        self.data["fuel"] = min(self.data.get("fuel", 0), TRUCKS[i][5]) or TRUCKS[i][5]
+        if self.snd():
+            self.sound.effect_named("veh_" + v[0], 0.75)
+        self.save()
+        self.refresh_all()
+        self.say(f"Your {self.data.get('vehicle_colors', {}).get(str(i), '')} {v[1]} is now your active vehicle. "
+                 "It is parked outside, ready on the Drive tab.")
+        return True
+
+    # ---- Playground and Park --------------------------------------------------
+    def build_playground(self):
+        sc_win, box = self._page_box("pg_title", "pg_info")
+        self._heading(box, "Playground equipment:")
+        self.pg_list = self._list(box, "Playground equipment", "Choose something and press Play here", 220, self.pg_play)
+        self._button_row(box, [
+            ("Play here", "Play on the chosen equipment", self.pg_play),
+            ("Listen to my children", "Hear where each of your children is playing", self.pg_listen),
+            ("Have a picnic", "Eat lunch at a picnic table with your family", self.pg_picnic),
+        ])
+        self._heading(box, "Bicycles and the park bike path:")
+        self.bike_combo, _ = self._combo(box, "Bicycle:", [f"{b[1]} - {money(b[2])}" for b in world_more.BIKES],
+                                         "Choose a bicycle to buy")
+        self.bike_color_combo, _ = self._combo(box, "Bike color:", mall_world.COLORS["vehicle"], "Choose the bike's color")
+        self._button_row(box, [
+            (f"Rent a bike for today ({money(world_more.BIKE_RENT_PRICE)})", "Rent a bike and helmet at the park kiosk", self.bike_rent),
+            ("Buy this bike", "Buy the chosen bicycle in the chosen color", self.bike_buy),
+            ("Ride the bike path", "Ride the 3 kilometer path around the park", self.bike_ride),
+            ("Ring the bell", "Ring your bike bell", lambda: self._play_seq([("bike_bell", 0)])),
+        ])
+        return sc_win
+
+    def refresh_playground(self):
+        if not hasattr(self, "pg_list"):
+            return
+        b = world_more.ensure_bikes(self.data)
+        bikes = [next(x[1] for x in world_more.BIKES if x[0] == o["id"]) for o in b["owned"]]
+        self.pg_title.set_text("Playground and Park")
+        rented = " You rented a bike today." if b["rented_day"] == today_str() else ""
+        self.pg_info.set_text(f"Swings, slides, a merry-go-round, a seesaw, picnic tables and a bike path. "
+                              f"Your bikes: {', '.join(bikes) or 'none yet'}.{rented} Bike rides: {b['rides']}.")
+        self._fill_list(self.pg_list, [f"{p[1]}: {p[2]}" for p in world_more.PLAYGROUND])
+
+    def pg_play(self):
+        row = self.pg_list.get_selected_row()
+        if row is None:
+            return self.say("Choose something on the playground first.")
+        p = world_more.PLAYGROUND[row.get_index()]
+        self._play_seq(p[3])
+        kids = self.data.get("children", [])
+        who = (" with " + " and ".join(k["name"] for k in kids[:4])) if kids else ""
+        for k in kids:
+            k["care"] = max(20, min(100, int(k.get("care", 85)) + 3))
+        self.data["life"]["mental"] = life_world.clamp(self.data["life"]["mental"] + 2)
+        self.save()
+        self.say(f"{p[1]}{who}: {p[2]}")
+        return True
+
+    def pg_listen(self):
+        kids = self.data.get("children", [])
+        if not kids:
+            if self.snd():
+                self._play_seq([("pg_kids", 0)])
+            return self.say("You sit on a bench and listen to the children playing. You do not have children yet.")
+        report = world_more.child_playground_report(kids)
+        seq = []
+        for _n, _where, s in report:
+            seq += s
+        self._play_seq(seq)
+        self.say("You listen for your children. " + " ".join(f"{n} is laughing on the {w.lower()}." for n, w, _s in report))
+        return True
+
+    def pg_picnic(self):
+        if not self._checkout(15, "a picnic lunch"):
+            return False
+        self._play_seq([("silverware", 0), ("eat_meal", 1300), ("pg_kids", 3000)])
+        self.data["life"]["energy"] = life_world.clamp(self.data["life"]["energy"] + 10)
+        self.save()
+        self.say("You spread a picnic at a shady table: sandwiches, fruit and lemonade. The children play nearby."
+                 + self._paid_note())
+        return True
+
+    def _bike_color(self):
+        return mall_world.COLORS["vehicle"][max(0, self.bike_color_combo.get_active())]
+
+    def bike_rent(self):
+        ok, msg = world_more.rent_bike(self.data, today_str())
+        if ok and not self._checkout(world_more.BIKE_RENT_PRICE, "a bike rental"):
+            world_more.ensure_bikes(self.data)["rented_day"] = ""
+            return False
+        if ok:
+            self._play_seq([("bike_bell", 0)])
+            self.save()
+            self.refresh_playground()
+        self.say(msg)
+        return ok
+
+    def bike_buy(self):
+        b = world_more.BIKES[max(0, self.bike_combo.get_active())]
+        if any(o["id"] == b[0] for o in world_more.ensure_bikes(self.data)["owned"]):
+            return self.say(f"You already own a {b[1]}.")
+        if not self._checkout(b[2], f"a {self._bike_color()} {b[1]}"):
+            return False
+        _ok, msg, _price = world_more.buy_bike(self.data, b[0], self._bike_color())
+        self._play_seq([("cash", 0), ("bike_bell", 900)])
+        self.save()
+        self.refresh_playground()
+        self.say(msg)
+        return True
+
+    def bike_ride(self):
+        ok, msg, seq = world_more.ride_path(self.data, today_str())
+        if ok:
+            self._play_seq(seq)
+            self.save()
+            self.refresh_playground()
+        self.say(msg)
+        return ok
+
+    # ---- Day Care ------------------------------------------------------------------
+    def build_daycare(self):
+        sc_win, box = self._page_box("dc_title", "dc_info")
+        self._button_row(box, [
+            (f"Drop off my children ({money(world_more.DAYCARE_DAY)} each a day)", "Take your children to day care before work", self.dc_drop),
+            ("Pick up my children", "Pick your children up and hear about their day", self.dc_pick),
+            ("Visit the classroom", "Listen to the day care classroom", self.dc_visit),
+        ])
+        return sc_win
+
+    def refresh_daycare(self):
+        if not hasattr(self, "dc_info"):
+            return
+        kids = self.data.get("children", [])
+        there = [k["name"] for k in kids if k.get("daycare", {}).get("there")]
+        self.dc_title.set_text(world_more.DAYCARE_NAME)
+        self.dc_info.set_text("A safe, happy place for your children while you work. "
+                              + (f"At day care now: {', '.join(there)}." if there else "Nobody is at day care right now.")
+                              + ("" if kids else " You do not have children yet."))
+
+    def dc_drop(self):
+        kids = [k for k in self.data.get("children", []) if not k.get("daycare", {}).get("there")]
+        if not kids:
+            return self.say("No children to drop off." if not self.data.get("children") else "Your children are already at day care.")
+        if not self._checkout(world_more.DAYCARE_DAY * len(kids), "day care"):
+            return False
+        msgs = [world_more.daycare_drop(self.data, k, today_str())[1] for k in kids]
+        self._play_seq([("door_open", 0), ("daycare_room", 600), ("door_close", 4000)])
+        self.save()
+        self.refresh_all()
+        self.say(" ".join(msgs) + self._paid_note())
+        return True
+
+    def dc_pick(self):
+        kids = [k for k in self.data.get("children", []) if k.get("daycare", {}).get("there")]
+        if not kids:
+            return self.say("Nobody is at day care right now.")
+        msgs = [world_more.daycare_pick(self.data, k, today_str())[1] for k in kids]
+        self._play_seq([("door_open", 0), ("child_laugh", 900)])
+        self.save()
+        self.refresh_all()
+        self.say(" ".join(msgs))
+        return True
+
+    def dc_visit(self):
+        if self.snd():
+            self.sound.scene("daycare_room", 0.3, loop=True)
+        self.say("You peek into the classroom: songs, blocks, finger paint and a cozy nap corner.")
+
+    # ---- Nursery and Playroom (Home tabs) --------------------------------------------
+    def build_nursery(self):
+        sc_win, box = self._page_box("nursery_title", "nursery_info")
+        self.nursery_color_combo, _ = self._combo(box, "Paint color:", world_more.NURSERY_COLORS, "Wall paint color")
+        self.nursery_theme_combo, _ = self._combo(box, "Theme:", world_more.NURSERY_THEMES, "Nursery decorating theme")
+        self._button_row(box, [
+            ("Paint the walls ($80)", "Paint the nursery the chosen color", self.nursery_paint),
+            ("Decorate in this theme ($150)", "Decorate with the chosen theme", self.nursery_theme),
+            ("Tour the nursery", "Hear what the nursery looks like", lambda: self.say(world_more.nursery_tour(self.data))),
+        ])
+        self.nursery_item_combo, _ = self._combo(box, "Furniture and decor:",
+                                                 [f"{x[1]} - {money(x[2])}" for x in world_more.NURSERY_ITEMS],
+                                                 "Something to add to the nursery")
+        self._button_row(box, [("Add it to the nursery", "Buy and set up the chosen item", self.nursery_add)])
+        self._heading(box, "Clean the nursery:")
+        self._button_row(box, [(c[1], c[2], (lambda cid=c[0]: self.nursery_clean(cid))) for c in world_more.NURSERY_CLEAN])
+        return sc_win
+
+    def refresh_nursery(self):
+        if hasattr(self, "nursery_info"):
+            self.nursery_title.set_text("Nursery")
+            self.nursery_info.set_text(world_more.nursery_tour(self.data))
+
+    def nursery_paint(self):
+        if not self._checkout(80, "nursery paint"):
+            return False
+        msg = world_more.nursery_paint(self.data, world_more.NURSERY_COLORS[max(0, self.nursery_color_combo.get_active())])
+        self._play_seq([("paint_brush", 0), ("paint_brush", 2600)])
+        self.save()
+        self.refresh_nursery()
+        self.say(msg + self._paid_note())
+        return True
+
+    def nursery_theme(self):
+        if not self._checkout(150, "nursery decorations"):
+            return False
+        msg = world_more.nursery_theme(self.data, world_more.NURSERY_THEMES[max(0, self.nursery_theme_combo.get_active())])
+        self._play_seq([("build_hammer_2", 0), ("page_turn_2", 900), ("music_box", 2200)])
+        self.save()
+        self.refresh_nursery()
+        self.say(msg + self._paid_note())
+        return True
+
+    def nursery_add(self):
+        it = world_more.NURSERY_ITEMS[max(0, self.nursery_item_combo.get_active())]
+        if it[0] in world_more.ensure_rooms(self.data)["nursery"]["items"]:
+            return self.say(f"The nursery already has the {it[1].lower()}.")
+        if not self._checkout(it[2], it[1].lower()):
+            return False
+        _ok, msg, _p = world_more.nursery_add(self.data, it[0])
+        self._play_seq([(it[3], 0)])
+        self.save()
+        self.refresh_nursery()
+        self.say(msg + self._paid_note())
+        return True
+
+    def nursery_clean(self, cid):
+        msg, seq = world_more.nursery_clean(self.data, cid, today_str())
+        self._play_seq(seq)
+        self.save()
+        self.refresh_nursery()
+        self.say(msg)
+
+    def build_playroom(self):
+        sc_win, box = self._page_box("playroom_title", "playroom_info")
+        self._button_row(box, [
+            (f"Build a playroom ({money(world_more.PLAYROOM_BUILD)})", "Turn the spare room into a playroom", self.playroom_build),
+            ("Play in the playroom", "Play with your children in the playroom", self.playroom_play),
+        ])
+        self.playroom_item_combo, _ = self._combo(box, "Add to the playroom:",
+                                                  [f"{x[1]} - {money(x[2])}" for x in world_more.PLAYROOM_ITEMS],
+                                                  "Something to add to the playroom")
+        self._button_row(box, [("Add it", "Buy and set up the chosen item", self.playroom_add)])
+        return sc_win
+
+    def refresh_playroom(self):
+        if not hasattr(self, "playroom_info"):
+            return
+        p = world_more.ensure_rooms(self.data)["playroom"]
+        items = [x[1].lower() for x in world_more.PLAYROOM_ITEMS if x[0] in p["items"]]
+        self.playroom_title.set_text("Playroom")
+        self.playroom_info.set_text(("Your playroom has: " + (", ".join(items) or "nothing yet") + ".") if p["built"]
+                                    else "No playroom yet. Build one, then fill it with toys and fun.")
+
+    def playroom_build(self):
+        if world_more.ensure_rooms(self.data)["playroom"]["built"]:
+            return self.say("Your home already has a playroom.")
+        if not self._checkout(world_more.PLAYROOM_BUILD, "building a playroom"):
+            return False
+        _ok, msg = world_more.playroom_build(self.data)
+        self._play_seq([("build_hammer", 0), ("build_saw", 800), ("build_hammer_3", 3200), ("paint_brush", 4200)])
+        self.save()
+        self.refresh_playroom()
+        self.say(msg + self._paid_note())
+        return True
+
+    def playroom_add(self):
+        it = world_more.PLAYROOM_ITEMS[max(0, self.playroom_item_combo.get_active())]
+        p = world_more.ensure_rooms(self.data)["playroom"]
+        if not p["built"]:
+            return self.say("Build the playroom first.")
+        if it[0] in p["items"]:
+            return self.say(f"The playroom already has the {it[1].lower()}.")
+        if not self._checkout(it[2], it[1].lower()):
+            return False
+        _ok, msg, _p = world_more.playroom_add(self.data, it[0])
+        self._play_seq([(it[3], 0)])
+        self.save()
+        self.refresh_playroom()
+        self.say(msg + self._paid_note())
+        return True
+
+    def playroom_play(self):
+        ok, msg, seq = world_more.playroom_play(self.data, self.data.get("children", []))
+        if ok:
+            self._play_seq(seq)
+            self.save()
+            self.refresh_all()
+        self.say(msg)
+        return ok
+
+    # ---- School for the Blind and Guide Dog School --------------------------------
+    def build_blindschool(self):
+        sc_win, box = self._page_box("bs_title", "bs_info")
+        self._heading(box, world_more.BLIND_SCHOOL_NAME + ":")
+        self.bs_course_combo, _ = self._combo(box, "Class:", [c[1] for c in world_more.BLIND_COURSES], "Choose a class")
+        self._button_row(box, [("Take the next lesson", "Hear the lesson and answer its question", self.bs_lesson)])
+        self._heading(box, world_more.GUIDE_DOG_SCHOOL + ":")
+        self.gd_combo, _ = self._combo(box, "Dog:", [f"{n}, a {c} {b}: {a}" for n, b, c, a in world_more.GUIDE_DOGS],
+                                       "Choose the guide dog you are matched with")
+        self._button_row(box, [
+            ("Apply to the guide dog school", "Apply and meet the instructors", self.gd_apply),
+            ("Be matched with this dog", "Choose the dog above", self.gd_choose),
+            ("Next training lesson", "Train with your guide dog", self.gd_lesson),
+            ("Walk with my guide dog", "Go for a walk together", self.gd_walk),
+        ])
+        return sc_win
+
+    def refresh_blindschool(self):
+        if not hasattr(self, "bs_info"):
+            return
+        b, g = world_more.ensure_blind(self.data)
+        self.bs_title.set_text("School for the Blind and Guide Dogs")
+        dog = (f"Your guide dog: {g['dog']}, {g.get('breed', '')}. Training lessons {len(g['lessons'])} of "
+               f"{len(world_more.GUIDE_TRAINING)}." + (" Graduated!" if g["graduated"] else "")) if g["dog"] else \
+            ("You applied to the guide dog school. Choose your dog." if g["applied"] else "No guide dog yet.")
+        self.bs_info.set_text(f"Certificates: {', '.join(b['certificates']) or 'none yet'}. {dog}")
+
+    def bs_lesson(self):
+        c = world_more.BLIND_COURSES[max(0, self.bs_course_combo.get_active())]
+        lesson = world_more.course_lesson(self.data, c[0])
+        if lesson is None:
+            return self.say(f"You already finished {c[1]}. Choose another class.")
+        self._play_seq(c[2])
+        options = [lesson[2], lesson[3], lesson[4]]
+        random.shuffle(options)
+        pick = self._ask_choice(c[1], lesson[1], options, intro=lesson[0])
+        if pick is None:
+            return self.say("Lesson stopped.")
+        ok, msg = world_more.answer_lesson(self.data, c[0], options[pick])
+        if self.snd():
+            self.sound.effect_named("ding" if ok else "warning", 0.6)
+        self.save()
+        self.refresh_blindschool()
+        self.say(msg)
+        return ok
+
+    def gd_apply(self):
+        ok, msg = world_more.guide_apply(self.data)
+        if ok:
+            self._play_seq([("door_open", 0), ("dog_bark_4", 1200)])
+            self.save()
+            self.refresh_blindschool()
+        self.say(msg)
+        return ok
+
+    def gd_choose(self):
+        ok, msg = world_more.guide_choose(self.data, max(0, self.gd_combo.get_active()))
+        if ok:
+            self._play_seq([("dog_bark_4", 0), ("pet_adopt", 1000)])
+            self.save()
+            self.refresh_blindschool()
+        self.say(msg)
+        return ok
+
+    def gd_lesson(self):
+        ok, msg, seq = world_more.guide_next_lesson(self.data)
+        if ok:
+            self._play_seq(seq)
+            self.save()
+            self.refresh_blindschool()
+        self.say(msg)
+        return ok
+
+    def gd_walk(self):
+        ok, msg, seq = world_more.guide_walk(self.data)
+        if ok:
+            self._play_seq(seq)
+            self.data["life"]["mental"] = life_world.clamp(self.data["life"]["mental"] + 3)
+            self.save()
+        self.say(msg)
+        return ok
+
+
+class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_default_size(980, 760)
@@ -6449,7 +6944,8 @@ class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, City
         for key, title, builder in (
             ("drive", "_Drive", self.build_drive), ("jobs", "_Jobs", self.build_jobs),
             ("workday", "Work Day (Ctrl+W)", self.build_workday),
-            ("garage", "_Garage", self.build_garage), ("mechanic", "Mechanic (_9)", self.build_mechanic),
+            ("garage", "_Garage", self.build_garage),
+            ("dealership", "Car Dealership", self.build_dealership), ("mechanic", "Mechanic (_9)", self.build_mechanic),
             ("school", "Driving Schoo_l", self.build_school),
             ("home", "H_ome", lambda: self._wrap_home(self.build_home())), ("office", "Home Office (Ctrl+O)", self.build_office),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
@@ -6465,8 +6961,11 @@ class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, City
             ("journal", "Daily Journal and Life (_Q)", self.build_journal),
             ("family", "Family and Joint Banking (_7)", self.build_family),
             ("children", "Children (Ctrl+K)", self.build_children),
+            ("daycare", "Day Care", self.build_daycare),
+            ("playground", "Playground and Park", self.build_playground),
             ("church", "Church (_8)", self.build_church),
             ("town", "Town Pla_za: Schools and Hospital", self.build_town),
+            ("blindschool", "School for the Blind and Guide Dogs", self.build_blindschool),
             ("restaurants", "Restaurants, Bars & Clubs (_1)", self.build_restaurants),
             ("travel", "Airport, Plane, Train & Bus (_2)", self.build_travel),
             ("fun", "Music & Movies (_3)", self.build_fun),
@@ -9340,6 +9839,12 @@ class TruckWindow(HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, City
         self.refresh_workday()
         self.refresh_closet()
         self.refresh_putaway()
+        self.refresh_nursery()
+        self.refresh_playroom()
+        self.refresh_dealership()
+        self.refresh_playground()
+        self.refresh_daycare()
+        self.refresh_blindschool()
         self.refresh_church()
         self.refresh_town()
         self.refresh_jobs()
