@@ -98,6 +98,17 @@ def run(win):
             check(win.commute_step(act), f"{act}: {status(win)}")
         check("parking lot" in status(win), "walked in: " + status(win))
 
+        # 2.17.1: drive home with every step done for you (timers run at once here).
+        real_timeout = GLib.timeout_add
+        ow.GLib.timeout_add = lambda ms, fn, *a: fn(*a)
+        try:
+            check(win.drive_all_steps("home") and win.trip and win.trip.job["dest"] == "home", "drive home: " + status(win))
+        finally:
+            ow.GLib.timeout_add = real_timeout
+        win.finish_trip()
+        check(win.data["daily"]["commute"]["place"] == "home", "arrived home: " + status(win))
+        win.data["daily"]["commute"].update({"place": "gym", "stage": "inside"})
+
         # Gym
         check(not win.gym_start(), "gym needs a pass")
         check(win.gym_join(False), "day pass: " + status(win))
