@@ -48,6 +48,8 @@ import life_world  # noqa: E402
 import city_life  # noqa: E402
 import fun_world  # noqa: E402
 import daily_life  # noqa: E402
+import music_world  # noqa: E402
+import family_work  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -464,6 +466,13 @@ Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work Fro
 On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive yourself, A easy drive,
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
+Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.
+
+New in 2.18.0: music in every tab, and Ctrl+M turns it off or on (Settings has a music volume too). Concerts play their own style: country music at the country concert, jazz at the jazz club, rock, pop, gospel, classical, hip hop and Latin. Hear a 15 second preview before you buy a ticket. Music is compressed; every sound effect stays uncompressed. Each tab now plays its own sound when you open it, and so does every choice in every list of categories.
+Work Day tab (Ctrl+W): Drive to work and Drive home do the whole trip for you, from the front door to walking inside. Start shift clocks you in at the time clock; End shift clocks you out and pays you.
+Children tab (Ctrl+K): it opens when you start your family. Choose a child, then feed, bathe, read a story, play, go to the playground, pack the school bag, help with homework or sing a lullaby.
+Friends tab: a new list shows every player, online and offline, with when they were last seen. Choose to show all players, only online or only offline.
+Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 License.
 
 New in 2.17.3: the Plane tab is now part of the Airport tab (Alt+2, and Alt+P still works). Buy a ticket for a plane, train or bus at the top, or fly your own SkyRunner Prop Plane from the hangar at the bottom.
 
@@ -1453,7 +1462,7 @@ def _new_save():
         "settings": {"speech": not screen_reader_running(), "rate": 175, "sounds": True,
                      "engine": True, "large": False, "contrast": False,
                      "autobrake": True, "traffic": 2, "chatty": True, "everyday": True,
-                     "captions": False, "online_alerts": True},
+                     "captions": False, "online_alerts": True, "music": True, "music_volume": 30},
         "school": {"lessons": [], "written": False, "cdl": False},
         "home": {
             "owned": [], "active": "apt", "inside": False, "locked": True,
@@ -3734,6 +3743,8 @@ class CityLifePages:
         self._button_row(box, [
             ("Buy _concert ticket", "Buy a ticket and go to the selected concert", self.fun_concert),
             ("Buy movie _ticket", "Buy a ticket and watch the selected movie", self.fun_movie),
+            ("Hear a concert preview", "Hear 15 seconds of the music the selected concert plays", self.concert_preview),
+            ("Leave the concert", "Stop the concert music and go back to the tab's music", self.leave_concert),
         ])
         return sc_win
 
@@ -3762,7 +3773,9 @@ class CityLifePages:
         if self.snd():
             self.sound.hush()
             self.sound.effect_named("concert_crowd", 0.75)
-            self.sound.later(6500, lambda: self.sound.effect_named("applause", 0.7))
+            self.start_concert_music(c)
+            msg += (f" The band plays {music_world.track_title(music_world.concert_music(c)[0])}."
+                    " Press Leave the concert to go early.")
         self.save()
         self.refresh_all()
         self.say(msg + self._paid_note())
@@ -4257,6 +4270,134 @@ class BookPlayer:
         t = max(0, self.position() + seconds)
         self.pipe.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT, t * Gst.SECOND)
         return t
+
+
+class MusicPlayer:
+    """2.18.0: background music and concert songs. The music files are compressed Ogg Vorbis
+    in sounds/music; the sound effects stay uncompressed WAV and play through Sound."""
+
+    FADE_STEPS = 10
+
+    def __init__(self):
+        self.pipe = None
+        self.slug = None
+        self.queue = []
+        self.loop = True
+        self.volume = 0.3
+        self.on_done = None
+        self._fade_id = 0
+        self._stop_id = 0
+
+    @property
+    def ok(self):
+        return Gst is not None and bool(SOUNDS_DIR)
+
+    @property
+    def playing(self):
+        return self.pipe is not None
+
+    @staticmethod
+    def path(slug):
+        return os.path.join(SOUNDS_DIR or "", music_world.MUSIC_DIR_NAME, slug + ".ogg")
+
+    def play(self, slugs, volume, loop=True, on_done=None, seconds=0):
+        """Play one song or a list of songs. loop=True repeats the last one for background music.
+        seconds > 0 stops after that long (for previews)."""
+        if isinstance(slugs, str):
+            slugs = [slugs]
+        slugs = [s for s in slugs if s and os.path.exists(self.path(s))]
+        if not self.ok or not slugs:
+            self.stop()
+            return False
+        if loop and self.loop and self.slug == slugs[0] and self.pipe is not None and not seconds:
+            self.set_volume(volume)   # already playing this tab's song
+            return True
+        self.stop()
+        self.queue = slugs[1:]
+        self.loop = loop
+        self.on_done = on_done
+        self.volume = volume
+        if seconds:
+            self._stop_id = GLib.timeout_add(int(seconds * 1000), self._preview_over)
+        return self._start(slugs[0])
+
+    def _start(self, slug):
+        pipe = Gst.ElementFactory.make("playbin", "music")
+        if pipe is None:
+            return False
+        pipe.set_property("uri", "file://" + urllib.parse.quote(os.path.realpath(self.path(slug))))
+        pipe.set_property("volume", 0.0)
+        bus = pipe.get_bus()
+        bus.add_signal_watch()
+        bus.connect("message::eos", lambda *_a: GLib.idle_add(self._ended))
+        bus.connect("message::error", lambda *_a: GLib.idle_add(self.stop))
+        self.pipe = pipe
+        self.slug = slug
+        pipe.set_state(Gst.State.PLAYING)
+        self._fade_in(0)
+        return True
+
+    def _fade_in(self, step):
+        if self._fade_id:
+            GLib.source_remove(self._fade_id)
+            self._fade_id = 0
+        if self.pipe is None:
+            return False
+        self.pipe.set_property("volume", self.volume * min(step, self.FADE_STEPS) / self.FADE_STEPS)
+        if step < self.FADE_STEPS:
+            self._fade_id = GLib.timeout_add(120, self._fade_tick, step + 1)
+        return False
+
+    def _fade_tick(self, step):
+        self._fade_id = 0
+        self._fade_in(step)
+        return False
+
+    def _ended(self):
+        if self.pipe is None:
+            return False
+        if self.queue:
+            nxt = self.queue.pop(0)
+            self._drop_pipe()
+            self._start(nxt)
+        elif self.loop:
+            self.pipe.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH, 0)
+        else:
+            done = self.on_done
+            self.stop()
+            if done:
+                done()
+        return False
+
+    def _preview_over(self):
+        self._stop_id = 0
+        done = self.on_done
+        self.stop()
+        if done:
+            done()
+        return False
+
+    def set_volume(self, volume):
+        self.volume = volume
+        if self.pipe is not None and not self._fade_id:
+            self.pipe.set_property("volume", volume)
+
+    def _drop_pipe(self):
+        if self.pipe is not None:
+            self.pipe.get_bus().remove_signal_watch()
+            self.pipe.set_state(Gst.State.NULL)
+        self.pipe = None
+        self.slug = None
+
+    def stop(self):
+        for attr in ("_fade_id", "_stop_id"):
+            if getattr(self, attr):
+                GLib.source_remove(getattr(self, attr))
+                setattr(self, attr, 0)
+        self._drop_pipe()
+        self.queue = []
+        self.on_done = None
+        return False
 
 
 def fetch_json(url, done):
@@ -5636,7 +5777,372 @@ class DailyLifePages:
             self.refresh_notifications()
 
 
-class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
+class FamilyWorkPages:
+    """2.18.0: the Work Day and Children tabs, every player on the Friends tab, music for every tab
+    and every concert, and an uncompressed sound for every tab and every category."""
+
+    # ---- music --------------------------------------------------------------
+    def _tab_key(self):
+        page = self.notebook.get_nth_page(self.notebook.get_current_page())
+        return next((k for k, p in self.pages.items() if p is page), "")
+
+    def _music_volume(self):
+        return max(0, min(100, int(self.data["settings"].get("music_volume", 30)))) / 100 * 0.6
+
+    def _concert_volume(self):
+        return max(0.3, min(0.9, self._music_volume() * 2))
+
+    def update_music(self, key=None):
+        """Play the music for the tab you are on (no music while you drive or listen to an audiobook)."""
+        if not hasattr(self, "music") or self.concert_on:
+            return
+        key = key or self._tab_key()
+        bp = getattr(self, "book_player", None)
+        if not self.data["settings"].get("music", True) or self.trip or (bp is not None and bp.playing):
+            self.music.stop()
+            return
+        slug = music_world.music_for_tab(key)
+        if slug:
+            self.music.play(slug, self._music_volume(), loop=True)
+        else:
+            self.music.stop()
+
+    def _music_watch(self):
+        """Once a second: the music stops when you drive and comes back when you stop."""
+        if self.trip:
+            if self.music.playing:
+                self.concert_on = False
+                self.music.stop()
+        elif not self.concert_on and not self.music.playing and self.data["settings"].get("music", True):
+            self.update_music()
+        return True
+
+    def toggle_music(self):
+        on = not self.data["settings"].get("music", True)
+        if hasattr(self, "music_check") and self.music_check.get_active() != on:
+            self.music_check.set_active(on)    # calls set_setting
+        else:
+            self.set_setting("music", on)
+        self.say("Music on." if on else "Music off. Sound effects still play. Press Control M to turn music back on.")
+
+    def _music_setting_changed(self, key, value):
+        if key == "music":
+            if value:
+                self.update_music()
+            else:
+                self.concert_on = False
+                self.music.stop()
+        elif key == "music_volume":
+            self.music.set_volume(self._concert_volume() if self.concert_on else self._music_volume())
+
+    # ---- concerts -------------------------------------------------------------
+    def _selected_concert(self):
+        row = self.concert_list.get_selected_row() if hasattr(self, "concert_list") else None
+        return city_life.CONCERTS[row.get_index()] if row is not None else None
+
+    def start_concert_music(self, concert):
+        """Country plays country, jazz plays jazz, and so on. Plays the whole song, then the crowd cheers."""
+        if not self.snd():
+            return
+        songs = music_world.concert_music(concert)
+        self.concert_on = True
+        self.music.stop()
+        self.sound.later(2500, lambda: self.music.play(songs, self._concert_volume(), loop=False,
+                                                         on_done=lambda: self._concert_over(concert)))
+
+    def _concert_over(self, concert):
+        self.concert_on = False
+        if self.snd():
+            self.sound.effect_named("applause", 0.7)
+        self.say(f"{concert['artist']} takes a bow. The crowd cheers for more! The concert is over.", urgent=False)
+        GLib.timeout_add(4000, lambda: (self.update_music() and False))
+
+    def concert_preview(self):
+        c = self._selected_concert()
+        if c is None:
+            return self.say("Choose a concert first.")
+        songs = music_world.concert_music(c)
+        self.concert_on = True
+        self.music.play(songs[:1], self._concert_volume(), loop=False, seconds=15,
+                        on_done=self._preview_over)
+        self.say(f"A 15 second preview of {c['artist']}, {c['genre']}: {music_world.track_title(songs[0])}.")
+        return True
+
+    def _preview_over(self):
+        self.concert_on = False
+        self.update_music()
+
+    def leave_concert(self):
+        if not self.concert_on:
+            return self.say("You are not at a concert right now.")
+        self.concert_on = False
+        self.music.stop()
+        self.update_music()
+        self.say("You leave the concert and head back out.")
+        return True
+
+    # ---- a sound for every category ------------------------------------------
+    def connect_combo_sounds(self):
+        self._combo_pop = {}
+        for name in music_world.COMBO_SOUNDS:
+            combo = getattr(self, name, None)
+            if combo is None:
+                continue
+            combo.connect("notify::popup-shown", lambda _c, _p, n=name: self._combo_pop.__setitem__(n, time.monotonic()))
+            combo.connect("changed", lambda c, n=name: self._combo_changed(c, n))
+
+    def _combo_changed(self, combo, name):
+        """Only when you choose: not when the game refills the list by itself."""
+        chosen = (combo.has_focus() or combo.get_property("popup-shown")
+                  or time.monotonic() - self._combo_pop.get(name, 0) < 1.0)
+        if chosen and self.snd():
+            snd = music_world.combo_sound(name, combo.get_active())
+            if snd:
+                self.sound.effect_named(snd, 0.55)
+
+    # ---- Work Day tab -----------------------------------------------------------
+    def build_workday(self):
+        sc_win, box = self._page_box("workday_title", "workday_info")
+        self._heading(box, "Get to work and back home:")
+        self._button_row(box, [
+            ("Drive to work", "Walk out, get in, drive to work, park and walk inside. Every step plays its own sound",
+             lambda: self.workday_drive("work")),
+            ("Drive home", "Walk out to your car, drive home, park and walk inside",
+             lambda: self.workday_drive("home")),
+        ])
+        self._heading(box, "Your shift:")
+        self._button_row(box, [
+            ("Start shift", "Clock in at the time clock and start working", self.workday_start_shift),
+            ("End shift", "Clock out and get paid for your shift", self.workday_end_shift),
+        ])
+        self._heading(box, "Recent shifts:")
+        self.workday_log = self._list(box, "Recent shifts", "Your last shifts, with the times you clocked in and out", 140)
+        return sc_win
+
+    def refresh_workday(self):
+        if not hasattr(self, "workday_info"):
+            return
+        self.workday_title.set_text("Work Day")
+        place = daily_life.commute_status(self.data, self.truck_def()[0], self._employer())
+        self.workday_info.set_text(family_work.workday_status(self.data, place))
+        log = family_work.ensure_workday(self.data)["log"]
+        self._fill_list(self.workday_log, log or ["No shifts yet. Drive to work, then press Start shift."])
+
+    def _run_steps(self, steps, done=None):
+        def nxt(rest):
+            if not rest:
+                if done:
+                    done()
+                return False
+            if not self.commute_step(rest[0]):
+                return False
+            GLib.timeout_add(3600 if rest[0] in ("walk_out", "walk_in") else 2800, nxt, rest[1:])
+            return False
+        nxt(list(steps))
+
+    def workday_drive(self, dest):
+        """One button: out the door, into the car, an easy drive, park, and inside."""
+        if self.trip:
+            return self.say("You are already driving.")
+        if not self.check_not_handcuffed():
+            return False
+        if dest == "work" and not self.data["employment"].get("hired"):
+            return self.say("You do not have a job yet. Get hired on the Jobs tab (Alt+J) first.")
+        w = family_work.ensure_workday(self.data)
+        if dest == "home" and w["on_shift"] and w["where"] == "work":
+            return self.say("You are still on shift. Press End shift before you drive home.")
+        c = self._daily()["commute"]
+        where = daily_life.place_name(dest, self._employer())
+        park = ["turn_off", "get_out", "walk_in"]
+        if c["place"] == dest:
+            steps = {"running": park, "seated": park[1:], "at_vehicle": park[2:], "inside": []}[c["stage"]]
+            if not steps:
+                return self.say(f"You are already inside at {where}.")
+            self._run_steps(steps, done=self.refresh_workday)
+            return True
+        order = {"inside": ["walk_out", "get_in", "start"], "at_vehicle": ["get_in", "start"],
+                 "seated": ["start"], "running": []}[c["stage"]]
+        self.dest_combo.set_active([k for k, _n in daily_life.DESTINATIONS].index(dest))
+
+        def drive():
+            if self.start_commute(True):
+                GLib.timeout_add(7600, lambda: self._run_steps(park, done=self.refresh_workday) or False)
+
+        self._run_steps(order, done=drive)
+        return True
+
+    def workday_start_shift(self):
+        if not self.check_not_handcuffed():
+            return False
+        c = self._daily()["commute"]
+        role = find_role(self.data["employment"].get("role_id"))
+        onsite = daily_life.onsite_today(self.data, today_str())
+        home_remote = c["place"] == "home" and c["stage"] == "inside" and bool(role) and daily_life.remote_ok(role)
+        ok, msg = family_work.start_shift(self.data, onsite, home_remote)
+        if ok and self.snd():
+            seq = [("card_tap", 0), ("shift_bell", 800)]
+            if role and role.get("sound"):
+                seq.append((role["sound"], 2800))
+            self._play_seq(seq)
+        if ok:
+            self.journal_record(f"Started a shift as {self.data['employment'].get('role_title')}.", kind="work")
+            self.save()
+        self.refresh_workday()
+        self.say(msg)
+        return ok
+
+    def workday_end_shift(self):
+        w = family_work.ensure_workday(self.data)
+        where = w.get("where")
+        ok, msg, _minutes = family_work.end_shift(self.data)
+        if not ok:
+            return self.say(msg)
+        res = complete_career_shift(self.data)
+        if res["ok"]:
+            msg += " " + res["msg"]
+            if where == "work" and daily_life.onsite_today(self.data, today_str()):
+                bonus = round(res["pay"] * daily_life.ONSITE_BONUS, 2)
+                self.data["money"] += bonus
+                self.data["stats"]["earned"] += bonus
+                msg += f" You worked on site: {money(bonus)} in-person bonus, in cash."
+            elif where == "home":
+                self._daily()["wfh_shifts"] += 1
+        else:
+            msg += " " + res["msg"]
+        if self.snd():
+            self.sound.effect_named("shift_bell", 0.6)
+            if res["ok"]:
+                self.sound.later(1500, self.sound.bank_atm if res.get("deposit") else self.sound.cash)
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return True
+
+    # ---- Children tab ------------------------------------------------------------
+    def build_children(self):
+        sc_win, box = self._page_box("children_title", "children_info")
+        self.child_combo, _ = self._combo(box, "Child:", ["No children yet"], "Choose which child to care for")
+        self.child_combo.connect("changed", lambda _c: self.refresh_child_details())
+        self.child_details = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.child_details, False, False, 0)
+        self._heading(box, "Care for this child:")
+        self._button_row(box, [(a[1], a[2], (lambda aid=a[0]: self.child_care(aid))) for a in family_work.CHILD_CARE])
+        self._heading(box, "More:")
+        self._button_row(box, [
+            ("Care for all my children", "Feed, bathe, read to and play with every child at once", self.life_care_children),
+            ("Children's checkup", "Go to the hospital on the Town Plaza tab for a children's checkup", self.children_checkup),
+            ("School for my children", "Enroll your children in school on the Town Plaza tab", self.children_school),
+        ])
+        self._heading(box, "Every child:")
+        self.children_list = self._list(box, "Every child", "Each child, their age and their care today", 140)
+        return sc_win
+
+    def _kids(self):
+        return self.data.get("children", [])
+
+    def _selected_kid(self):
+        kids = self._kids()
+        i = self.child_combo.get_active() if hasattr(self, "child_combo") else -1
+        return kids[i] if 0 <= i < len(kids) else None
+
+    def refresh_children(self):
+        if not hasattr(self, "children_list"):
+            return
+        page = self.pages.get("children") if hasattr(self, "pages") else None
+        show = family_work.show_children_tab(self.data)
+        if page is not None and page.get_visible() != show:
+            page.set_visible(show)
+        kids = self._kids()
+        names = [k["name"] for k in kids] or ["No children yet"]
+        if names != getattr(self, "_child_names", None):
+            self._child_names = names
+            keep = max(0, self.child_combo.get_active())
+            self.child_combo.remove_all()
+            for n in names:
+                self.child_combo.append_text(n)
+            self.child_combo.set_active(min(keep, len(names) - 1))
+        self.children_title.set_text(f"Children ({len(kids)})")
+        if kids:
+            self.children_info.set_text("Choose a child, then feed, bathe, read, play and more. "
+                                        "Each kind of care helps once a day.")
+        else:
+            self.children_info.set_text("Your baby is on the way! After the baby is born (Pregnancy tab, Alt+Y), "
+                                        "you care for your children here.")
+        today = today_str()
+        self._fill_list(self.children_list, [
+            family_work.child_summary(k, life_world.child_stage(k), today) for k in kids] or ["No children yet."])
+        self.refresh_child_details()
+
+    def refresh_child_details(self):
+        if not hasattr(self, "child_details"):
+            return
+        kid = self._selected_kid()
+        if kid is None:
+            self.child_details.set_text("No children yet.")
+            return
+        self.child_details.set_text(family_work.child_summary(kid, life_world.child_stage(kid), today_str()))
+
+    def child_care(self, action_id):
+        kid = self._selected_kid()
+        if kid is None:
+            return self.say("You do not have any children yet.")
+        ok, msg, seq = family_work.care_for_child(kid, action_id, life_world.child_stage(kid), today_str())
+        if ok:
+            self._play_seq(seq)
+            self.data["life"]["mental"] = life_world.clamp(self.data["life"]["mental"] + 1)
+            self.save()
+            self.refresh_children()
+            self.refresh_family()
+        self.say(msg)
+        return ok
+
+    def children_checkup(self):
+        self.notebook.set_current_page(self.notebook.page_num(self.pages["town"]))
+        services = life_world.HOSPITAL["services"]
+        idx = next((i for i, s in enumerate(services) if "hildren" in s["name"]), 0)
+        self.hospital_combo.set_active(idx)
+        self.hospital_combo.grab_focus()
+        self.say("Town Plaza. The children's checkup is chosen. Press Visit the hospital.")
+
+    def children_school(self):
+        self.notebook.set_current_page(self.notebook.page_num(self.pages["town"]))
+        self.say("Town Plaza. Press Enroll my children to start school.")
+
+    # ---- Friends: every player, online and offline ---------------------------------
+    def build_all_players(self, box):
+        self.allp_title = Gtk.Label(xalign=0)
+        self.allp_title.get_style_context().add_class("hud")
+        box.pack_start(self.allp_title, False, False, 4)
+        self.players_filter_combo, _ = self._combo(box, "Show:", [n for _k, n in family_work.PLAYER_FILTERS],
+                                                   "Every player, only online players, or only offline players")
+        self.players_filter_combo.connect("changed", lambda _c: self.refresh_all_players(announce=True))
+        self.all_players_list = Gtk.ListBox()
+        name_widget(self.all_players_list, "All players, online and offline",
+                    "Every Open World player, online first, then offline with when they were last seen")
+        sc = Gtk.ScrolledWindow()
+        sc.set_min_content_height(160)
+        sc.add(self.all_players_list)
+        box.pack_start(sc, False, True, 0)
+
+    def refresh_all_players(self, announce=False):
+        if not hasattr(self, "all_players_list"):
+            return
+        me = self.data.get("driver", "")
+        query = self.player_search.get_text() if hasattr(self, "player_search") else ""
+        now_ts = time.time()
+        players = life_world.search_players(everyone_joined(me), query)
+        which = family_work.PLAYER_FILTERS[max(0, self.players_filter_combo.get_active())][0]
+        rows, n_on, n_off = family_work.all_players_rows(
+            players, me, self.data.get("friends", []), self.data.get("spouse"),
+            lambda p: life_world.online_status(p, now_ts, me), now_ts, which)
+        self.allp_title.set_text(f"All players: {n_on + n_off} ({n_on} online, {n_off} offline)"
+                                 + (f", matching \"{query}\"" if query else "") + ":")
+        self._fill_list(self.all_players_list, rows or ["No players to show."])
+        if announce:
+            self.say(f"{len(rows)} players shown. {n_on} online, {n_off} offline.", urgent=False)
+
+
+class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_default_size(980, 760)
@@ -5644,6 +6150,8 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         self.speaker = Speaker()
         self.speaker.rate = self.data["settings"]["rate"]
         self.sound = Sound()
+        self.music = MusicPlayer()
+        self.concert_on = False
         self.trip = None
         self.paused = False
         self.beep_timer = 0.0
@@ -5686,6 +6194,7 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         self.pages = {}
         for key, title, builder in (
             ("drive", "_Drive", self.build_drive), ("jobs", "_Jobs", self.build_jobs),
+            ("workday", "Work Day (Ctrl+W)", self.build_workday),
             ("garage", "_Garage", self.build_garage), ("mechanic", "Mechanic (_9)", self.build_mechanic),
             ("school", "Driving Schoo_l", self.build_school),
             ("home", "H_ome", self.build_home), ("office", "Home Office (Ctrl+O)", self.build_office),
@@ -5701,6 +6210,7 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
             ("classes", "Classes: A_rchery and College", self.build_classes),
             ("journal", "Daily Journal and Life (_Q)", self.build_journal),
             ("family", "Family and Joint Banking (_7)", self.build_family),
+            ("children", "Children (Ctrl+K)", self.build_children),
             ("church", "Church (_8)", self.build_church),
             ("town", "Town Pla_za: Schools and Hospital", self.build_town),
             ("restaurants", "Restaurants, Bars & Clubs (_1)", self.build_restaurants),
@@ -5725,6 +6235,9 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
 
         GLib.timeout_add(33, self.tick)
         self.show_all()
+        self.connect_combo_sounds()
+        self.refresh_children()
+        GLib.timeout_add(1000, self._music_watch)
         self.apply_captions()
         if not self.data["jobs"]:
             self.new_jobs()
@@ -7554,6 +8067,7 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         osc.set_min_content_height(120)
         osc.add(self.online_list)
         box.pack_start(osc, False, True, 0)
+        self.build_all_players(box)
         self.friends_list = Gtk.ListBox()
         name_widget(self.friends_list, "Open World players", "Select a player to add as a friend, wave, or marry")
         sc = Gtk.ScrolledWindow(vexpand=True)
@@ -7630,6 +8144,7 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
             f"{p['name']}{' (you)' if p['name'] == me else ''} - "
             + (f"joined {nice_date(p['joined'])}" if p.get("joined") else "one of the first players")
             + f", from {p.get('city', 'Open World')}" for p in joined])
+        self.refresh_all_players()
 
     def _selected_player(self):
         row = self.friends_list.get_selected_row()
@@ -8440,6 +8955,12 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
               "Show the last 8 messages on screen under the status line")
         check("Tell me when a player comes online", "online_alerts",
               "Play a sound and say the name when another player comes online")
+        self.music_check = Gtk.CheckButton.new_with_label("Background music in every tab (Ctrl+M)")
+        self.music_check.set_active(s.get("music", True))
+        name_widget(self.music_check, "Background music in every tab (Ctrl+M)",
+                    "Turn the music off or on. Sound effects keep playing either way")
+        self.music_check.connect("toggled", lambda b: self.set_setting("music", b.get_active()))
+        box.pack_start(self.music_check, False, False, 0)
 
         clock = Gtk.Box(spacing=8)
         clock.pack_start(Gtk.Label(label="Game clock:", xalign=0), False, False, 0)
@@ -8468,11 +8989,12 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
                        False, False, 0)
         for label, key, lo, hi, step, tip in (
             ("Speech _rate", "rate", 100, 320, 10, "Words per minute for the built-in voice"),
-            ("_Traffic amount", "traffic", 1, 3, 1, "1 light, 2 normal, 3 heavy")):
+            ("_Traffic amount", "traffic", 1, 3, 1, "1 light, 2 normal, 3 heavy"),
+            ("Music volume", "music_volume", 0, 100, 5, "How loud the background music is, 0 to 100")):
             row = Gtk.Box(spacing=8)
             lab = Gtk.Label.new_with_mnemonic(label)
             spin = Gtk.SpinButton.new_with_range(lo, hi, step)
-            spin.set_value(s[key])
+            spin.set_value(s.get(key, 30))
             lab.set_mnemonic_widget(spin)
             name_widget(spin, label.replace("_", ""), tip)
             spin.connect("value-changed", lambda b, k=key: self.set_setting(k, int(b.get_value())))
@@ -8498,6 +9020,8 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         if key in ("large", "contrast"):
             self.apply_style()
             self.road.queue_draw()
+        if key in ("music", "music_volume"):
+            self._music_setting_changed(key, value)
         if key in ("engine", "sounds") and not value:
             self.sound.silence()
         elif key == "sounds" and value and not self.trip:
@@ -8548,6 +9072,8 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         self.refresh_office()
         self.refresh_journal()
         self.refresh_family()
+        self.refresh_children()
+        self.refresh_workday()
         self.refresh_church()
         self.refresh_town()
         self.refresh_jobs()
@@ -10173,9 +10699,16 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
 
     # ---- keyboard --------------------------------------------------------
     def on_switch_page(self, _nb, _page, num):
+        tab = next((k for k, p in self.pages.items() if p is _page), "") if hasattr(self, "pages") else ""
+        if hasattr(self, "data") and hasattr(self, "music"):
+            self.update_music(tab)
         if hasattr(self, "data") and self.snd():
-            self.sound.menu_click()
-            key = next((k for k, p in self.pages.items() if p is _page), "").replace("bank_phone", "bank")
+            arrive = music_world.TAB_ARRIVAL_SOUNDS.get(tab)
+            if arrive:
+                self.sound.effect_named(arrive, 0.5)
+            else:
+                self.sound.menu_click()
+            key = tab.replace("bank_phone", "bank")
             if key in ("jobs", "store", "mall", "combat", "plane", "bank", "friends", "garage", "school", "jail", "court", "map"):
                 scene_name = "mall_food_court" if (key == "mall" and self.data.get("mall_area", 0) % len(MALL_AREAS) == 3) else "page_" + key
                 self.sound.scene(scene_name, 0.34, loop=True)
@@ -10223,6 +10756,19 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
             return True
         if ctrl and k in (Gdk.KEY_o, Gdk.KEY_O):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["office"]))
+            return True
+        if ctrl and k in (Gdk.KEY_w, Gdk.KEY_W):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["workday"]))
+            return True
+        if ctrl and k in (Gdk.KEY_k, Gdk.KEY_K):
+            if not self.pages["children"].get_visible():
+                self.say("The Children tab opens when you start your family: when a baby is on the way "
+                         "or you have children.")
+            else:
+                self.notebook.set_current_page(self.notebook.page_num(self.pages["children"]))
+            return True
+        if ctrl and k in (Gdk.KEY_m, Gdk.KEY_M):
+            self.toggle_music()
             return True
         if ctrl and k in (Gdk.KEY_f, Gdk.KEY_F):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["friends"]))
@@ -10832,6 +11378,8 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         self.say(" ".join(lines))
 
     def on_destroy(self, *_):
+        if hasattr(self, "music"):
+            self.music.stop()
         if hasattr(self, "book_player"):
             self._library_save_place()
             self.book_player.stop()

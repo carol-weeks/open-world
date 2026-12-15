@@ -25,6 +25,7 @@ class Quiet:
 
 ow.Speaker = Quiet
 ow.Sound = Quiet
+ow.MusicPlayer = Quiet
 os.makedirs(ow.DATA_DIR, exist_ok=True)
 save = ow.new_save()
 save.update({"driver": "Tester", "grant": True, "money": 50000})
