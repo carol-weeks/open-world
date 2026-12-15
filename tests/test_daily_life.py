@@ -54,6 +54,22 @@ class DailyLifeTests(unittest.TestCase):
                   "farm_sheep_2", "farm_goat_2", "farm_chicken_2", "farm_chicken_3", "farm_duck_3", "farm_rabbit_2"):
             self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, n + ".wav")), n)
 
+    def test_every_tab_has_a_sound_2_17_2(self):
+        names = [v[0] for v in dl.TAB_SCENES.values()] + list(dl.JOB_CATEGORY_SOUNDS.values()) \
+            + list(dl.DESTINATION_SOUNDS.values()) + list(dl.MEAL_SOUNDS.values())
+        for n in names:
+            self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, n + ".wav")), n)
+        old = {"jobs", "store", "mall", "combat", "plane", "bank_phone", "friends", "garage", "school", "jail", "court",
+               "map", "pets", "build", "classes", "home", "restaurants", "travel", "fun", "marina", "arcade"}
+        src = open(os.path.join(os.path.dirname(ow.__file__), "open_world.py")).read()
+        import re
+        keys = re.findall(r'\("([a-z_]+)", "[^"]*", self\.build_', src)
+        self.assertGreater(len(keys), 30)
+        for k in keys:
+            self.assertTrue(k in old or k in dl.TAB_SCENES, f"tab {k} has no sound of its own")
+        self.assertEqual({k for k, _n in dl.DESTINATIONS}, set(dl.DESTINATION_SOUNDS))
+        self.assertTrue({c[0] for c in ow.city_life.JOB_CATEGORIES} <= set(dl.JOB_CATEGORY_SOUNDS))
+
     def test_clock(self):
         real = datetime.datetime(2026, 12, 14, 20, 0).timestamp()
         ok, msg = dl.set_custom_time(self.d, 7, 15, real)
