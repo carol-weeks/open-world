@@ -137,6 +137,35 @@ def run(win):
         check(win.leave_concert(), "leave the preview")
         win._combo_changed(win.animal_combo, "animal_combo")
 
+        # 2.19.0: Closet and Put Things Away inside the Home tab.
+        sub = [win.home_nb.get_tab_label(win.home_nb.get_nth_page(i)).get_text() for i in range(win.home_nb.get_n_pages())]
+        check(sub[0] == "My Home" and sub[1].startswith("Closet") and sub[2].startswith("Put Things Away"), f"home tabs: {sub}")
+        ev.keyval = Gdk.KEY_l
+        win.on_key(None, ev)
+        check(win.notebook.get_current_page() == win.notebook.page_num(win.pages["home"]) and win.home_nb.get_current_page() == 1,
+              "Ctrl+L opens the Closet")
+        win.outfit_combo.set_active(2)
+        win.shoe_combo.set_active(2)
+        check(win.closet_dress() and "sunday best" in status(win).lower(), "get dressed: " + status(win))
+        win.data["money"] += 5000
+        store = cl.find_store("clothing")
+        cl.apply_item(win.data, store, store["items"][3])
+        win._buy_mall_item(next(x for x in ow.MALL_ITEMS if x["id"] == "milk_eggs"))
+        win.refresh_all()
+        ev.keyval = Gdk.KEY_p
+        win.on_key(None, ev)
+        check(win.home_nb.get_current_page() == 2 and "2 things" in status(win), "Ctrl+P: " + status(win))
+        rows = [r.get_child().get_text() for r in win.bags_list.get_children()]
+        check(any("Winter Coat" in r and "closet" in r for r in rows) and any("fridge" in r for r in rows), f"bags: {rows}")
+        win.bags_list.select_row(win.bags_list.get_row_at_index(1))
+        check(win.putaway_selected(False) and "fridge" in status(win), "put the milk in the fridge: " + status(win))
+        check(win.putaway_all() and "empty" in win.putaway_info.get_text(), "put everything away: " + status(win))
+        check(any("Winter Coat" in win.outfit_combo.get_model()[i][0] for i in range(len(win.outfit_combo.get_model()))),
+              "the new coat is in the closet list")
+        win.look_place_combo.set_active([p[0] for p in ow.home_life.PLACES].index("fridge"))
+        win.putaway_look()
+        check("Milk" in status(win), "look in the fridge: " + status(win))
+
         unnamed = []
 
         def walk(w, tab):

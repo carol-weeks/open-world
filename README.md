@@ -32,6 +32,13 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.19.0: Closet and Put Things Away
+
+- The Home tab now has three tabs: My Home, Closet and Put Things Away.
+- Closet (Ctrl+L): 12 starter outfits and 8 pairs of shoes, plus every outfit and pair of shoes you buy. Choose, then Get dressed.
+- Put Things Away (Ctrl+P): everything you buy goes in your shopping bags. Put each thing where it belongs (18 places: fridge, pantry, closet, shoe rack, dresser, jewelry box, bathroom and medicine cabinets, bookshelf, desk, toy box, kids' dresser, garage shelves and more), pick your own place, or put it all away at once. Look inside any place, or take something back out.
+- New real recordings: a wooden drawer opening and closing, and a cupboard door (BigSoundBank, CC0, uncompressed WAV).
+
 ## New in 2.18.0: music, Work Day and Children
 
 - Music in every tab, from calm piano in the Library to arcade tunes in the Arcade. Turn it off or on with Ctrl+M or in Settings, where there is also a music volume. No music plays while you drive or listen to an audiobook.
