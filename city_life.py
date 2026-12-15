@@ -1323,7 +1323,7 @@ def record_journal_answers(d, day, questions, choices):
 # ----- texting other players -----
 MAX_MESSAGES = 400
 AUTO_REPLIES = [
-    "Hey! Great to hear from you.", "Ha, sounds fun! Want to meet at the diner later?", "I'm on a delivery right now, talk soon!",
+    "Hey! Great to hear from you.", "Ha, sounds fun! Want to meet at the diner later?", "I'm driving right now, talk soon!",
     "Good luck at work today!", "Did you see the new movie at Starlight Cinema?", "Let's grab tacos at Casa Colibri sometime.",
 ]
 
@@ -1389,7 +1389,7 @@ def conversation(path, me, other):
 # ----- map: places to live and work -----
 PLACE_KINDS = [("all", "All places"), ("live", "Places to live"), ("work", "Places to work"), ("shop", "Shops and the mall"),
                ("eat", "Restaurants, bars and clubs"), ("travel", "Airport, train and bus stations"),
-               ("fun", "Movies and concerts"), ("care", "Schools, hospital and doctors")]
+               ("fun", "Movies and concerts"), ("care", "Schools, hospital and doctors"), ("worship", "Churches")]
 
 
 def places(homes, roles, cities):
@@ -1429,6 +1429,9 @@ def places(homes, roles, cities):
     for c in CONCERTS:
         out.append({"name": c["venue"], "city": next((x for x in cities if c["venue"].startswith(x)), "Cedar Falls"),
                     "kind": "fun", "tab": "fun", "about": f"Concert: {c['artist']} ({c['genre']})."})
+    for city in cities:
+        out.append({"name": f"{city} Community Church", "city": city, "kind": "worship", "tab": "church",
+                    "about": "A quiet place to worship, pray and hear the church bells."})
     return out
 
 
