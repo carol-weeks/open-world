@@ -4287,10 +4287,11 @@ class MusicPlayer:
         self.on_done = None
         self._fade_id = 0
         self._stop_id = 0
+        self._fail_until = 0.0
 
     @property
     def ok(self):
-        return Gst is not None and bool(SOUNDS_DIR)
+        return Gst is not None and bool(SOUNDS_DIR) and time.monotonic() >= self._fail_until
 
     @property
     def playing(self):
@@ -4330,7 +4331,7 @@ class MusicPlayer:
         bus = pipe.get_bus()
         bus.add_signal_watch()
         bus.connect("message::eos", lambda *_a: GLib.idle_add(self._ended))
-        bus.connect("message::error", lambda *_a: GLib.idle_add(self.stop))
+        bus.connect("message::error", lambda *_a: GLib.idle_add(self._failed))
         self.pipe = pipe
         self.slug = slug
         pipe.set_state(Gst.State.PLAYING)
@@ -4368,6 +4369,11 @@ class MusicPlayer:
             if done:
                 done()
         return False
+
+    def _failed(self):
+        """No sound device or a bad file: wait half a minute before trying again."""
+        self._fail_until = time.monotonic() + 30
+        return self.stop()
 
     def _preview_over(self):
         self._stop_id = 0
@@ -5847,8 +5853,8 @@ class FamilyWorkPages:
         songs = music_world.concert_music(concert)
         self.concert_on = True
         self.music.stop()
-        self.sound.later(2500, lambda: self.music.play(songs, self._concert_volume(), loop=False,
-                                                         on_done=lambda: self._concert_over(concert)))
+        self.sound.later(2500, lambda: self.concert_on and self.music.play(
+            songs, self._concert_volume(), loop=False, on_done=lambda: self._concert_over(concert)))
 
     def _concert_over(self, concert):
         self.concert_on = False

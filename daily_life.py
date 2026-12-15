@@ -14,7 +14,7 @@ Primary owners: Carol Weeks and Joshua Hildebrand. GNU AGPL v3 or later.
 import datetime
 import time
 
-VERSION = "2.17.3"
+VERSION = "2.18.0"
 
 # ---------------------------------------------------------------------------
 # No more deliveries or CDL trucking
