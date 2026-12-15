@@ -32,6 +32,12 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.17.2: a sound for every tab
+
+- Every tab now has its own real background sound: a quiet street on Drive, a fireplace on Daily Streak, a maternity hallway on Pregnancy, pencil and clock on the Daily Journal, a home with children on Family, a church square on Church, a town square with a fountain on Town Plaza, a garage on Mechanic, a quiet office on Home Office, and quiet rooms for Notifications, Stats, Settings, Help and the Library (the audiobook takes over while it plays).
+- Choosing a section inside a tab plays a fitting sound: each job category, each place to drive to, each meal in the Kitchen, and each car in the Mechanic.
+- 16 new real recordings, all 44.1 kHz uncompressed WAV.
+
 ## New in 2.17.1: driving to and from work, engines and animals
 
 - One-tap Drive to work and Drive home: every step is done for you, in order, with its sounds: walk out, get in, start the engine, then drive. On the computer, press K or H on the road.

@@ -14,7 +14,7 @@ Primary owners: Carol Weeks and Joshua Hildebrand. GNU AGPL v3 or later.
 import datetime
 import time
 
-VERSION = "2.17.1"
+VERSION = "2.17.2"
 
 # ---------------------------------------------------------------------------
 # No more deliveries or CDL trucking
@@ -948,3 +948,23 @@ def merge_into_game(game, city_life):
 
         apply_item._daily_life = True
         cl.apply_item = apply_item
+
+
+# ---------------------------------------------------------------------------
+# 2.17.2: a real background sound for every tab, and a sound for each section
+# ---------------------------------------------------------------------------
+TAB_SCENES = {
+    "drive": ["page_drive", 0.24], "notifications": ["page_notifications", 0.3], "streak": ["page_streak", 0.5],
+    "pregnancy": ["page_pregnancy", 0.28], "journal": ["page_journal", 0.3], "lifepulse": ["page_journal", 0.3],
+    "family": ["page_family", 0.3], "church": ["page_church", 0.3], "town": ["page_town", 0.26],
+    "stats": ["page_stats", 0.3], "settings": ["page_settings", 0.3], "help": ["page_help", 0.3],
+    "library": ["page_library", 0.28], "mechanic": ["page_mechanic", 0.26], "gym": ["gym_ambience", 0.26],
+    "kitchen": ["room_kitchen", 0.26], "office": ["page_office", 0.28],
+}
+JOB_CATEGORY_SOUNDS = {"all": "menu_click", "it": "typing_fast", "school": "class_bell", "hospital": "ecg_beep",
+                       "doctor": "ecg_beep", "mall": "shop_chime", "food": "silverware", "travel": "pass_whoosh",
+                       "fun": "popcorn", "office": "mouse_click", "trades": "build_hammer", "care": "dog_bark",
+                       "marina": "ship_horn"}
+DESTINATION_SOUNDS = {"work": "typing_slow", "home": "door_unlock", "gym": "gym_weights", "mall": "shop_chime",
+                      "grocery": "store_scan", "mechanic": "ratchet", "church": "church_bell", "park": "grass_step"}
+MEAL_SOUNDS = {"breakfast": "coffee_pour", "lunch": "fridge_open", "dinner": "cook_stove", "snack": "popcorn"}

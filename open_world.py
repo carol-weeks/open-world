@@ -465,6 +465,8 @@ On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D d
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 
+New in 2.17.2: every tab has its own real background sound (a quiet street on Drive, a fireplace on Daily Streak, a maternity hallway on Pregnancy, a church square, a town square with a fountain, a garage on Mechanic, and quiet rooms for Stats, Settings, Help and the Library), and choosing a section inside a tab plays a fitting sound.
+
 New in 2.17.1: Drive to work (K) and Drive home (H) on the Drive tab do every step for you, with sounds. Engines play in full with nothing filtered out. New real engine recordings for the sedan and the diesel minivan, and more real animal recordings.
 
 New in 2.17.0, Daily Life:
@@ -3789,7 +3791,8 @@ class CityLifePages:
     def _jobs_category_row(self, box):
         self.job_cat_combo, _ = self._combo(box, "Show jobs _at:", [c[1] for c in city_life.JOB_CATEGORIES],
                                             "Choose which kind of workplace to see jobs for")
-        self.job_cat_combo.connect("changed", lambda _c: (self.refresh_jobs(), self.say(
+        self.job_cat_combo.connect("changed", lambda _c: (self.refresh_jobs(), self._section_sound(
+            daily_life.JOB_CATEGORY_SOUNDS.get(city_life.JOB_CATEGORIES[max(0, self.job_cat_combo.get_active())][0])), self.say(
             f"{len(self._emp_roles)} jobs at {city_life.JOB_CATEGORIES[max(0, self.job_cat_combo.get_active())][1].lower()}.",
             urgent=False)))
 
@@ -4940,6 +4943,11 @@ class DailyLifePages:
     def _daily(self):
         return daily_life.ensure(self.data)
 
+    def _section_sound(self, name):
+        """2.17.2: a short sound when you choose a section inside a tab."""
+        if name and hasattr(self, "data") and self.snd():
+            self.sound.effect_named(name, 0.55)
+
     def _play_seq(self, seq):
         """Play (sound name, delay ms) pairs."""
         if not self.snd():
@@ -5149,7 +5157,7 @@ class DailyLifePages:
         sc_win, box = self._page_box("mech_title", "mech_info")
         self.mech_car_combo, _ = self._combo(box, "Vehicle to work on:", [TRUCKS[i][0] for i in self._mech_owned()],
                                              "Choose which of your vehicles to work on")
-        self.mech_car_combo.connect("changed", lambda _c: self.refresh_mechanic())
+        self.mech_car_combo.connect("changed", lambda _c: (self.refresh_mechanic(), self._section_sound("keys_jingle")))
         self.mech_list = self._list(box, "Mechanic jobs", "Select a job. Do it yourself with a tool set, or pay the shop.",
                                     200, lambda: self.mech_start(True))
         self._button_row(box, [
@@ -5312,7 +5320,8 @@ class DailyLifePages:
         sc_win, box = self._page_box("kitchen_title", "kitchen_info")
         self.meal_combo, _ = self._combo(box, "Meal:", ["Breakfast", "Lunch", "Dinner", "Snack"],
                                          "Choose which meal to see recipes for")
-        self.meal_combo.connect("changed", lambda _c: self.refresh_kitchen())
+        self.meal_combo.connect("changed", lambda _c: (self.refresh_kitchen(), self._section_sound(
+            daily_life.MEAL_SOUNDS.get(self._meal()))))
         self.recipe_list = self._list(box, "Recipes", "Choose a recipe and press Enter or Cook it", 180, self.cook_selected)
         self._button_row(box, [
             ("Cook it", "Cook the selected recipe, pressing a key for each step", self.cook_selected),
@@ -5843,6 +5852,8 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
         drow = Gtk.Box(spacing=8)
         self.dest_combo, _ = self._combo(drow, "Drive to:", [n for _k, n in daily_life.DESTINATIONS],
                                          "Where to drive: work, home, the gym, the mall and more")
+        self.dest_combo.connect("changed", lambda _c: self._section_sound(daily_life.DESTINATION_SOUNDS.get(
+            daily_life.DESTINATIONS[max(0, self.dest_combo.get_active())][0])))
         drow.pack_start(big_button("Drive there yourself (D)", "Drive with the arrow keys. Up to speed up, Space to brake",
                                    self.start_commute, False), False, False, 0)
         drow.pack_start(big_button("Easy drive (A)", "The trip happens for you while you listen to the road",
@@ -10168,7 +10179,14 @@ class TruckWindow(DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow
             elif key == "classes" and not self.trip:
                 self.sound.scene("page_college", 0.2, loop=True)
             elif key == "library":
-                self.sound.hush()
+                bp = getattr(self, "book_player", None)
+                if bp is not None and bp.playing:
+                    self.sound.hush()          # the audiobook is the sound here
+                else:
+                    self.sound.scene("page_library", 0.28, loop=True)
+            elif key in daily_life.TAB_SCENES and not self.trip:
+                name, vol = daily_life.TAB_SCENES[key]
+                self.sound.scene(name, vol, loop=True)
             elif key in CITY_SCENES and not self.trip:
                 name, vol = CITY_SCENES[key]
                 if key == "restaurants" and hasattr(self, "rest_combo"):
