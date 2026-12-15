@@ -3774,8 +3774,9 @@ class CityLifePages:
             self.sound.hush()
             self.sound.effect_named("concert_crowd", 0.75)
             self.start_concert_music(c)
-            msg += (f" The band plays {music_world.track_title(music_world.concert_music(c)[0])}."
-                    " Press Leave the concert to go early.")
+            if self.data["settings"].get("music", True):
+                msg += (f" The band plays {music_world.track_title(music_world.concert_music(c)[0])}."
+                        " Press Leave the concert to go early.")
         self.save()
         self.refresh_all()
         self.say(msg + self._paid_note())
@@ -5848,7 +5849,7 @@ class FamilyWorkPages:
 
     def start_concert_music(self, concert):
         """Country plays country, jazz plays jazz, and so on. Plays the whole song, then the crowd cheers."""
-        if not self.snd():
+        if not self.snd() or not self.data["settings"].get("music", True):
             return
         songs = music_world.concert_music(concert)
         self.concert_on = True
@@ -5867,6 +5868,8 @@ class FamilyWorkPages:
         c = self._selected_concert()
         if c is None:
             return self.say("Choose a concert first.")
+        if not self.data["settings"].get("music", True):
+            return self.say("Music is off. Turn it on in Settings or with Ctrl+M.")
         songs = music_world.concert_music(c)
         self.concert_on = True
         self.music.play(songs[:1], self._concert_volume(), loop=False, seconds=15,
@@ -8947,9 +8950,19 @@ class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.
             cb.connect("toggled", lambda b: self.set_setting(key, b.get_active()))
             box.pack_start(cb, False, False, 0)
 
+        snd_head = Gtk.Label(label="Sound and music (both are on to start):", xalign=0)
+        snd_head.get_style_context().add_class("hud")
+        box.pack_start(snd_head, False, False, 0)
+        check("_Sound effects: on or off", "sounds",
+              "Every sound effect, background sound and traffic beep. Uncheck to turn them all off")
+        self.music_check = Gtk.CheckButton.new_with_label("Music: on or off (Ctrl+M)")
+        self.music_check.set_active(s.get("music", True))
+        name_widget(self.music_check, "Music: on or off (Ctrl+M)",
+                    "Music in every tab and at concerts. Uncheck to turn all music off")
+        self.music_check.connect("toggled", lambda b: self.set_setting("music", b.get_active()))
+        box.pack_start(self.music_check, False, False, 0)
         check("Built-in _voice", "speech",
               "Speak messages aloud. Best for driving, even with a screen reader.")
-        check("_Sound effects and traffic beeps", "sounds", "Beeps for traffic ahead and beside you")
         check("_Engine sound", "engine", "A hum that rises with your speed")
         check("_Auto brake assist", "autobrake", "The truck slows down for traffic ahead by itself")
         check("Speak road _signs and stops", "chatty", "Announce signs, cameras and fuel stations ahead")
@@ -8961,12 +8974,6 @@ class TruckWindow(FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.
               "Show the last 8 messages on screen under the status line")
         check("Tell me when a player comes online", "online_alerts",
               "Play a sound and say the name when another player comes online")
-        self.music_check = Gtk.CheckButton.new_with_label("Background music in every tab (Ctrl+M)")
-        self.music_check.set_active(s.get("music", True))
-        name_widget(self.music_check, "Background music in every tab (Ctrl+M)",
-                    "Turn the music off or on. Sound effects keep playing either way")
-        self.music_check.connect("toggled", lambda b: self.set_setting("music", b.get_active()))
-        box.pack_start(self.music_check, False, False, 0)
 
         clock = Gtk.Box(spacing=8)
         clock.pack_start(Gtk.Label(label="Game clock:", xalign=0), False, False, 0)
