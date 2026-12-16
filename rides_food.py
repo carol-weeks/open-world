@@ -289,6 +289,9 @@ RIDE_OPTIONS = [
      "about": "A minivan or SUV for up to 6 people."},
     {"id": "lyft_lux", "service": "Lyft", "name": "Lyft Lux", "base": 7.50, "per_km": 3.00,
      "about": "A high-end car with a top driver."},
+    # 2.26.0: a taxi, also on the Home Office tab as Take a cab to work.
+    {"id": "cab", "service": "Cab", "name": "Yellow Cab", "base": 3.50, "per_km": 2.10,
+     "about": "A taxi with a meter. It honks when it gets to your door."},
 ]
 RIDE_BY_ID = {r["id"]: r for r in RIDE_OPTIONS}
 MIN_FARE = 7.00
@@ -319,6 +322,8 @@ def ride_arrive(d, dest, dest_name):
     if isinstance(c, dict):
         c["place"] = dest
         c["stage"] = "inside"
+        if dest == "work":       # you walked in on time, like after driving: the in-person bonus counts
+            c["at_work_day"] = __import__("datetime").date.today().isoformat()
     return f"You arrive at {dest_name}, thank your driver, get out and walk inside. Rate them 5 stars!"
 
 

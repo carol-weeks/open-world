@@ -29,6 +29,11 @@
     "Got stuff you don't need? Sell it here and buy something you don't need either.",
     "Welcome to the marketplace! Everything must go, except maybe your socks."
   ],
+  "gas": [
+    "Welcome to the gas station! Pump four is broken, but the nachos are fresh. Probably.",
+    "Gas, snacks and lotto tickets. Everything a road trip needs, and nothing a doctor recommends.",
+    "Feeling lucky? Scratch a ticket. Feeling hungry? Scratch that, grab some chips."
+  ],
   "mechanic": [
     "Welcome to the mechanic. That noise your car makes? We've heard worse.",
     "Pop the hood and say ahh.",

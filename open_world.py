@@ -58,6 +58,7 @@ import world_more  # noqa: E402
 import greetings  # noqa: E402
 import rides_food  # noqa: E402
 import market  # noqa: E402
+import gas_station  # noqa: E402
 import types  # noqa: E402
 
 try:
@@ -483,11 +484,13 @@ Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plan
 Alt+1: Restaurants, Bars and Clubs.  Alt+2 or Alt+P: Airport, Plane, Train and Bus.  Alt+3: Music and Movies.
 
 Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.  Alt+7: Family.  Alt+8: Church.
-Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.  Ctrl+E: Electric Vehicles and Marketplace.
+Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.  Ctrl+E: Electric Vehicles and Marketplace.  Ctrl+G: Gas Station.
 On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive there, A quick drive (your car always drives itself),
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.26.0: a Gas Station tab (Ctrl+G). Fill up or charge your car, buy a six-pack or a tall can of beer, potato chips, a candy bar, cigarettes and a lighter, and play scratch-off lotto tickets: Lucky 7s for $2, Cash Blast for $5 and Millionaire Maker for $10, with a top prize of $1,000,000. All with real, uncompressed sounds. On the Home Office tab, Take a cab to work: a Yellow Cab honks at your door and drives you to work, and you walk in for the in-person bonus. The Yellow Cab is also on the Food Delivery, Uber and Lyft tab.
 
 New in 2.25.1: the Fighting and Combat tab sounds real and clear. Every punch, kick, block, knockout, the bell, the crowd and the arena background were made again from real recordings, uncompressed, so nothing sounds muffled, and the crowd reacts to a Combo Finisher. New Brass Knuckles in the combat gear: plus 6 on every punch, and every punch rings with metal.
 
@@ -1598,6 +1601,7 @@ def load_save():
     # 2.24.1: home owners get the navy blue 1968 Corvette (2.25.0: with its engine).
     rides_food.give_home_corvette(data, TRUCKS)
     market.ensure(data)
+    gas_station.ensure(data)
     return data
 
 
@@ -5785,6 +5789,8 @@ class DailyLifePages:
             ("Turn the computer on or off", "Power the home office computer on or off", self.office_power),
             ("Work from home shift", "Work your shift at the computer, a key for each step", self.office_wfh),
             ("Check email", "Read your email", self.office_email),
+            ("Take a _cab to work", "A taxi picks you up at home and drives you to work, so you can work your shift on site",
+             self.office_cab),
         ])
         self._task_area(box, "office", "Computer work in progress")
         self._heading(box, "Apply for jobs online:")
@@ -7096,6 +7102,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             ("garage", "_Garage", self.build_garage),
             ("dealership", "Car Dealership", self.build_dealership),
             ("market", "Electric Vehicles and Marketplace (Ctrl+E)", self.build_market),
+            ("gas", "Gas Station (Ctrl+G)", self.build_gas),
             ("mechanic", "Mechanic (_9)", self.build_mechanic),
             ("delivery", "Food De_livery, Uber & Lyft", self.build_delivery),
             ("home", "H_ome", lambda: self._wrap_home(self.build_home())), ("office", "Home Office (Ctrl+O)", self.build_office),
@@ -7565,6 +7572,57 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.refresh_all()
         self.say(f"Job abandoned. You paid a {money(fee)} fee and drove back to {self.data['city']}.")
 
+    # ---- 2.26.0: Gas Station page --------------------------------------------------
+    def build_gas(self):
+        sc_win, box = self._page_box("gas_title", "gas_info")
+        self._button_row(box, [("_Fill up or charge", "Fill your tank with gas, or charge an electric vehicle", self.town_refuel)])
+        self._heading(box, "In the store:")
+        self.gas_list = self._list(box, "Gas station store", "Choose something, then press Enter or Buy it", 160, self.gas_buy)
+        self._button_row(box, [("_Buy it", "Buy the chosen thing", self.gas_buy)])
+        self._heading(box, "Scratch-off lotto tickets:")
+        self.lotto_combo, _ = self._combo(box, "Ticket:", [f"{t['name']}, ${t['price']}, top prize ${t['prizes'][-1][0]:,}"
+                                                            for t in gas_station.TICKETS], "Choose a scratch-off ticket")
+        self.lotto_combo.connect("changed", lambda _c: self._section_sound("gas_scratch"))
+        self._button_row(box, [("Buy and _scratch a ticket", "Buy the chosen ticket and scratch it", self.gas_lotto)])
+        return sc_win
+
+    def refresh_gas(self):
+        if not hasattr(self, "gas_list"):
+            return
+        self.gas_title.set_text(f"Gas Station  -  {money(self.data['money'])}")
+        fuel = (f"Battery {self.data['fuel']:.0f} of {self.tank_size()}." if self.is_electric_now()
+                else f"Tank {self.data['fuel']:.0f} of {self.tank_size()} litres, gas ${FUEL_PRICE:.2f} a litre.")
+        self.gas_info.set_text(fuel + " " + gas_station.summary(self.data))
+        self._fill_list(self.gas_list, [f"{i['name']}: ${i['price']:.2f}. {i['about']}" for i in gas_station.ITEMS])
+
+    def gas_buy(self):
+        row = self.gas_list.get_selected_row()
+        if row is None:
+            return self.say("Choose something first.")
+        ok, msg, snd = gas_station.buy(self.data, gas_station.ITEMS[row.get_index()]["id"])
+        if ok and self.snd():
+            self._play_seq([("register_beep", 0), (snd, 400)] + ([("gas_crunch", 3200)] if snd == "gas_chips" else []))
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return ok
+
+    def gas_lotto(self):
+        t = gas_station.TICKETS[max(0, self.lotto_combo.get_active())]
+        ok, msg, prize = gas_station.scratch(self.data, t["id"])
+        if not ok:
+            return self.say(msg)
+        if self.snd():
+            seq = [("register_beep", 0), ("gas_scratch", 500), ("gas_scratch", 1600)]
+            if prize:
+                seq += [("lotto_win", 2700), ("cash", 3500)] + ([("arena_cheer", 4000)] if prize >= 1000 else [])
+            self._play_seq(seq)
+        self.save()
+        self.refresh_all()
+        GLib.timeout_add(2600, lambda: (self.say(msg) and False))
+        self.say(f"You buy a {t['name']} ticket and start scratching.")
+        return True
+
     # ---- 2.25.0: Electric Vehicles and Marketplace page -------------------------
     def build_market(self):
         sc_win, box = self._page_box("mkt_title", "mkt_info")
@@ -7753,12 +7811,21 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         return True
 
     def book_ride(self):
+        r = rides_food.RIDE_OPTIONS[max(0, self.ride_combo.get_active())]
+        dest = daily_life.DESTINATIONS[max(0, self.ride_dest_combo.get_active())][0]
+        return self._ride(r, dest)
+
+    def office_cab(self):
+        """2.26.0: Take a cab to work, from the Home Office tab."""
+        if not self.data["employment"].get("hired"):
+            return self.say("You do not have a job yet. Apply for one below.")
+        return self._ride(next(r for r in rides_food.RIDE_OPTIONS if r["id"] == "cab"), "work")
+
+    def _ride(self, r, dest):
         if self.trip:
             return self.say("You are driving. End the drive first.")
         if not self.check_not_handcuffed():
             return False
-        r = rides_food.RIDE_OPTIONS[max(0, self.ride_combo.get_active())]
-        dest = daily_life.DESTINATIONS[max(0, self.ride_dest_combo.get_active())][0]
         c = self._daily()["commute"]
         name = daily_life.place_name(dest, self._employer())
         if dest == c["place"]:
@@ -7770,7 +7837,10 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         ok, msg = rides_food.take_ride(self.data, r["id"], dest, daily_life.COMMUTE_KM.get(dest, 3.0), name)
         if not ok:
             return self.say(msg)
-        self._play_seq([("car_door_out", 0), ("seat_belt", 1800)])
+        if r["id"] == "cab":
+            self._play_seq([("taxi_horn", 0), ("taxi_door", 1200), ("seat_belt", 2600)])
+        else:
+            self._play_seq([("car_door_out", 0), ("seat_belt", 1800)])
         if self.snd():
             self.sound.later(2600, lambda: self.sound.engine(45, 0.4, self.data["settings"]["engine"], "car"))
             self.sound.later(4500, lambda: self.sound.engine(60, 0.3, self.data["settings"]["engine"], "car"))
@@ -10362,6 +10432,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.refresh_plane()
         self.refresh_delivery()
         self.refresh_market()
+        self.refresh_gas()
         self.refresh_home()
         self.refresh_store()
         self.refresh_mall()
@@ -12126,6 +12197,9 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             return True
         if ctrl and k in (Gdk.KEY_w, Gdk.KEY_W):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["workday"]))
+            return True
+        if ctrl and k in (Gdk.KEY_g, Gdk.KEY_G):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["gas"]))
             return True
         if ctrl and k in (Gdk.KEY_e, Gdk.KEY_E):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["market"]))

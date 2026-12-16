@@ -32,6 +32,11 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.26.0: the Gas Station and a cab to work
+
+- New Gas Station tab (Ctrl+G on the computer): fill up or charge, buy beer, potato chips, a candy bar, cigarettes and a lighter, and play scratch-off lotto tickets ($2, $5 and $10, top prize $1,000,000). Real, uncompressed sounds: the station, a beer bottle opening, the chip bag and the crunch, the candy wrapper, the lighter and the scratch.
+- Take a cab to work from the Home Office tab: a Yellow Cab honks at your door and drives you to work, and the in-person bonus counts. The Yellow Cab is also one of the rides on the Food Delivery, Uber and Lyft tab.
+
 ## New in 2.25.1: real fight sounds and Brass Knuckles
 
 - The Fighting and Combat sounds were made again from real recordings (punches, kicks, blocks, a knockout with a body fall, the boxing bell, the crowd and the arena background), uncompressed, so nothing sounds muffled. The crowd reacts to a Combo Finisher.

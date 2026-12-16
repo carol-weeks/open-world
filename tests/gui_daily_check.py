@@ -194,6 +194,25 @@ def run(win):
         win.office_jobs.get_row_at_index(0).grab_focus()
         real_keys(win, "orts")     # 2.24.1: "Press O" really works now
         check(win._video_interview(ow.find_role("it_help_desk")), "video interview: " + status(win))
+        # 2.26.0: take a cab to work from the Home Office tab (timers run at once here), then the Gas Station.
+        win.data["home"]["inside"] = False
+        win.data["home"]["locked"] = True
+        real_timeout = GLib.timeout_add
+        ow.GLib.timeout_add = lambda ms, fn, *a: fn(*a)
+        try:
+            m = win.data["money"]
+            check(win.office_cab() and win.data["daily"]["commute"]["place"] == "work"
+                  and win.data["money"] < m, "cab to work: " + status(win))
+            win.notebook.set_current_page(win.notebook.page_num(win.pages["gas"]))
+            win.gas_list.select_row(win.gas_list.get_row_at_index(0))
+            check(win.gas_buy() and "six-pack" in status(win), "buy beer: " + status(win))
+            win.lotto_combo.set_active(2)
+            n0 = win.data["gas_station"]["tickets"]
+            check(win.gas_lotto() and win.data["gas_station"]["tickets"] == n0 + 1, "scratch a ticket: " + status(win))
+        finally:
+            ow.GLib.timeout_add = real_timeout
+        win.data["daily"]["commute"].update({"place": "home", "stage": "inside"})
+        win.data["home"]["inside"] = True
         check(win.data["employment"]["role_id"] == "it_help_desk", "hired for IT")
         shifts = win.data["employment"]["shifts"]
         check(win.office_wfh(), "work from home: " + status(win))
