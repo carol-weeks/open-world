@@ -127,7 +127,8 @@ def run(win):
                 for c in w.get_children():
                     find(c)
         find(win.pages["settings"])
-        check(labels[:2] == ["Sound effects: on or off", "Music: on or off (Ctrl+M)"], f"settings switches: {labels[:3]}")
+        check(labels[0] == "Sound effects: on or off" and "Music: on or off (Ctrl+M)" in labels[:3],
+              f"settings switches: {labels[:3]}")   # 2.21.0 put Greetings between them
         win.toggle_music()
         check(win.data["settings"]["music"] is False and not win.music_check.get_active(), "Ctrl+M turns music off")
         win.toggle_music()

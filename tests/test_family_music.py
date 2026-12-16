@@ -24,14 +24,16 @@ class MusicTest(unittest.TestCase):
             self.assertIn(mw.TAB_MUSIC.get(tab), mw.TRACKS, tab)
             self.assertIn(tab, mw.TAB_ARRIVAL_SOUNDS, tab)
 
-    def test_music_files_are_compressed_ogg(self):
+    def test_music_files_are_uncompressed_wav(self):
+        # 2.22.0: every song is an uncompressed 44.1 kHz 16-bit WAV (they were Ogg Vorbis before).
+        import wave
         for slug in mw.TRACKS:
-            path = os.path.join(SOUNDS, mw.MUSIC_DIR_NAME, slug + ".ogg")
+            path = os.path.join(SOUNDS, mw.MUSIC_DIR_NAME, slug + ".wav")
             self.assertTrue(os.path.exists(path), path)
-            with open(path, "rb") as f:
-                head = f.read(64)
-            self.assertEqual(head[:4], b"OggS", slug)
-            self.assertIn(b"vorbis", head, slug)
+            with wave.open(path) as w:
+                self.assertEqual((w.getframerate(), w.getsampwidth(), w.getnchannels(), w.getcomptype()),
+                                 (44100, 2, 2, "NONE"), slug)
+                self.assertLessEqual(w.getnframes() / 44100, 181, slug)
 
     def test_every_concert_plays_its_own_style(self):
         for c in city_life.CONCERTS:
