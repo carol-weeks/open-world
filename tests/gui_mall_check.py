@@ -63,17 +63,19 @@ def run(win):
         win.say = lambda text, *a, **k: said.append(text)
         win.notebook.set_current_page(win.notebook.page_num(win.pages["mall"]))
         pump()
-        check(win.data["settings"].get("christmas") == "auto", "christmas setting defaults to auto")
-        on = christmas.in_season()
-        check(all(b.get_visible() == on for b in win.xmas_buttons), "Christmas buttons follow the season")
-        check(("decorated for Christmas" in win.xmas_label.get_text()) == on, "Christmas greeting on the Mall tab")
+        import holidays
+        check(win.data["settings"].get("mall_holiday") == "auto", "holiday setting defaults to Automatic")
+        on = holidays.current() == "christmas"
+        check(all(b.get_visible() == on for b in win.xmas_buttons), "Christmas buttons follow the calendar")
         win.mall_walk_sound()
         check(said and said[-1] == christmas.MALL_WALK[0][0], f"walk around the mall: {said[-1:]}")
-        win.set_setting("christmas", "on")
+        xs = [c[0] for c in holidays.SETTING_CHOICES]
+        win.mall_holiday_combo.set_active(xs.index("christmas"))
         pump()
-        check(all(b.get_visible() for b in win.xmas_buttons), "Christmas buttons shown when set to Always")
+        check(win.mall_holiday() == "christmas" and all(b.get_visible() for b in win.xmas_buttons), "choose Christmas on the Mall tab")
+        check(win.xmas_setting_combo.get_active() == xs.index("christmas"), "Settings box follows the Mall tab choice")
         win.xmas_decoration()
-        check("Center court" in said[-1], "first decoration is the tree")
+        check("Center court" in said[-1], "first Christmas decoration is the tree")
         m0 = win.data["money"]
         win.xmas_santa()
         check(win.data["money"] == m0 - christmas.SANTA_PHOTO and "Ho ho ho" in said[-1], "visit Santa")
@@ -82,10 +84,23 @@ def run(win):
         win.xmas_wrap()
         check(win.data["christmas"]["wrapped"] == 1, "gift wrap")
         win.xmas_which_carol()
-        check(said[-1], "which carol answers")
-        win.set_setting("christmas", "off")
+        check(said[-1], "which song answers")
+        for hid in holidays.ORDER:
+            win.mall_holiday_combo.set_active(xs.index(hid))
+            pump()
+            check(win.mall_holiday() == hid, f"choose {hid}")
+            check(win.hol_deco_btn.get_visible(), f"{hid}: decorations button")
+            check(all(b.get_visible() == (hid == "christmas") for b in win.xmas_buttons), f"{hid}: Santa only at Christmas")
+            win.xmas_decoration()
+            check(said[-1].split(":")[0] in [d[0] for d in holidays.HOLIDAYS[hid]["decorations"]], f"{hid}: decoration {said[-1][:40]}")
+            if hid != "christmas":
+                check(win.hol_act_btn.get_label() == holidays.HOLIDAYS[hid]["activity"][0], f"{hid}: activity button")
+                win.holiday_activity()
+                check(win.data["holidays"].get(hid) == 1, f"{hid}: activity done")
+        win.xmas_setting_combo.set_active(xs.index("none"))
         pump()
-        check(not any(b.get_visible() for b in win.xmas_buttons), "Christmas buttons hidden when set to Never")
+        check(win.mall_holiday() is None and not win.hol_deco_btn.get_visible(), "No holiday from Settings")
+        check(win.mall_holiday_combo.get_active() == xs.index("none"), "Mall tab box follows Settings")
         st = win._shop_mall
         labels = [r[0] for r in st["combo"].get_model()]
         check(len(labels) == len(st["all"]), "shop chooser lists every store")
@@ -114,7 +129,7 @@ def run(win):
         win.save()
         with open(ow.SAVE_FILE) as f:
             saved = json.load(f)
-        check(saved["settings"]["christmas"] == "off" and saved["christmas"]["santa_visits"] == 1, "christmas saved")
+        check(saved["settings"]["mall_holiday"] == "none" and saved["christmas"]["santa_visits"] == 1, "holidays saved")
     except Exception as e:  # noqa: BLE001
         import traceback
         traceback.print_exc()

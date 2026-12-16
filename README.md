@@ -39,7 +39,8 @@ Made for **blind and sighted players**:
 - The Velvet Rose adults-only boutique still has its 40 products (18 and over).
 - Mall sounds: a new 45 second mall background made from real recordings: shoppers talking in a big indoor hall, the escalator, the coffee shop, cash registers, high heels, a store door chime, the fountain and children laughing. "Walk around the mall" (Alt+O) plays them one at a time and says what you hear.
 - Christmas at the mall (November 20 to January 6, or always, or never, in Settings): the mall is decorated, and Christmas carols play in the background on the Mall tab. "Look at the decorations" goes around the mall: the 30 foot tree, the toy train, Santa's Workshop, the garland, the candy cane escalators, the store wreaths, Gingerbread Lane, the nativity and more. Visit Santa ($15 photo), give to the bell ringer, and have a gift wrapped. "Which carol is playing?" (Alt+P) says the song.
-- The 11 carols and all the new sounds are uncompressed WAV.
+- Holidays at the mall: choose the holiday in the "Holiday at the mall" box on the Mall tab or in Settings: Automatic (by the calendar), New Year's, Valentine's Day, St. Patrick's Day, Easter, Fourth of July, Halloween, Thanksgiving, Christmas, or No holiday. Each has its own decorations to hear about, its own mall sounds (a haunted house door and a witch's laugh, a crackling fireplace, fireworks, party horns, birdsong and more), its own music, and its own activity: count down to the New Year, buy a red rose, look for a four-leaf clover, the Easter egg hunt, watch the fireworks, trick-or-treat at the stores, and give to the food drive. "Which song is playing?" (Alt+P) says the song.
+- The carols, the new holiday songs and all the new sounds are uncompressed WAV.
 
 ## New in 2.20.0: stores, Car Dealership, Playground, Day Care, School for the Blind
 
