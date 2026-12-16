@@ -40,7 +40,7 @@ Made for **blind and sighted players**:
 - Mall sounds: a new 45 second mall background made from real recordings: shoppers talking in a big indoor hall, the escalator, the coffee shop, cash registers, high heels, a store door chime, the fountain and children laughing. "Walk around the mall" (Alt+O) plays them one at a time and says what you hear.
 - Christmas at the mall (November 20 to January 6, or always, or never, in Settings): the mall is decorated, and Christmas carols play in the background on the Mall tab. "Look at the decorations" goes around the mall: the 30 foot tree, the toy train, Santa's Workshop, the garland, the candy cane escalators, the store wreaths, Gingerbread Lane, the nativity and more. Visit Santa ($15 photo), give to the bell ringer, and have a gift wrapped. "Which carol is playing?" (Alt+P) says the song.
 - Holidays at the mall: choose the holiday in the "Holiday at the mall" box on the Mall tab or in Settings: Automatic (by the calendar), New Year's, Valentine's Day, St. Patrick's Day, Easter, Fourth of July, Halloween, Thanksgiving, Christmas, or No holiday. Each has its own decorations to hear about, its own mall sounds (a haunted house door and a witch's laugh, a crackling fireplace, fireworks, party horns, birdsong and more), its own music, and its own activity: count down to the New Year, buy a red rose, look for a four-leaf clover, the Easter egg hunt, watch the fireworks, trick-or-treat at the stores, and give to the food drive. "Which song is playing?" (Alt+P) says the song.
-- The carols, the new holiday songs and all the new sounds are uncompressed WAV.
+- All music is now uncompressed WAV: the carols, the new holiday songs and the 42 background songs for the tabs (remade from the composer's files). The phone and iPhone versions keep the background songs as Ogg, because uncompressed they would be too big for GitHub.
 
 ## New in 2.20.0: stores, Car Dealership, Playground, Day Care, School for the Blind
 
@@ -63,7 +63,7 @@ Made for **blind and sighted players**:
 
 - Music in every tab, from calm piano in the Library to arcade tunes in the Arcade. Turn it off or on with Ctrl+M or in Settings, where there is also a music volume. No music plays while you drive or listen to an audiobook.
 - Every concert plays its own style: country at the country concert, jazz at the jazz club, and rock, pop, gospel, classical, hip hop and Latin too. Hear a 15 second preview first, and leave early with Leave the concert.
-- The music files are compressed (Ogg Vorbis). Every sound effect stays an uncompressed 44.1 kHz WAV, including 9 new real recordings.
+- Every song is an uncompressed 44.1 kHz WAV (since 2.22.0; it was Ogg Vorbis before), and so is every sound effect, including 9 new real recordings.
 - Every tab plays its own sound when you open it, and every choice in every category list plays a fitting sound.
 - Work Day tab (Ctrl+W): Drive to work and Drive home do the whole trip, from the front door to walking inside. Start shift clocks you in; End shift clocks you out and pays you.
 - Children tab (Ctrl+K): opens when you start your family. Feed, bathe, read, play, go to the playground, pack the school bag, help with homework, or sing a lullaby.

@@ -299,3 +299,5 @@ Holidays at the mall (real BigSoundBank.com recordings, CC0, uncompressed 44100 
 Holiday songs in sounds/music, uncompressed 44100 Hz 16-bit stereo WAV (made from the composer's MP3 files):
 Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 License, http://creativecommons.org/licenses/by/4.0/
 Songs: Monster Promenade, Ghost Dance, Lone Harvest, Heartwarming, Cupids Revenge, Achaidh Cheide, Celtic Impulse, Fife and Drum, Street Party, Thaxted (Gustav Holst, arranged by Kevin MacLeod), Spring Thaw.
+
+2.22.0: the 42 background songs listed above are now uncompressed 44100 Hz 16-bit stereo WAV, made again from the composer's MP3 files (songs longer than 3 minutes still end at 3 minutes with a fade out). The phone and iPhone version keeps them as Ogg Vorbis.

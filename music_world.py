@@ -1,7 +1,7 @@
 # Open World - Copyright Carol Weeks and Joshua Hildebrand - AGPL-3.0-or-later
 """2.18.0: music for every tab and every concert, and a sound effect for every tab and every category.
 
-Music files are compressed (Ogg Vorbis) in sounds/music. Sound effects stay uncompressed
+Music files are uncompressed 44.1 kHz 16-bit WAV in sounds/music (2.22.0; they were Ogg Vorbis before). Sound effects stay uncompressed
 44.1 kHz 16-bit PCM WAV files in sounds/. No GTK here, so it can be tested without a window.
 """
 
