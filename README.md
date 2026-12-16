@@ -32,6 +32,13 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.23.0: every drive drives itself
+
+- There is no manual driving any more. Trips to work, home and other places, the driving school lessons and the CDL road test all drive themselves from start to destination.
+- Your vehicle keeps to the right lane and the speed limit, stops at red lights, slows down for traffic ahead, pulls in for fuel when the tank is low, and stops when you arrive. You still hear the road, the signs and the traffic.
+- On the Drive tab, press Drive there (D) to hear the whole drive, or Quick drive (A) to get there in a few seconds (it was called Easy drive). K and H still drive to work and home with every step done for you, and now the car drives itself on the road.
+- The number keys still tell you speed, fuel, distance, traffic, time, the next sign and damage. P pauses. The arrow keys, Space, X and R no longer drive.
+
 ## New in 2.22.0: a different mall, and Christmas at the mall
 
 - Every one of the 160 mall stores now sells its own 40 products (6,400 different products in all). The 4 stores in each department each have a specialty, for example budget basics, everyday favorites, premium, and designer luxury. The shop chooser says each store's specialty.
@@ -94,7 +101,7 @@ Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By At
 ## New in 2.17.0: Daily Life
 
 - No more truck deliveries or CDL trucking. The delivery job board, the CDL tests, air cargo runs and the big rigs for sale are gone. A big rig you already own stays yours.
-- Drive: walk out to your vehicle, get in, start the engine, choose where to go (work, home, the gym, the mall, the grocery store, the mechanic, church or the park), drive yourself with the arrow keys or take an easy drive, then turn off the engine, get out and walk inside. Walk into work before your shift for a 10 percent in-person bonus. New everyday cars: Family Sedan, Hybrid Hatchback, Family Minivan and Midsize SUV.
+- Drive: walk out to your vehicle, get in, start the engine, choose where to go (work, home, the gym, the mall, the grocery store, the mechanic, church or the park), press Drive there or Quick drive and the car drives itself, then turn off the engine, get out and walk inside. Walk into work before your shift for a 10 percent in-person bonus. New everyday cars: Family Sedan, Hybrid Hatchback, Family Minivan and Midsize SUV.
 - Mechanic: oil, tires, brakes, battery, air filter, washing and body work for every vehicle you own. Pay the shop, or do it yourself with a Mechanic Tool Set, pressing a key for each step.
 - Gym: Iron Valley Gym with a day pass or a month. Treadmill, exercise bike, rowing machine, dumbbells and bench, punching bag, and stretching. Press Space to keep going.
 - Kitchen: cook breakfast, lunch, dinner and snacks yourself, a key for each step, and plan today's menu. Hunger goes down over time.
@@ -182,18 +189,14 @@ The new content and rules are in `life_world.py`. Tests: `tests/test_life_world.
 
 ## Keys while driving
 
+Your vehicle drives itself (since 2.23.0), so these keys are for listening and doing things on the way.
+
 | Key | Action |
 |-----|--------|
-| Up / Down | target speed +5 / −5 km/h |
-| Page Up / Page Down | target speed +20 / −20 |
-| Space | air-brake to a stop |
-| Left / Right | change lane |
 | H | horn (slow cars may move over) |
 | O | get in or out of the cab when stopped (Arrow keys outside walk around the truck) |
-| X | pass slow vehicle ahead cleanly |
 | G / T | outside: break into parked vehicle / hotwire and steal it |
 | K / B / C | smoke / drink / check wanted level and handcuffs |
-| R | refuel at a fuel station (right lane, 40 km/h or less) |
 | 1–7 | speed, fuel, distance, traffic around you, time left, next sign, damage and money |
 | 8 | list all keys |
 | F | where you are going |

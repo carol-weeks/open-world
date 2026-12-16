@@ -127,14 +127,14 @@ def vehicle_sound_kind(idx):
 
 SCHOOL_LESSONS = [
     {"id": "l1", "title": "Lesson 1: Speed, Gears, and Air Brakes", "kind": "drive", "km": 1.6, "reward": 250,
-     "desc": "Empty practice road. Use Up and Page Up to shift through gears, obey the 70 km/h highway zone, "
-             "and press Space for air brakes near the yard."},
+     "desc": "Empty practice road. The school truck drives itself: listen to it shift through the gears, "
+             "keep to the 70 km/h highway zone, and hiss its air brakes near the yard."},
     {"id": "l2", "title": "Lesson 2: Lane Changes and Passing Traffic", "kind": "drive", "km": 2.4, "reward": 350,
-     "desc": "Multi-lane traffic practice. Listen for parking-sensor beeps and real passing cars beside you, "
-             "change lanes with Left and Right arrows, and honk with H to clear slow cars."},
+     "desc": "Multi-lane traffic practice. The truck drives itself. Listen for parking-sensor beeps and real "
+             "passing cars beside you, and honk with H to clear slow cars."},
     {"id": "l3", "title": "Lesson 3: Fuel Stops, Cameras, and Roadworks", "kind": "drive", "km": 3.0, "reward": 450,
-     "desc": "Watch for a speed camera and a closed left-lane roadworks zone. Pull into the right lane at "
-             "40 km/h or less and press R at the fuel station."},
+     "desc": "Listen for a speed camera and a closed left-lane roadworks zone. The truck drives itself "
+             "and pulls in at the fuel station on the way."},
     {"id": "drivers", "title": "Driver's License Written Test (6 questions, 4 right to pass)", "kind": "license",
      "license": "drivers", "reward": 100,
      "desc": "No driving needed: answer 6 multiple-choice questions about road rules. Get 4 right to earn your Driver's License."},
@@ -147,17 +147,17 @@ SCHOOL_LESSONS = [
 
 CDL_QUESTIONS = [
     ("Which lane and speed do you need to refuel at a highway fuel station?",
-     ["Right lane at 40 km/h or less, then press R", "Left lane at 80 km/h", "Middle lane at full speed"], 0,
-     "Move into the right lane, slow to 40 km/h or less, and press R when told the station is here."),
+     ["Right lane at 40 km/h or less", "Left lane at 80 km/h", "Middle lane at full speed"], 0,
+     "Fuel stations are on the right, so a vehicle pulls in from the right lane at 40 km/h or less."),
     ("What does a low knock or passing-car sound on the left or right speaker mean?",
      ["A vehicle is beside you in that lane", "Your fuel tank is full", "You reached the depot"], 0,
      "A sound on the left or right means a vehicle is beside you, so that lane is blocked."),
     ("When roadworks appear ahead, which lane is closed and what is the top safe limit?",
      ["Left lane closed, limit 60 km/h", "Right lane closed, limit 90 km/h", "All lanes open, no speed limit"], 0,
      "Roadworks close the left lane and drop the speed limit to 60 km/h."),
-    ("What happens if you press Space to use the air brakes at high speed while carrying fragile cargo?",
+    ("What happens if a truck uses its air brakes hard at high speed while carrying fragile cargo?",
      ["Hard braking can damage fragile cargo", "It repairs the truck", "It doubles your pay"], 0,
-     "Hard air braking above 60 km/h shakes fragile cargo; ease speed down with Down or Page Down first."),
+     "Hard air braking above 60 km/h shakes fragile cargo, so slow down gently well before you need to stop."),
     ("When you hear faster and higher parking-sensor beeps while driving, what does that mean?",
      ["You are getting closer to a vehicle ahead in your lane", "A speed camera took your picture", "Your turn signal is on"], 0,
      "Parking-sensor beeps speed up and rise in pitch as you close in on traffic ahead."),
@@ -460,10 +460,8 @@ STREET_VEHICLES = [
 ]
 
 HELP_TEXT = """Driving and Open World keys (click the road or press F6 to put the focus on it):
-Up arrow: go 5 km/h faster.  Down arrow: go 5 km/h slower.
-Page Up or Page Down: change your speed by 20 km/h.
-Space: brake to a stop.   Left and Right arrows: change lanes.
-X: pass the slow vehicle ahead cleanly.  H: horn.   R: pull in for fuel at a fuel station.
+Your vehicle drives itself from where you are to where you are going. There is no manual driving.
+H: horn.
 O: get in or out of the cab when stopped (Arrow keys walk around outside).
 G: break into a parked street car outside.  T: hotwire and steal the broken-in car.
 K: have a smoke (when stopped or at home).  B: have a cold drink (when stopped or at home).
@@ -478,10 +476,12 @@ Alt+1: Restaurants, Bars and Clubs.  Alt+2 or Alt+P: Airport, Plane, Train and B
 
 Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.  Alt+7: Family.  Alt+8: Church.
 Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.
-On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive yourself, A easy drive,
+On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive there, A quick drive (your car always drives itself),
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.23.0: no more manual driving. Every drive drives itself from where you are to where you are going: trips to work, home and other places, driving school lessons and the CDL road test. Your vehicle keeps to the right lane and the speed limit, stops at red lights, slows down for traffic, pulls in for fuel when the tank is low, and stops when you arrive. On the Drive tab press Drive there (D) to hear the whole drive, or Quick drive (A) to get there in a few seconds. The number keys still tell you speed, fuel, distance and more, and P still pauses.
 
 New in 2.22.0: every one of the 160 mall stores sells its own 40 products, each store with its own specialty (6,400 different products). New Touch and Tone Blind Living Store: 200 products only for blind and low vision people, from games and toys to talking gadgets, travel, braille, crafts and guide dog gear, in the Blind and low vision products department. New mall sounds from real recordings; on the Mall tab press Walk around the mall (Alt+O) to hear the escalator, the fountain, the coffee shop, registers and shoppers. Christmas at the mall, November 20 to January 6 (change it in Settings): decorations, Christmas carols in the background, Visit Santa, the bell ringer and gift wrapping. Choose the holiday in the Holiday at the mall box on the Mall tab or in Settings: Automatic by the calendar, New Year's, Valentine's Day, St. Patrick's Day, Easter, Fourth of July, Halloween, Thanksgiving, Christmas, or none. Each has its own decorations, sounds, music and activity. Which song is playing (Alt+P) says the song. All the music, including the background songs on every tab, and all the sounds are uncompressed WAV.
 
@@ -512,7 +512,7 @@ New in 2.17.1: Drive to work (K) and Drive home (H) on the Drive tab do every st
 
 New in 2.17.0, Daily Life:
 No more truck deliveries or CDL trucking. The delivery job board, the CDL tests, air cargo runs and the big rigs are gone. If you already own a big rig, you keep it.
-Drive (Alt+D): walk out to your vehicle, get in, start the engine, choose where to drive (work, home, the gym, the mall, the grocery store, the mechanic, church or the park), then Drive there yourself with the arrow keys, or press Easy drive. When you arrive, turn off the engine, get out, and walk inside. Walk into work before your shift for a 10 percent in-person bonus. Every step has real sounds: footsteps, keys, car doors, the seat belt, the engine starting and turning off.
+Drive (Alt+D): walk out to your vehicle, get in, start the engine, choose where to drive (work, home, the gym, the mall, the grocery store, the mechanic, church or the park), then press Drive there to hear the whole drive, or Quick drive to get there in a few seconds. Your car always drives itself. When you arrive, turn off the engine, get out, and walk inside. Walk into work before your shift for a 10 percent in-person bonus. Every step has real sounds: footsteps, keys, car doors, the seat belt, the engine starting and turning off.
 Mechanic (Alt+9): see the oil, tires, brakes, battery, air filter and body of every vehicle you own. Pay the shop, or do the work yourself with a Mechanic Tool Set (YEAH! Store, Auto Parts or Hardware): each job is a set of steps, and you press the key for each step, like J to jack up the car and I for the impact wrench. Real impact wrench, ratchet, air compressor and hood sounds.
 Gym (Alt+0): Iron Valley Gym. Buy a day pass or a month. Treadmill, exercise bike, rowing machine, dumbbells and bench, punching bag, and stretching. Press Space to keep going through each part of your workout. Shower in the locker room after. Your fitness goes up.
 Kitchen (Alt+X): cook breakfast, lunch, dinner or a snack yourself. Each recipe is a set of steps and you press the key for each one, like C to crack eggs or F to flip pancakes, with real frying, chopping, mixer, stove, kettle and oven sounds. Plan today's menu, then press Cook the next meal on my menu and the clock picks breakfast, lunch or dinner. Eating fills your hunger.
@@ -578,15 +578,12 @@ Every home front door uses a Biometric Fingerprint Smart Lock: scan your fingerp
 Fighting & Combat (Alt+C):
 Train in the gym, buy boxing gloves/guards, and challenge sparring partners, street brawlers, or the Heavyweight Champion. Listen for the opponent's next telegraphed attack: throw Jabs or Heavy Kicks to build Combo 2+ for a Combo Finisher, Block to recover stamina and cut damage, or Dodge to evade heavy haymakers and counter! Brew coffee or eat from your Full-Size Kitchen Fridge between bouts to restore HP and stamina.
 
-How to drive:
-You set a target speed and your vehicle speeds up or slows down by itself.
-Stay at or below the speed limit, or speed cameras will fine you.
+How driving works:
+Your vehicle drives itself. It keeps to the right lane and the speed limit,
+stops at red lights, slows down for traffic ahead, pulls in at a fuel station
+when the tank is low, and stops when you arrive. Just listen to the road.
 Beeps mean a vehicle is ahead in your lane. Faster, higher beeps mean it is closer.
-Slow down or change lanes to pass it. A low knock on the left or right
-means a car is beside you there, so you cannot move into that lane.
-Fuel stations are on the right. Move into the right lane, slow to 40 or less,
-and press R when you are told the station is here.
-At the end, slow down and stop to arrive.
+A low knock on the left or right means a car is beside you there.
 Sounds: the engine hum gets higher as you go faster, and clunks when it changes gear.
 Clicking means your indicator is on. A hiss is the air brake. A ding means a road sign
 is coming up. A camera flash with a high beep means a speeding fine. Three beeps mean
@@ -2666,6 +2663,8 @@ class Trip:
         self.walk_x = -1
         self.walk_y = 0
         self.passed_count = 0
+        # 2.23.0: every drive drives itself from where you are to where you are going.
+        self.auto_fuelled = set()
         self.build_road()
 
     # ---- the road --------------------------------------------------------
@@ -2932,13 +2931,14 @@ class Trip:
             self.move_traffic(dt)
             return
 
+        self.autopilot(events)
         target = min(self.target, self.top_speed())
         if self.fuel <= 0:
             target = 0
-        # auto brake assist
+        # brake assist: the car always keeps a safe gap to the vehicle ahead
         gap, front = self.gap_ahead()
         autobraking = False
-        if self.settings.get("autobrake") and front is not None:
+        if front is not None:
             closing = self.speed - front.speed
             stop_dist = (self.speed / 3.6) ** 2 / (2 * 5.0) + 12
             if gap < 25 or (closing > 0 and gap < stop_dist):
@@ -2965,7 +2965,7 @@ class Trip:
         self.fuel = max(0.0, self.fuel - use)
         tank = self.stats.get("tank", 100)
         if before >= tank * 0.15 > self.fuel:
-            events.append(("lowfuel", "Low fuel! Under 15 percent. Find a fuel station."))
+            events.append(("lowfuel", "Low fuel! Under 15 percent. The car will stop at the next fuel station."))
         gear = int(self.speed // 22)
         if gear != getattr(self, "gear", 0):
             if gear > getattr(self, "gear", 0):
@@ -2979,6 +2979,48 @@ class Trip:
         self.check_collisions(events)
         self.check_passing(events)
         self.check_road(events)
+
+    def stop_dist(self, v, to=0.0):
+        """Metres needed to slow from v to `to` km/h with normal braking."""
+        b = 18.0 * (0.7 if self.rain else 1.0) / 3.6
+        return max(0.0, ((v / 3.6) ** 2 - (to / 3.6) ** 2) / (2 * b))
+
+    def autopilot(self, events):
+        """2.23.0: the vehicle drives itself. It keeps to the right lane and the speed limit,
+        stops at red lights, follows traffic, pulls in for fuel when it needs it, and parks
+        at the destination. There is no manual driving any more."""
+        p, v = self.pos, self.speed
+        look = self.stop_dist(v) + 40
+        target = min(self.limit_at(p + d) for d in range(0, int(look) + 10, 10))
+        target = min(target, self.top_speed())
+        if self.lane != 2 and v >= 3:
+            self.change_lane(1)
+        for lt in self.lights:
+            if lt["done"] or lt["state"] == "green":
+                continue
+            d = lt["pos"] - p
+            if d <= 6:
+                continue
+            if lt["state"] == "yellow" and d < self.stop_dist(v) * 0.7:
+                continue  # too close to stop safely; carry on through
+            if d < self.stop_dist(v) + 45:
+                target = 0
+        tank = self.stats.get("tank", 100)
+        need = max(0.0, self.length - p) / 1000 * self.stats["lpk"] * 1.5 + 2
+        if self.fuel < tank * 0.6 or self.fuel < need:
+            for st in self.stations:
+                if st in self.auto_fuelled or not -40 <= st - p <= self.stop_dist(v, 35) + 160:
+                    continue
+                target = min(target, 35)
+                ok, _msg = self.can_refuel()
+                if ok:
+                    self.auto_fuelled.add(st)
+                    target = 0
+                    events.append(("auto_refuel", None))
+                break
+        if self.length - p < self.stop_dist(v) + 45:
+            target = 0
+        self.target = target
 
     def update_lights(self, dt, events):
         p = self.pos
@@ -3018,7 +3060,7 @@ class Trip:
                         events.append(("light_green", "The stop light turned green. Go ahead."))
             if lt["state"] == "red" and 10 <= d <= 95 and self.speed > 14 and not lt["warned"]:
                 lt["warned"] = True
-                events.append(("light_warn", "Red stop light ahead! Brake now."))
+                events.append(("light_warn", "Red stop light ahead. Slowing to a stop."))
             if d < -12:
                 lt["done"] = True
                 if lt["state"] == "red":
@@ -3122,7 +3164,7 @@ class Trip:
             key = ("fuelhere", st)
             if st - 120 <= p <= st + 30 and key not in self.announced:
                 self.announced.add(key)
-                events.append(("fuelhere", "Fuel station here. Right lane, 40 or slower, then press R."))
+                events.append(("fuelhere", "Fuel station here."))
         # depot
         if self.length - 150 <= p <= self.length + 25 and self.speed < 0.5:
             self.done = True
@@ -3171,8 +3213,8 @@ class RoadView(Gtk.DrawingArea):
         self.connect("draw", self.on_draw)
         self.connect("button-press-event", lambda *_: self.grab_focus())
         name_widget(self, "Road. Driving area",
-                    "Use arrow keys to drive: up and down change speed, left and right change lanes. "
-                    "Press F1 for all keys.")
+                    "Your vehicle drives itself. Number keys 1 to 7 tell you speed, fuel, distance, traffic, "
+                    "time, the next sign and damage. Press F1 for all keys.")
         self.rain_seed = [(random.random(), random.random()) for _ in range(120)]
 
     def on_draw(self, _w, cr):
@@ -5374,6 +5416,8 @@ class DailyLifePages:
         return ok
 
     def start_commute(self, easy):
+        """2.23.0: both ways are automatic; manual driving is gone. easy=False is the full
+        self-driving trip on the road (you hear the whole drive); easy=True is the quick drive."""
         if self.trip:
             return self.say("You are already driving.")
         if not self.check_not_handcuffed():
@@ -5409,13 +5453,13 @@ class DailyLifePages:
         self.notebook.set_current_page(0)
         self.road.grab_focus()
         self.sound.hush()
-        self.say(f"Driving to {job['to']}, {job['km']:.1f} km. You are in the right lane. Speed limit 50. "
-                 "Press Up arrow to set your speed, Space to brake. Slow down and stop when you get there.")
+        self.say(f"Driving to {job['to']}, {job['km']:.1f} km. Your car drives itself and stops when you get there. "
+                 "Press 3 for the distance left, 6 for the next sign, or P to pause.")
         self.refresh_all()
         return True
 
     def drive_all_steps(self, dest):
-        """2.17.1: one tap to go to work or home. Each step plays its own sounds, then you drive yourself."""
+        """2.17.1: one tap to go to work or home. Each step plays its own sounds, then the car drives itself."""
         if self.trip:
             return self.say("You are already driving.")
         if dest == "work" and not self.data["employment"].get("hired"):
@@ -7196,9 +7240,9 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
                                          "Where to drive: work, home, the gym, the mall and more")
         self.dest_combo.connect("changed", lambda _c: self._section_sound(daily_life.DESTINATION_SOUNDS.get(
             daily_life.DESTINATIONS[max(0, self.dest_combo.get_active())][0])))
-        drow.pack_start(big_button("Drive there yourself (D)", "Drive with the arrow keys. Up to speed up, Space to brake",
+        drow.pack_start(big_button("Drive there (D)", "Your car drives itself there while you listen to the whole drive",
                                    self.start_commute, False), False, False, 0)
-        drow.pack_start(big_button("Easy drive (A)", "The trip happens for you while you listen to the road",
+        drow.pack_start(big_button("Quick drive (A)", "Your car drives itself there in a few seconds",
                                    self.start_commute, True), False, False, 0)
         drow.pack_start(big_button("Buy fuel", "Fill your tank at the gas station", self.town_refuel), False, False, 0)
         box.pack_start(drow, False, False, 0)
@@ -7215,7 +7259,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.pause_btn = big_button("_Pause", "Pause or carry on driving", self.toggle_pause)
         self.cab_btn = big_button("_Exit or enter cab", "Step out of the cab to walk around, or climb back in (O)",
                                   self.toggle_cab)
-        row.pack_start(big_button("_Focus road", "Put the keyboard focus on the road so you can drive",
+        row.pack_start(big_button("_Focus road", "Put the keyboard focus on the road to hear the info keys",
                                   lambda: self.road.grab_focus()), False, False, 0)
         row.pack_start(self.cab_btn, False, False, 0)
         row.pack_start(self.pause_btn, False, False, 0)
@@ -7537,8 +7581,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         if self.snd():
             self.sound.engine_start("truck")
         self.say(f"Starting {item['title']}, {item['km']} km. "
-                 f"You are in the right lane of the school yard. Speed limit 50. "
-                 f"Press Up arrow to start moving.")
+                 f"The school truck drives itself. Listen to the road, and press 1 for speed or 6 for the next sign.")
         self.refresh_all()
 
     def run_written_exam(self, item):
@@ -9918,7 +9961,6 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         check("Built-in _voice", "speech",
               "Speak messages aloud. Best for driving, even with a screen reader.")
         check("_Engine sound", "engine", "A hum that rises with your speed")
-        check("_Auto brake assist", "autobrake", "The truck slows down for traffic ahead by itself")
         check("Speak road _signs and stops", "chatty", "Announce signs, cameras and fuel stations ahead")
         check("_Large text", "large", "Make all text bigger")
         check("_High contrast", "contrast", "Yellow on black colours")
@@ -11871,7 +11913,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
                 return True
             if k in (Gdk.KEY_Up, Gdk.KEY_Down, Gdk.KEY_space):
                 self.say("You are not driving yet. Press W to walk out to your vehicle, I to get in, N to start the engine, "
-                         "then D to drive yourself or A for an easy drive. Choose where to go in Drive to.")
+                         "then D to drive there or A for a quick drive. Your car drives itself. Choose where to go in Drive to.")
                 return True
             return False
         if k in (Gdk.KEY_p, Gdk.KEY_P, Gdk.KEY_Escape):
@@ -11912,39 +11954,10 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             if k in (Gdk.KEY_Page_Up, Gdk.KEY_Page_Down, Gdk.KEY_space, Gdk.KEY_h, Gdk.KEY_H):
                 self.say("You are outside the vehicle. Arrow keys walk around, G breaks into a parked car, T hotwires it, or O gets back in.")
                 return True
-        top = t.top_speed()
-        if k in (Gdk.KEY_Up, Gdk.KEY_Page_Up, Gdk.KEY_Down, Gdk.KEY_Page_Down):
-            step = {Gdk.KEY_Up: 5, Gdk.KEY_Page_Up: 20, Gdk.KEY_Down: -5, Gdk.KEY_Page_Down: -20}[k]
-            new = max(0, min(top, round((t.target + step) / 5) * 5))
-            if new == t.target and step > 0:
-                self.say(f"Top speed {top}.")
-            else:
-                t.target = new
-                lim = t.limit_at(t.pos)
-                warn = f" Over the limit of {lim}!" if new > lim + 2 else ""
-                self.say(f"{new}.{warn}" if new else "Stopping.")
-                self.sound.tone(500 + new * 4, 40, volume=0.2) if self.snd() else None
-            return True
-        if k == Gdk.KEY_space:
-            t.target = 0
-            if self.snd():
-                self.sound.air_brake()
-                if t.speed > 60:
-                    self.sound.effect_named("skid", 0.55)
-            if t.speed > 60 and t.job["fragile"]:
-                t.damage_cargo = min(100, t.damage_cargo + 4)
-                self.say("Hard braking! The fragile cargo shifted.")
-            else:
-                self.say("Braking to a stop.")
-            return True
-        if k in (Gdk.KEY_Left, Gdk.KEY_Right):
-            ok, msg = t.change_lane(-1 if k == Gdk.KEY_Left else 1)
-            if self.snd():
-                if ok:
-                    self.sound.indicator(-1 if k == Gdk.KEY_Left else 1)
-                else:
-                    self.sound.rumble(-0.8 if k == Gdk.KEY_Left else 0.8)
-            self.say(msg)
+        if k in (Gdk.KEY_Up, Gdk.KEY_Page_Up, Gdk.KEY_Down, Gdk.KEY_Page_Down, Gdk.KEY_space,
+                 Gdk.KEY_Left, Gdk.KEY_Right, Gdk.KEY_x, Gdk.KEY_X, Gdk.KEY_r, Gdk.KEY_R):
+            # 2.23.0: no manual driving. The car drives itself.
+            self.say("Your car drives itself to where you are going. Press 1 for speed, 3 for distance, 6 for the next sign, or P to pause.")
             return True
         if k in (Gdk.KEY_h, Gdk.KEY_H):
             if self.snd():
@@ -11967,17 +11980,11 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
                             break
                 t.horn_cool = 3
             return True
-        if k in (Gdk.KEY_x, Gdk.KEY_X):
-            self.try_pass_vehicle()
-            return True
         if k in (Gdk.KEY_c, Gdk.KEY_C):
             self.say(self.info_law())
             return True
         if k in (Gdk.KEY_n, Gdk.KEY_N):
             self.phone_read_texts()
-            return True
-        if k in (Gdk.KEY_r, Gdk.KEY_R):
-            self.try_refuel()
             return True
         if k in (Gdk.KEY_k, Gdk.KEY_K):
             self.do_smoke()
@@ -12007,10 +12014,9 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
                      f"Pays {money(j['pay'])}.")
             return True
         if k == Gdk.KEY_8:
-            self.say("Keys: Up and Down for speed, Page Up and Page Down for 20, Space to stop, "
-                     "Left and Right for lanes, X pass car ahead, O get in or out of cab, "
+            self.say("Keys: your car drives itself. O get in or out of the cab when stopped, "
                      "Arrow keys outside walk, G break into car, T hotwire and steal, K smoke, B drink, "
-                     "H horn, R refuel, 1 speed, 2 fuel, 3 distance, 4 traffic, 5 time, 6 next sign, "
+                     "H horn, 1 speed, 2 fuel, 3 distance, 4 traffic, 5 time, 6 next sign, "
                      "7 damage and money, C wanted and handcuffs, F destination, M sounds, E engine, V voice, S save, P pause, F1 help.")
             return True
         info = {Gdk.KEY_1: self.info_speed, Gdk.KEY_2: self.info_fuel, Gdk.KEY_3: self.info_left,
@@ -12032,7 +12038,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             return self.say("Paused. Press P first.")
         if not t.outside:
             if t.speed >= 1.0:
-                return self.say("Stop the truck before getting out. Press Space to brake.")
+                return self.say("Wait until the car stops, at a red light or when you arrive, before you get out.")
             t.outside = True
             t.walk_x, t.walk_y = -1, 0
             if self.snd():
@@ -12047,7 +12053,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
                 self.sound.cab_open()
                 self.sound.later(850, self.sound.cab_close)
                 self.sound.later(1500, lambda: self.sound.effect_named("seat_belt"))
-            self.say("You climb back into the cab and close the door. Press Up arrow to drive.")
+            self.say("You climb back into the cab and close the door. The car drives on by itself.")
         self.update_hud_labels()
         self.road.queue_draw()
 
@@ -12136,14 +12142,6 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             f"Tickets due {money(law.get('tickets', 0))}. "
             f"Vehicles passed {law.get('passed', 0)}, stolen {law.get('stolen', 0)}."
         )
-
-    def try_pass_vehicle(self):
-        if not self.trip:
-            return
-        d, ok, msg = self.trip.pass_ahead_lane()
-        if self.snd():
-            self.sound.indicator(d) if ok else self.sound.rumble(-0.5)
-        self.say(msg)
 
     # ---- on the road -----------------------------------------------------
     def try_refuel(self):
@@ -12326,10 +12324,12 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
                     self.say(text, urgent=kind != "ahead")
             elif kind == "missed":
                 self.say(text)
+            elif kind == "auto_refuel":
+                self.try_refuel()
             elif kind == "refuelled":
                 if s["sounds"]:
                     self.sound.chime()
-                self.say(f"Tank full: {t.fuel:.0f} litres. Back on the road. Set your speed with Up arrow.")
+                self.say(f"Tank full: {t.fuel:.0f} litres. Back on the road.")
             elif kind == "empty":
                 self.out_of_fuel()
             elif kind == "arrived":

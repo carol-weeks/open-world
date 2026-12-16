@@ -98,13 +98,28 @@ def run(win):
         check(win.data["city"] != city0, "fly your own plane from the Airport tab: " + status(win))
 
         # Drive: walk out, get in, start, drive to the gym, park and walk in.
+        # 2.23.0: there is no manual driving; the car drives itself (timers run at once here).
         check(not win.start_commute(False), "cannot drive before starting the engine")
         for act in ("walk_out", "get_in", "start"):
             check(win.commute_step(act), f"{act}: {status(win)}")
         win.dest_combo.set_active(2)
-        check(win.start_commute(False) and win.trip and win.trip.job.get("commute"), "drive starts: " + status(win))
-        win.finish_trip()
-        check(win.trip is None and win.data["daily"]["commute"]["place"] == "gym", "arrive at the gym: " + status(win))
+        real_timeout = GLib.timeout_add
+        ow.GLib.timeout_add = lambda ms, fn, *a: fn(*a)
+        try:
+            check(win.start_commute(True) and win.trip is None, "quick drive: " + status(win))
+        finally:
+            ow.GLib.timeout_add = real_timeout
+        check(win.data["daily"]["commute"]["place"] == "gym", "quick drive arrives at the gym: " + status(win))
+        win.data["daily"]["commute"].update({"place": "home", "stage": "running"})
+        win.dest_combo.set_active(2)
+        check(win.start_commute(False) and win.trip and win.trip.job.get("commute"), "self-driving trip starts: " + status(win))
+        for _ in range(60000):
+            if win.trip is None:
+                break
+            events = []
+            win.trip.update(0.1, events)
+            win.handle_events(events)
+        check(win.trip is None and win.data["daily"]["commute"]["place"] == "gym", "the car drives itself to the gym: " + status(win))
         for act in ("turn_off", "get_out", "walk_in"):
             check(win.commute_step(act), f"{act}: {status(win)}")
         check("parking lot" in status(win), "walked in: " + status(win))
