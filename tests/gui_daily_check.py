@@ -61,6 +61,18 @@ def press(win, keys):
         win._task_key(None, ev)
 
 
+def real_keys(win, keys):
+    """2.24.1: press keys the way the keyboard does, through the window, not straight to the task."""
+    for k in keys:
+        ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+        ev.keyval = Gdk.keyval_from_name(k)
+        ev.state = 0
+        ev.window = win.get_window()
+        win.emit("key-press-event", ev)
+        while Gtk.events_pending():
+            Gtk.main_iteration()
+
+
 def right_answer(question, options):
     for bank in cl.INTERVIEW.values():
         for q in bank:
@@ -173,8 +185,14 @@ def run(win):
         win.refresh_office()
         check(len(win._office_shown) == 1, f"search jobs: {len(win._office_shown)}")
         win.office_jobs.select_row(win.office_jobs.get_row_at_index(0))
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["office"]))
+        win.office_jobs.get_row_at_index(0).grab_focus()
         check(win.office_apply(), "apply: " + status(win))
-        press(win, "orts")
+        while Gtk.events_pending():
+            Gtk.main_iteration()
+        check(win.get_focus() is win.task_label_office, "the focus moves to the step line after Apply online")
+        win.office_jobs.get_row_at_index(0).grab_focus()
+        real_keys(win, "orts")     # 2.24.1: "Press O" really works now
         check(win._video_interview(ow.find_role("it_help_desk")), "video interview: " + status(win))
         check(win.data["employment"]["role_id"] == "it_help_desk", "hired for IT")
         shifts = win.data["employment"]["shifts"]

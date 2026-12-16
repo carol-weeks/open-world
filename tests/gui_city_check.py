@@ -307,6 +307,24 @@ def run(win):
         owned = {ow.TRUCKS[i][0] for i in win.data["owned"]}
         check({"Chevy Camaro", "Cadillac DeVille", "Dodge Viper", "1967 Chevy Impala", "Chevy Nova"} <= owned,
               "free cars in the garage")
+        # 2.24.1: buy a home, get a navy blue 1968 Corvette with no engine, build the engine, drive it.
+        import rides_food as rf
+        cv = rf.corvette_index(ow.TRUCKS)
+        house = next(x for x in ow.all_homes(win.data) if x["id"] != "apt" and x["id"] not in win.data["home"]["owned"])
+        win.data["money"] = max(win.data["money"], house["price"] + 1000)
+        win.buy_or_switch_home(house["id"])
+        check(win.data["owned"][0] == cv and "1968" in status(win), "a home comes with the Corvette: " + status(win))
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["garage"]))
+        check(win.corvette_btn.get_visible(), "the build-the-engine button shows")
+        before = win.data["truck"]
+        win.buy_truck(cv)
+        check(win.data["truck"] == before and "no engine" in status(win), "cannot drive it without an engine")
+        for _ in rf.ENGINE_STEPS:
+            win.corvette_engine_step()
+        check(rf.engine_built(win.data) and "ready to drive" in status(win), "engine built: " + status(win))
+        win.buy_truck(cv)
+        check(win.data["truck"] == cv and ow.vehicle_sound_kind(cv) == "veh_corvette68", "drive the Corvette: " + status(win))
+        win.buy_truck(before)
         # Library, with a pretend internet connection.
         meta = {"metadata": {"identifier": fw.SHELF[0]["id"]}, "files": [
             {"name": f"c{i}.mp3", "format": "VBR MP3", "title": f"Chapter {i}", "track": f"{i}/3", "length": "300"} for i in (1, 2, 3)]}

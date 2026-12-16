@@ -32,6 +32,12 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.24.1: car sounds, the job application fix, and a 1968 Corvette
+
+- The Chevy Camaro, Cadillac DeVille, Dodge Viper, 1967 Chevy Impala and Chevy Nova each have their own real engine recording (start and drive, and an engine loop), uncompressed WAV. The Food Delivery, Uber and Lyft tab has its own background sound, like the other tabs.
+- Fixed: applying for jobs on the Home Office computer did not work, because "Press O" never reached the game. The step line could not take the keyboard focus. Now it can, and while a step-by-step task runs, its keys work anywhere on that tab. This fixes every step-by-step task: the mechanic, the kitchen, work from home and more.
+- Buy a home and a navy blue 1968 Chevy Corvette Stingray comes with it, first in your Garage, with no engine. Build its 427 big-block V8 yourself in 12 steps on the Garage tab, each with its own sound, then drive it.
+
 ## New in 2.24.0: food delivery, Uber and Lyft, and free cars
 
 - Everyone has a Driver's License and a CDL, so the Driving School tab is gone. The boating and ship captain tests are still at the Marina.

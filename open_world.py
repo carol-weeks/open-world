@@ -485,6 +485,8 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 
+New in 2.24.1: the Chevy Camaro, Cadillac DeVille, Dodge Viper, 1967 Chevy Impala and Chevy Nova each have their own real engine recording, and the Food Delivery, Uber and Lyft tab has its own background sound, all uncompressed. Applying for jobs on the Home Office computer works again: after Apply online, the keyboard goes to the step line, so "Press O" and every other step key really work, and the same fix helps every step-by-step task (the mechanic, the kitchen and more). Buy a home and a navy blue 1968 Chevy Corvette Stingray comes with it, first in your Garage, with no engine: build its 427 V8 yourself, step by step, with the Build the Corvette engine button on the Garage tab, then drive it.
+
 New in 2.24.0: everyone has a Driver's License and a CDL, so the Driving School tab is gone. New Food Delivery, Uber and Lyft tab (Alt+L): order food from 12 delivery restaurants, book an Uber or Lyft ride, or take the optional job driving for Uber or Lyft or delivering for Uber Eats. Every trip drives itself; choose Take a trip to hear the whole drive, or Quick trip. Everyone also gets a Chevy Camaro, a Cadillac DeVille, a Dodge Viper, a 1967 Chevy Impala and a Chevy Nova in the garage, parked at home.
 
 New in 2.23.0: no more manual driving. Every drive drives itself from where you are to where you are going: trips to work, home and other places, driving school lessons and the CDL road test. Your vehicle keeps to the right lane and the speed limit, stops at red lights, slows down for traffic, pulls in for fuel when the tank is low, and stops when you arrive. On the Drive tab press Drive there (D) to hear the whole drive, or Quick drive (A) to get there in a few seconds. The number keys still tell you speed, fuel, distance and more, and P still pauses.
@@ -1147,6 +1149,9 @@ class Sound:
             self.effect("pink-noise", 100, 700, 0.35)
 
     def engine_start(self, kind="truck"):
+        if kind.startswith("veh_") and kind in self._samples:
+            if self._play_wav(kind, 0.78):     # 2.24.1: the car's own start recording
+                return
         name = "engine_start" if kind == "truck" else (
             f"engine_start_{kind}" if f"engine_start_{kind}" in self._samples else "engine_start_car")
         if not self._play_wav(name, 0.78):
@@ -1582,6 +1587,8 @@ def load_save():
     # 2.24.0: everyone has a Driver's License, a CDL and the free cars.
     rides_food.give_everyone(data, TRUCKS)
     rides_food.ensure(data)
+    # 2.24.1: home owners get the navy blue 1968 Corvette with no engine.
+    rides_food.give_home_corvette(data, TRUCKS)
     return data
 
 
@@ -5329,7 +5336,9 @@ class DailyLifePages:
 
     def _task_area(self, box, key, name):
         """A focusable line that shows the current step and takes the key presses."""
-        lab = Gtk.Label(label="No task started.", xalign=0, wrap=True, selectable=False)
+        # 2.24.1: selectable, because GTK 3 never gives the keyboard focus to a plain label. Before this,
+        # "Press O" and every other step key went to the list or button instead, so nothing happened.
+        lab = Gtk.Label(label="No task started.", xalign=0, wrap=True, selectable=True)
         lab.get_style_context().add_class("hud")
         lab.set_can_focus(True)
         name_widget(lab, name, "When a task starts, the focus moves here. Press the key that each step asks for. Escape stops.")
@@ -7527,14 +7536,16 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
                                          "Choose Uber or Lyft and the kind of car")
         self.ride_dest_combo, _ = self._combo(box, "Ride to:", [n for _k, n in daily_life.DESTINATIONS],
                                               "Where the driver takes you")
-        for c in (self.ride_combo, self.ride_dest_combo):
-            c.connect("changed", lambda _c: self.refresh_delivery())
+        self.ride_combo.connect("changed", lambda _c: (self.refresh_delivery(), self._section_sound("car_door_out")))
+        self.ride_dest_combo.connect("changed", lambda _c: (self.refresh_delivery(), self._section_sound(
+            daily_life.DESTINATION_SOUNDS.get(daily_life.DESTINATIONS[max(0, self.ride_dest_combo.get_active())][0]))))
         self.ride_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.ride_label, False, False, 0)
         self._button_row(box, [("_Book the ride", "A driver picks you up and drives you there", self.book_ride)])
         self._heading(box, "Optional job: drive for Uber or Lyft, or deliver food for Uber Eats. Your car drives itself:")
         self.gig_combo, _ = self._combo(box, "Work for:", [g["name"] for g in rides_food.GIGS],
                                         "Choose who to drive for. No interview needed")
+        self.gig_combo.connect("changed", lambda _c: (self.refresh_delivery(), self._section_sound("phone_text")))
         self.gig_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.gig_label, False, False, 0)
         self._button_row(box, [
@@ -7685,6 +7696,16 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         row.pack_start(big_button("_Repair vehicle", "Pay the garage to fix all body damage. For oil, tires and more, use the Mechanic tab (Alt+9)", self.repair),
                        False, False, 0)
         box.pack_start(row, False, False, 0)
+        # 2.24.1: build the engine of the 1968 Corvette that comes with your home.
+        self.corvette_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.corvette_label, False, False, 0)
+        self.corvette_btn = big_button("_Build the Corvette engine: next step",
+                                       "Do the next step of building the 427 V8 for your 1968 Corvette",
+                                       self.corvette_engine_step)
+        self.corvette_btn.set_no_show_all(True)
+        crow = Gtk.Box(spacing=8)
+        crow.pack_start(self.corvette_btn, False, False, 0)
+        box.pack_start(crow, False, False, 0)
         box.pack_start(Gtk.Label(label="Upgrades for your current vehicle:", xalign=0), False, False, 0)
         self.upgrade_box = Gtk.Box(spacing=8)
         box.pack_start(self.upgrade_box, False, False, 0)
@@ -7715,13 +7736,22 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             b = big_button(label, desc, self.buy_upgrade, key)
             b.set_sensitive(lvl < MAX_UPGRADE)
             self.upgrade_box.pack_start(b, False, False, 0)
+        cv = rides_food.corvette_index(TRUCKS)
+        has_cv = cv in self.data["owned"]
+        self.corvette_label.set_text(rides_food.engine_status(self.data) if has_cv else
+                                     "Buy a home and a navy blue 1968 Corvette with no engine comes with it. You build the engine here.")
+        self.corvette_btn.set_visible(has_cv and not rides_food.engine_built(self.data))
         for c in self.dealer_box.get_children():
             self.dealer_box.remove(c)
-        for i, tr in enumerate(TRUCKS):
+        order = ([cv] if has_cv else []) + [i for i in range(len(TRUCKS)) if i != cv]   # the Corvette comes first
+        for i in order:
+            tr = TRUCKS[i]
             if not daily_life.for_sale(i, self.data["owned"]):
                 continue
             if i == self.data["truck"]:
                 label = f"{tr[0]} (driving now)"
+            elif i == cv and not rides_food.engine_built(self.data):
+                label = f"{tr[0]} (no engine yet: build it above)"
             elif i in self.data["owned"]:
                 label = f"Drive the {tr[0]}"
             else:
@@ -7767,9 +7797,35 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.refresh_all()
         self.say(f"Installed {title} level {u[key]}. You have {money(self.data['money'])} left.")
 
+    def _home_corvette_gift(self):
+        if not rides_food.give_home_corvette(self.data, TRUCKS):
+            return ""
+        if self.snd():
+            self.sound.later(2500, lambda: self.sound.effect_named("hood_close", 0.7))
+        return ("A navy blue 1968 Chevy Corvette Stingray comes with your home! It is first in your Garage, "
+                "with no engine: build its 427 V8 yourself on the Garage tab (Alt+G). ")
+
+    def corvette_engine_step(self):
+        if self.trip:
+            return self.say("Finish your drive before working in the garage.")
+        if rides_food.corvette_index(TRUCKS) not in self.data["owned"]:
+            return self.say("Buy a home first. A 1968 Corvette with no engine comes with it.")
+        ok, msg, snd = rides_food.engine_step(self.data)
+        if ok and snd and self.snd():
+            self.sound.effect_named(snd, 0.8)
+            if rides_food.engine_built(self.data):
+                self.sound.later(7500, self.sound.fanfare)
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return ok
+
     def buy_truck(self, i):
         if self.trip:
             return self.say("Finish your drive before going to the garage.")
+        ok, why = rides_food.can_drive_vehicle(self.data, i, TRUCKS)
+        if not ok:
+            return self.say(why)
         tr = TRUCKS[i]
         if i not in self.data["owned"]:
             if tr[2] > self.data["money"]:
@@ -8255,7 +8311,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             h["owned"].append(hid)
             if self.snd():
                 self.sound.cash()
-            msg = f"Congratulations! You bought {hs['name']} in {hs['city']}! "
+            msg = f"Congratulations! You bought {hs['name']} in {hs['city']}! " + self._home_corvette_gift()
         else:
             msg = ""
         h["active"] = hid
@@ -11203,7 +11259,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             b["done"] = True
             b["collected"] = time.time()
             self.data["home"].setdefault("owned", []).append(b["id"])
-            msg += f" {b['name']} is finished! Press Move in to live there."
+            msg += f" {b['name']} is finished! Press Move in to live there. " + self._home_corvette_gift()
             self.notify(f"{b['name']} in {b['city']} is finished!", None)
             if self.snd():
                 self.sound.later(4000, self.sound.fanfare)
@@ -11873,9 +11929,24 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             pipe.set_state(Gst.State.NULL)
         return False
 
+    def _task_owns_keys(self):
+        """True while a step-by-step task is running on the tab you are looking at, and you are
+        not typing in a text box. Then its keys go to the task, wherever the focus is on that tab."""
+        t = getattr(self, "task", None)
+        lab = getattr(self, f"task_label_{getattr(self, 'task_page', '')}", None)
+        if t is None or lab is None:
+            return False
+        page = self.notebook.get_nth_page(self.notebook.get_current_page())
+        if page is None or not lab.is_ancestor(page):
+            return False
+        return not isinstance(self.get_focus(), Gtk.Entry)
+
     def on_key(self, _w, ev):
         k = ev.keyval
         ctrl = bool(ev.state & Gdk.ModifierType.CONTROL_MASK)
+        if not ctrl and not ev.state & Gdk.ModifierType.MOD1_MASK and self._task_owns_keys():
+            if self._task_key(None, ev):
+                return True
         if ev.state & Gdk.ModifierType.MOD1_MASK and k in (Gdk.KEY_p, Gdk.KEY_P):
             # 2.17.3: the plane moved to the Airport tab; Alt+P still takes you there.
             self.notebook.set_current_page(self.notebook.page_num(self.pages["travel"]))

@@ -25,17 +25,103 @@ FREE_CARS = [
     ("Chevy Nova", 1, 30000, 200, 8.5, 70, 13.0, (0.95, 0.55, 0.10),
      "A classic Chevy Nova coupe with a small-block V8."),
 ]
-FREE_CAR_SOUNDS = {"Cadillac DeVille": "veh_lowrider", "Dodge Viper": "veh_viper427",
-                   "1967 Chevy Impala": "chevy", "Chevy Nova": "chevy", "Chevy Camaro": "chevy"}
+# 2.24.1: every one of these cars has its own real engine recording, uncompressed WAV:
+# sounds/veh_<id>.wav (start and drive) and veh_<id>_loop.wav (a 2 second seamless engine loop).
+FREE_CAR_SOUNDS = {"Cadillac DeVille": "veh_cadillac", "Dodge Viper": "veh_viper",
+                   "1967 Chevy Impala": "veh_impala67", "Chevy Nova": "veh_nova", "Chevy Camaro": "veh_camaro",
+                   "1968 Chevy Corvette Stingray": "veh_corvette68"}
 GIVEN_CARS = ["Chevy Camaro"] + [c[0] for c in FREE_CARS]
+
+# 2.24.1: a navy blue 1968 Corvette for everyone who buys a home. It comes with no engine: you build it.
+CORVETTE_68 = ("1968 Chevy Corvette Stingray", 1, 0, 215, 7.0, 76, 15.0, (0.05, 0.10, 0.36),
+               "A navy blue 1968 Chevy Corvette Stingray. It came with your home, with no engine: "
+               "build its 427 big-block V8 yourself in the Garage.")
+CORVETTE_NAME = CORVETTE_68[0]
+ENGINE_STEPS = [
+    ("Roll the engine stand over and bolt the bare 427 big-block V8 to it.", "impact_wrench"),
+    ("Slide in the crankshaft and torque the main bearing caps.", "ratchet"),
+    ("Push the eight pistons and rods into the cylinders and torque the rod caps.", "ratchet"),
+    ("Install the camshaft and the timing chain.", "ratchet"),
+    ("Bolt on the cylinder heads with new head gaskets.", "impact_wrench"),
+    ("Fit the lifters, pushrods and rocker arms, and set the valves.", "ratchet"),
+    ("Bolt on the intake manifold and the four-barrel carburetor.", "ratchet"),
+    ("Install the oil pan, the water pump and the distributor.", "impact_wrench"),
+    ("Hang the engine on the hoist and lower it into the Corvette.", "hood_close"),
+    ("Connect the transmission, the exhaust headers, the fuel line and the wiring.", "ratchet"),
+    ("Fill the oil and the coolant, put in the spark plugs and connect the battery.", "glug"),
+    ("Turn the key for the very first start!", "veh_corvette68"),
+]
 
 
 def extend_vehicles(trucks):
     """Add the free cars at the end of the vehicle list (only once), so old saves keep their numbers."""
     have = {t[0] for t in trucks}
-    for car in FREE_CARS:
+    for car in FREE_CARS + [CORVETTE_68]:
         if car[0] not in have:
             trucks.append(car)
+
+
+def owns_home(d):
+    """True for a bought or built home. Renting the Starter Apartment does not count."""
+    h = d.get("home", {})
+    return any(x != "apt" for x in h.get("owned", []))
+
+
+def give_home_corvette(d, trucks):
+    """Anyone who owns a home gets the 1968 Corvette, with no engine, first in the garage. Returns True if given now."""
+    idx = next((i for i, t in enumerate(trucks) if t[0] == CORVETTE_NAME), None)
+    if idx is None or not owns_home(d):
+        return False
+    owned = d.setdefault("owned", [0])
+    c = d.setdefault("corvette68", {"steps": 0, "built": False})
+    if idx in owned:
+        return False
+    owned.insert(0, idx)
+    c.setdefault("steps", 0)
+    c.setdefault("built", False)
+    return True
+
+
+def corvette_index(trucks):
+    return next((i for i, t in enumerate(trucks) if t[0] == CORVETTE_NAME), None)
+
+
+def engine_built(d):
+    return bool(d.get("corvette68", {}).get("built"))
+
+
+def can_drive_vehicle(d, idx, trucks):
+    """The Corvette cannot be driven until its engine is built."""
+    if 0 <= idx < len(trucks) and trucks[idx][0] == CORVETTE_NAME and not engine_built(d):
+        c = d.get("corvette68", {})
+        return False, (f"Your 1968 Corvette has no engine yet. Build it in the Garage: "
+                       f"{c.get('steps', 0)} of {len(ENGINE_STEPS)} steps done.")
+    return True, ""
+
+
+def engine_step(d):
+    """Do the next engine-building step. Returns (ok, message, sound name)."""
+    c = d.setdefault("corvette68", {"steps": 0, "built": False})
+    if c.get("built"):
+        return False, "The Corvette's 427 V8 is already built and running.", None
+    n = c.get("steps", 0)
+    text, sound = ENGINE_STEPS[n]
+    c["steps"] = n + 1
+    if c["steps"] >= len(ENGINE_STEPS):
+        c["built"] = True
+        return True, (f"Step {n + 1} of {len(ENGINE_STEPS)}: {text} The 427 big-block fires up and rumbles! "
+                      "Your navy blue 1968 Corvette is ready to drive. Choose it in the Garage."), sound
+    nxt = ENGINE_STEPS[c["steps"]][0]
+    return True, f"Step {n + 1} of {len(ENGINE_STEPS)}: {text} Next: {nxt}", sound
+
+
+def engine_status(d):
+    c = d.get("corvette68", {})
+    if c.get("built"):
+        return "Your 1968 Corvette's 427 V8 is built."
+    n = c.get("steps", 0)
+    return (f"Your 1968 Corvette has no engine. {n} of {len(ENGINE_STEPS)} engine steps done. "
+            f"Next: {ENGINE_STEPS[n][0]}")
 
 
 def sound_kind(name):

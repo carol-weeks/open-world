@@ -6,6 +6,7 @@ import random
 import re
 import sys
 import unittest
+import wave
 
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 if ROOT not in sys.path:
@@ -26,7 +27,7 @@ class RidesFoodTests(unittest.TestCase):
         self.assertEqual(d["truck"], 0, "the starter vehicle is still the one you drive")
 
     def test_old_saves_get_them_once(self):
-        d = {"owned": [0, 5], "licenses": {}, "school": {"lessons": []}}
+        d = {"owned": [0, 5], "licenses": {}, "school": {"lessons": []}, "home": {"owned": []}}
         added = rides_food.give_everyone(d, open_world.TRUCKS)
         self.assertEqual(len(added), 5)
         self.assertEqual(rides_food.give_everyone(d, open_world.TRUCKS), [])
@@ -35,11 +36,38 @@ class RidesFoodTests(unittest.TestCase):
 
     def test_free_cars_are_last_and_have_engine_sounds(self):
         names = [t[0] for t in open_world.TRUCKS]
-        self.assertEqual(names[-4:], [c[0] for c in rides_food.FREE_CARS])
+        self.assertEqual(names[-5:], [c[0] for c in rides_food.FREE_CARS] + [rides_food.CORVETTE_NAME])
         self.assertEqual(names.count("Chevy Camaro"), 1)
-        for car in rides_food.GIVEN_CARS:
+        for car in rides_food.GIVEN_CARS + [rides_food.CORVETTE_NAME]:
             kind = open_world.vehicle_sound_kind(names.index(car))
-            self.assertIn(kind, ("chevy", "veh_lowrider", "veh_viper427"), car)
+            self.assertTrue(kind.startswith("veh_"), car)
+            for f in (kind, kind + "_loop"):      # its own recording, uncompressed
+                with wave.open(os.path.join(open_world.SOUNDS_DIR, f + ".wav")) as w:
+                    self.assertEqual((w.getframerate(), w.getsampwidth()), (44100, 2), f)
+        self.assertEqual(len({open_world.vehicle_sound_kind(names.index(c)) for c in rides_food.GIVEN_CARS}), 5)
+
+    def test_home_corvette_with_no_engine(self):
+        d = open_world.new_save()
+        cv = rides_food.corvette_index(open_world.TRUCKS)
+        self.assertNotIn(cv, d["owned"])
+        d["home"]["owned"] = ["apt"]          # renting does not count
+        self.assertFalse(rides_food.give_home_corvette(d, open_world.TRUCKS))
+        d["home"]["owned"] = ["apt", "maple_house"]
+        self.assertTrue(rides_food.give_home_corvette(d, open_world.TRUCKS))
+        self.assertEqual(d["owned"][0], cv, "first in the garage")
+        self.assertFalse(rides_food.give_home_corvette(d, open_world.TRUCKS), "only once")
+        self.assertFalse(rides_food.can_drive_vehicle(d, cv, open_world.TRUCKS)[0])
+        for _ in range(len(rides_food.ENGINE_STEPS) - 1):
+            self.assertTrue(rides_food.engine_step(d)[0])
+            self.assertFalse(rides_food.engine_built(d))
+        ok, msg, snd = rides_food.engine_step(d)
+        self.assertTrue(ok and rides_food.engine_built(d) and snd == "veh_corvette68", msg)
+        self.assertTrue(rides_food.can_drive_vehicle(d, cv, open_world.TRUCKS)[0])
+        self.assertFalse(rides_food.engine_step(d)[0])
+        t = open_world.TRUCKS[cv]
+        self.assertIn("navy blue", t[8])
+        for _text, sound in rides_food.ENGINE_STEPS:
+            self.assertTrue(os.path.exists(os.path.join(open_world.SOUNDS_DIR, sound + ".wav")), sound)
 
     def test_order_food(self):
         d = open_world.new_save()
