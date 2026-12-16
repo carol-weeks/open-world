@@ -33,6 +33,15 @@ class MallStores(unittest.TestCase):
         for d in depts:
             self.assertEqual(sum(1 for s in stores if s["kind"] == d), 4)
 
+    def test_touch_tone_blind_store_has_200_of_its_own(self):
+        t = mall_world.build_touch_tone_store()
+        names = {i["name"].lower() for i in t["items"]}
+        self.assertEqual(len(t["items"]), 200)
+        self.assertEqual(len(names), 200)
+        self.assertFalse(names & {i["name"].lower() for i in mall_world.build_blind_store()["items"]})
+        self.assertEqual(len(mall_world.TOUCH_TONE_CATEGORIES), 10)
+        self.assertEqual(t["kind"], mall_world.build_blind_store()["kind"])   # same department as Bright Path
+
     def test_adult_store_has_40(self):
         self.assertEqual(len(mall_world.build_adult_store()["items"]), 40)
 

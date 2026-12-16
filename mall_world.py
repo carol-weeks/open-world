@@ -426,6 +426,83 @@ BLIND_CATEGORIES = [
 ]
 
 # ---------------------------------------------------------------------------
+# 2.22.0: Touch and Tone, a second store only for blind and low vision shoppers: 200 products,
+# none of them the same as Bright Path's. (category, base price, sound, "20 products")
+# ---------------------------------------------------------------------------
+TOUCH_TONE_NAME = "Touch and Tone Blind Living Store"
+TOUCH_TONE_CATEGORIES = [
+    ("Fun and games", 20, "toy_squeak",
+     "Braille Bingo Set;Tactile Connect Four;Braille Sudoku Book;Talking Word Puzzle Game;Audio Escape Room Game;"
+     "Braille Rummy Tiles;Tactile Backgammon;Braille Yahtzee;Talking Hangman Game;Tactile Mancala Board;"
+     "Braille Crossword Book;Audio Mystery Party Game;Tactile Jigsaw with Raised Edges;Braille Go Fish Cards;"
+     "Talking Quiz Buzzer Set;Tactile Battleship;Audio Adventure Story Cards;Braille Trivia Cards;"
+     "Sound Memory Matching Game;Tactile Labyrinth Marble Maze"),
+    ("Toys for blind and low vision children", 18, "child_giggle",
+     "Jingle Bell Rattle Ball;Textured Sensory Ball Set;Talking Plush Puppy;Braille Alphabet Blocks;Tactile Shape Sorter;"
+     "Musical Activity Cube;Light-Up Vibrating Toy;Braille Name Puzzle;Talking Farm Animal Barn;Crinkle Texture Book;"
+     "Squeaky Textured Animals;Sound Tube Set;Braille Counting Bears;Talking Learning Globe for Kids;"
+     "Vibrating Sensory Pillow;Tactile Story Bag;Musical Walker Toy;Bell-Filled Bean Bags;Raised-Line Picture Cards;"
+     "Talking Toy Cash Register"),
+    ("Sports, outdoors and fitness", 40, "footstep",
+     "Beeping Kickball;Bell Basketball;Audible Frisbee;Tandem Bicycle;Running Guide Tether;Talking Fitness Tracker;"
+     "Beeping Base Set;Bell Volleyball;Showdown Table Tennis Set;Talking Exercise Bike;Tactile Yoga Mat;"
+     "Talking Jump Rope Counter;Audible Bowling Guide Rail;Beeping Swim Lane Marker;Tactile Golf Putting Guide;"
+     "Talking Hiking Pedometer;Audible Archery Target;Bell Hula Hoop;Talking Treadmill;Blindfold Goggles for Goalball"),
+    ("Smart home and talking gadgets", 60, "computer_on",
+     "Talking Thermostat;Talking Smoke Alarm;Talking Doorbell;Talking Caller ID Box;Voice-Controlled Light Bulbs;"
+     "Talking Weather Station;Talking Radio with Big Buttons;Talking Remote Control;Smart Plug with Voice;"
+     "Talking Air Quality Monitor;Vibrating Doorbell Alert;Talking Water Leak Alarm;Talking Indoor Thermometer;"
+     "Talking Package Scale;Smart Speaker Braille Stickers;Talking Night Light;Talking Fridge Alarm;"
+     "Voice-Activated Fan;Talking Humidity Meter;Talking Moon Phase Clock"),
+    ("Kitchen, cleaning and laundry", 20, "dishes",
+     "Talking Coffee Maker;Talking Air Fryer;Talking Rice Cooker;Tactile Spice Labels;Braille Recipe Cards;"
+     "Talking Can Opener;Beeping Kettle;Talking Pressure Cooker;Raised-Dot Stove Knobs;Tactile Washer Dial Overlay;"
+     "Talking Laundry Color Sorter;Braille Detergent Labels;Bell Dryer Alert;Talking Dishwasher Guide;"
+     "Tactile Dish Rack Markers;Long-Handled Sink Brush;Spill-Proof Pitcher;Talking Freezer Thermometer;"
+     "Tactile Food Storage Lids;Tactile Coffee Scoop Set"),
+    ("Getting around and travel", 45, "train",
+     "Talking Bus Stop Finder;Sonar Mobility Cane;Vibrating Obstacle Detector;Talking Travel Alarm;"
+     "Braille Passport Cover;Audible Suitcase Locator;Talking Luggage Scale;Tactile Airport Map Set;"
+     "Braille Hotel Room Labels;Talking Travel Converter;Beeping Car Finder;Tactile Subway Map;"
+     "Cane Tip Variety Pack;Glow Cane Wrap;Travel Cane Case;Talking Ride Share Button;"
+     "Braille Emergency Contact Card;Talking Street Crossing Trainer;Tactile Trail Markers;Weatherproof Cane Grip"),
+    ("Reading, writing and braille", 30, "page_turn",
+     "Braille Embosser for Home;Braille Pocket Slate;Electronic Braille Writer;Braille Greeting Card Kit;"
+     "Braille Journal;Braille Poetry Collection;Braille Children's Storybook;Braille Atlas;Braille Recipe Book;"
+     "Braille Hymnal;Braille Notepad;Braille Eraser;Braille Sticker Labels;Talking Bookmark;"
+     "Audio Book Subscription Card;Braille Diary with Lock;Braille Postcards;Braille Comic Book;"
+     "Braille Sheet Protectors;Braille Writing Starter Set"),
+    ("Crafts, music and hobbies", 25, "music_box",
+     "Tactile Knitting Kit;Braille Crochet Patterns;Talking Sewing Machine Guide;Self-Threading Needles;"
+     "Tactile Painting Kit;Scented Clay Set;Raised-Line Stencils;Tactile Bead Kit;Braille Guitar Chord Book;"
+     "Talking Guitar Tuner;Talking Metronome;Large Print Piano Stickers;Tactile Drum Pad;Braille Harmonica Book;"
+     "Talking Garden Moisture Meter;Tactile Seed Packets;Raised-Bed Garden Kit;Textured Pottery Tools;"
+     "Talking Model Kit;Audio Described Art Class"),
+    ("Beauty, health and self care", 25, "vitamins",
+     "Talking Hair Dryer Guide;Tactile Makeup Palette;Braille Lipstick Labels;Talking Body Fat Scale;"
+     "Talking Sleep Tracker;Tactile Nail Polish Guide;Talking Electric Toothbrush;Braille Perfume Labels;"
+     "Talking Hearing Test Kit;Tactile Shaving Guide;Talking Step Counter Bracelet;Vibrating Medication Alarm;"
+     "Braille Vitamin Organizer;Talking Ear Thermometer;Tactile Contact Lens Case;Talking Blood Sugar Log;"
+     "Large Print Health Journal;Magnifying Makeup Mirror with Light;Talking Massage Chair Remote;Tactile Spa Kit"),
+    ("Guide dogs, pets and gifts", 30, "pet_toy",
+     "Guide Dog Reflective Leash;Guide Dog Rain Coat;Guide Dog Booties;Guide Dog Cooling Vest;Guide Dog Travel Bowl;"
+     "Guide Dog ID Patch;Guide Dog Treat Pouch;Guide Dog Grooming Kit;Talking Pet Feeder;Bell Cat Collar;"
+     "Beeping Pet Toy Ball;Talking Pet Tracker;Braille Gift Card;Braille Christmas Ornament;Braille Jewelry Charm;"
+     "Braille Coffee Mug;Tactile Family Photo Frame;Braille Birthday Card Set;Talking Picture Frame;"
+     "Blind Pride Pin Set"),
+]
+
+
+def build_touch_tone_store():
+    items = []
+    for cat, base, sound, products in TOUCH_TONE_CATEGORIES:
+        for i, p in enumerate(_split(products)):
+            items.append({"name": p, "price": _price(base, i, 1.0), "desc": f"{cat.capitalize()}. Made for blind and low vision people.",
+                          "category": cat, "sound": sound})
+    return _store("touchtone", TOUCH_TONE_NAME, "Blind and low vision products", "chime", "none", items, "blind")
+
+
+# ---------------------------------------------------------------------------
 # Velvet Rose: an adults-only bedroom boutique (18 and older). Item names are tasteful.
 # ---------------------------------------------------------------------------
 ADULT_STORE_NAME = "Velvet Rose Adult Boutique (18 and over)"
@@ -542,6 +619,7 @@ def store_places():
     for m in MAIN_STREET:
         out[m[0]] = m[3]
     out["brightpath"] = "desk"
+    out["touchtone"] = "desk"
     out["velvetrose"] = "dresser"
     return out
 
@@ -582,7 +660,7 @@ def install(cl, home_life=None):
     cl._mall_world = True
     for s in cl.MALL_STORES + cl.TOWN_SHOPS:
         top_up(s)
-    cl.MALL_STORES.extend(build_mall_stores() + [build_blind_store(), build_adult_store()])
+    cl.MALL_STORES.extend(build_mall_stores() + [build_blind_store(), build_touch_tone_store(), build_adult_store()])
     cl.TOWN_SHOPS.extend(build_main_street())
     if home_life is not None:
         home_life.STORE_PLACES.update(store_places())

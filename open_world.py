@@ -482,7 +482,7 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 
-New in 2.22.0: every one of the 160 mall stores sells its own 40 products, each store with its own specialty (6,400 different products). New mall sounds from real recordings; on the Mall tab press Walk around the mall (Alt+O) to hear the escalator, the fountain, the coffee shop, registers and shoppers. Christmas at the mall, November 20 to January 6 (change it in Settings): decorations, Christmas carols in the background, Visit Santa, the bell ringer and gift wrapping. Which carol is playing (Alt+P) says the song. The carols and sounds are uncompressed WAV.
+New in 2.22.0: every one of the 160 mall stores sells its own 40 products, each store with its own specialty (6,400 different products). New Touch and Tone Blind Living Store: 200 products only for blind and low vision people, from games and toys to talking gadgets, travel, braille, crafts and guide dog gear, in the Blind and low vision products department. New mall sounds from real recordings; on the Mall tab press Walk around the mall (Alt+O) to hear the escalator, the fountain, the coffee shop, registers and shoppers. Christmas at the mall, November 20 to January 6 (change it in Settings): decorations, Christmas carols in the background, Visit Santa, the bell ringer and gift wrapping. Which carol is playing (Alt+P) says the song. The carols and sounds are uncompressed WAV.
 
 New in 2.21.2: the built-in player Carol is now called Amy. If Carol was your friend or spouse, Amy is now.
 
