@@ -30,10 +30,10 @@ GREETINGS = {
   "Pop the hood and say ahh.",
   "Our mechanics can fix anything. Except Mondays."
  ],
- "school": [
-  "Welcome to driving school! Ten and two, my friend. Ten and two.",
-  "Class is in session. Please do not honk at the teacher.",
-  "Driving school! Where the cones are orange and the instructors are nervous."
+ "delivery": [
+  "Hungry? Pizza, tacos and sushi are one tap away. Your couch thanks you.",
+  "Need a ride? Uber and Lyft are standing by. No parallel parking required.",
+  "Food, rides and side hustles! Five stars for showing up."
  ],
  "home": [
   "Welcome home! The couch has been waiting for you.",
@@ -216,4 +216,4 @@ GREETINGS = {
   "Welcome to help. Even the best drivers read the manual sometimes."
  ]
 }
-RECORDED = {"drive": [False, False, False], "jobs": [False, False, False], "workday": [False, False, False], "garage": [False, False, False], "dealership": [False, False, False], "mechanic": [False, False, False], "school": [False, False, False], "home": [False, False, False], "office": [False, False, False], "kitchen": [False, False, False], "gym": [False, False, False], "store": [False, False, False], "mall": [False, False, False], "combat": [False, False, False], "friends": [False, False, False], "notifications": [False, False, False], "streak": [False, False, False], "pregnancy": [False, False, False], "build": [False, False, False], "pets": [False, False, False], "classes": [False, False, False], "journal": [False, False, False], "lifepulse": [False, False, False], "family": [False, False, False], "children": [False, False, False], "daycare": [False, False, False], "playground": [False, False, False], "church": [False, False, False], "town": [False, False, False], "blindschool": [False, False, False], "restaurants": [False, False, False], "travel": [False, False, False], "fun": [False, False, False], "library": [False, False, False], "marina": [False, False, False], "arcade": [False, False, False], "jail": [False, False, False], "court": [False, False, False], "bank": [False, False, False], "map": [False, False, False], "stats": [False, False, False], "settings": [False, False, False], "help": [False, False, False]}
+RECORDED = {"drive": [False, False, False], "jobs": [False, False, False], "workday": [False, False, False], "garage": [False, False, False], "dealership": [False, False, False], "mechanic": [False, False, False], "delivery": [False, False, False], "home": [False, False, False], "office": [False, False, False], "kitchen": [False, False, False], "gym": [False, False, False], "store": [False, False, False], "mall": [False, False, False], "combat": [False, False, False], "friends": [False, False, False], "notifications": [False, False, False], "streak": [False, False, False], "pregnancy": [False, False, False], "build": [False, False, False], "pets": [False, False, False], "classes": [False, False, False], "journal": [False, False, False], "lifepulse": [False, False, False], "family": [False, False, False], "children": [False, False, False], "daycare": [False, False, False], "playground": [False, False, False], "church": [False, False, False], "town": [False, False, False], "blindschool": [False, False, False], "restaurants": [False, False, False], "travel": [False, False, False], "fun": [False, False, False], "library": [False, False, False], "marina": [False, False, False], "arcade": [False, False, False], "jail": [False, False, False], "court": [False, False, False], "bank": [False, False, False], "map": [False, False, False], "stats": [False, False, False], "settings": [False, False, False], "help": [False, False, False]}

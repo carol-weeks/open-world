@@ -269,17 +269,44 @@ def run(win):
                     if q[0] in question:
                         return options.index(q[1])
             return 0
-        win.notebook.set_current_page(win.notebook.page_num(win.pages["school"]))
+        # 2.24.0: no Driving School tab; everyone has a Driver's License and a CDL.
+        check("school" not in win.pages and fw.has_license(win.data, "drivers") and win.data["school"]["cdl"],
+              "everyone has a driver's license and a CDL")
         win.data["money"] = 5000000
-        answers.extend([right_answer] * 6)
-        check(win.run_license_test("drivers", 100) and fw.has_license(win.data, "drivers"), "driver's license: " + status(win))
-        def wrong_answer(question, options):
-            return (right_answer(question, options) + 1) % 4
-        answers.extend([right_answer] * 3 + [wrong_answer] * 3)
-        check(not win.run_license_test("cdl") and not win.data["school"]["cdl"], "3 of 6 fails the CDL")
-        answers.extend([right_answer] * 4 + [wrong_answer] * 2)
-        check(win.run_license_test("cdl") and win.data["school"]["cdl"], "4 of 6 earns the CDL: " + status(win))
-        check(any("Written Test" in r for r in labels(win.school_list)), "school lists the written tests")
+        # 2.24.0: Food Delivery, Uber and Lyft (timers run at once here).
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["delivery"]))
+        real_timeout = ow.GLib.timeout_add
+        ow.GLib.timeout_add = lambda ms, fn, *a: fn(*a)
+        try:
+            win._daily()["hunger"] = 10
+            win.food_place_combo.set_active(3)
+            win.food_list.select_row(win.food_list.get_row_at_index(0))
+            check(win.order_food() and win._daily()["hunger"] > 10 and "Burger Barn" in status(win), "food delivery: " + status(win))
+            win.data["home"]["inside"] = False
+            win.data["home"]["locked"] = True
+            win._daily()["commute"].update({"place": "home", "stage": "inside"})
+            win.ride_combo.set_active(3)
+            win.ride_dest_combo.set_active(2)
+            check(win.book_ride() and win._daily()["commute"]["place"] == "gym", "Lyft ride to the gym: " + status(win))
+            m = win.data["money"]
+            win.gig_combo.set_active(0)
+            check(win.start_gig(True) and win.data["money"] > m and win.trip is None, "quick Uber trip pays: " + status(win))
+        finally:
+            ow.GLib.timeout_add = real_timeout
+        win.gig_combo.set_active(2)
+        check(win.start_gig(False) and win.trip and win.trip.job.get("gig") == "ubereats", "Uber Eats trip starts")
+        m = win.data["money"]
+        for _ in range(60000):
+            if win.trip is None:
+                break
+            events = []
+            win.trip.update(0.1, events)
+            win.handle_events(events)
+        check(win.trip is None and win.data["money"] > m and win.data["rides_food"]["gigs"].get("ubereats") == 1,
+              "the car drives the Uber Eats order itself and you are paid: " + status(win))
+        owned = {ow.TRUCKS[i][0] for i in win.data["owned"]}
+        check({"Chevy Camaro", "Cadillac DeVille", "Dodge Viper", "1967 Chevy Impala", "Chevy Nova"} <= owned,
+              "free cars in the garage")
         # Library, with a pretend internet connection.
         meta = {"metadata": {"identifier": fw.SHELF[0]["id"]}, "files": [
             {"name": f"c{i}.mp3", "format": "VBR MP3", "title": f"Chapter {i}", "track": f"{i}/3", "length": "300"} for i in (1, 2, 3)]}

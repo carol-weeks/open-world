@@ -22,7 +22,7 @@ class DailyLifeTests(unittest.TestCase):
             self.assertFalse(dl.for_sale(i, [0]))
             self.assertTrue(dl.for_sale(i, [0, i]))      # you keep a big rig you already own
         self.assertTrue(any(t[0] == "Family Sedan" for t in ow.TRUCKS))
-        self.assertEqual(ow.vehicle_sound_kind(len(ow.TRUCKS) - 1 - len(ow.world_more.VEHICLES)), "ford")
+        self.assertEqual(ow.vehicle_sound_kind(len(ow.TRUCKS) - 1 - len(ow.world_more.VEHICLES) - len(ow.rides_food.FREE_CARS)), "ford")
 
     def test_commute_in_order(self):
         d = self.d

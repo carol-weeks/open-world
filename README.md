@@ -32,6 +32,15 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.24.0: food delivery, Uber and Lyft, and free cars
+
+- Everyone has a Driver's License and a CDL, so the Driving School tab is gone. The boating and ship captain tests are still at the Marina.
+- New Food Delivery, Uber and Lyft tab (Alt+L):
+  - Order food from 12 delivery restaurants: pizza, Chinese, tacos, burgers, sushi, fried chicken, Italian, Indian, subs, breakfast, desserts and salads. It comes to your door and fills you up.
+  - Book an Uber (UberX, Uber Comfort, Uber Black) or Lyft (Standard, XL, Lux) ride to work, home, the gym, the mall and more.
+  - Optional job: drive for Uber or Lyft, or deliver food for Uber Eats. No interview. Every trip drives itself: Take a trip to hear the whole drive, or Quick trip. You earn the fare and a tip, and riders rate you.
+- Everyone gets a Chevy Camaro, a Cadillac DeVille, a Dodge Viper, a 1967 Chevy Impala and a Chevy Nova in the garage, parked at home. Old saves get them too.
+
 ## New in 2.23.0: every drive drives itself
 
 - There is no manual driving any more. Trips to work, home and other places, the driving school lessons and the CDL road test all drive themselves from start to destination.
@@ -122,7 +131,7 @@ Every one of the 259 sounds is now full quality: 44.1 kHz, 16-bit, uncompressed 
 - **Library** (Alt+4): free audiobooks from LibriVox: a bookshelf of 33 classics, or search any title or author. Bookmarks for every player, and books keep playing while you play.
 - **Marina and Yacht Club** (Alt+5): 14 boats and ships from kayaks to a superyacht; take them out for work or fun. Boating and Ship Captain's License written tests.
 - **Arcade** (Alt+6): four games played by sound (Sound Whack, Tone Memory, Stop the Climb, Skee-Ball), tickets and a prize counter.
-- **Driving School**: Driver's License and CDL written tests, 6 questions, 4 right to pass.
+- **Licenses**: since 2.24.0 everyone has a Driver's License and a CDL. The boating and captain written tests are at the Marina, 6 questions, 4 right to pass.
 - **Mall**: a liquor store and a day spa; every store is fully stocked.
 - New real recordings at 44.1 kHz (sources in `sounds/SOURCES.md`).
 

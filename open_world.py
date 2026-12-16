@@ -56,6 +56,7 @@ import christmas
 import holidays  # noqa: E402
 import world_more  # noqa: E402
 import greetings  # noqa: E402
+import rides_food  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -120,6 +121,9 @@ def vehicle_sound_kind(idx):
     """Return 'truck', 'chevy', 'ford', 'corvette' or 'car' for vehicle index idx,
     or 'veh_<id>' for the 40 Car Dealership vehicles, which each have their own engine."""
     if 0 <= idx < len(TRUCKS):
+        free = rides_food.sound_kind(TRUCKS[idx][0])
+        if free:
+            return free
         vid = world_more.sound_id_for_name(TRUCKS[idx][0])
         if vid:
             return "veh_" + vid
@@ -471,7 +475,7 @@ C: check wanted level and handcuffs.  8: list every key.
 M: sound on or off.  E: engine sound on or off.
 V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
-Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Driving School, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Daily Journal and Life, Town Plaza, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
+Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Food Delivery Uber and Lyft, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Daily Journal and Life, Town Plaza, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
 Alt+1: Restaurants, Bars and Clubs.  Alt+2 or Alt+P: Airport, Plane, Train and Bus.  Alt+3: Music and Movies.
 
 Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.  Alt+7: Family.  Alt+8: Church.
@@ -480,6 +484,8 @@ On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D d
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.24.0: everyone has a Driver's License and a CDL, so the Driving School tab is gone. New Food Delivery, Uber and Lyft tab (Alt+L): order food from 12 delivery restaurants, book an Uber or Lyft ride, or take the optional job driving for Uber or Lyft or delivering for Uber Eats. Every trip drives itself; choose Take a trip to hear the whole drive, or Quick trip. Everyone also gets a Chevy Camaro, a Cadillac DeVille, a Dodge Viper, a 1967 Chevy Impala and a Chevy Nova in the garage, parked at home.
 
 New in 2.23.0: no more manual driving. Every drive drives itself from where you are to where you are going: trips to work, home and other places, driving school lessons and the CDL road test. Your vehicle keeps to the right lane and the speed limit, stops at red lights, slows down for traffic, pulls in for fuel when the tank is low, and stops when you arrive. On the Drive tab press Drive there (D) to hear the whole drive, or Quick drive (A) to get there in a few seconds. The number keys still tell you speed, fuel, distance and more, and P still pauses.
 
@@ -529,7 +535,7 @@ New in 2.14.0:
 Library (Alt+4): listen to free audiobooks read by people, from LibriVox. Choose a book from the bookshelf of 33 classics, or type any title or author and press Enter to search thousands more. Open a book, choose a chapter and press Enter. Buttons: Play or pause, Resume my bookmark, Back or Forward 30 seconds, Previous or Next chapter, Where am I, and Stop. The book keeps playing while you play the rest of the game, the next chapter starts by itself, and every player keeps their own bookmarks. Needs an internet connection.
 Marina and Yacht Club (Alt+5): buy kayaks, paddleboards, jet skis, fishing boats, pontoons, sailboats, speedboats, cabin cruisers, yachts, fishing trawlers, tugboats, ferries, cargo ships and superyachts. Take your boat out for a work trip to earn money, or for fun: a sunset cruise, a picnic on Gull Island, a swim, fishing, or dolphin watching. Motorboats need a Boating License and yachts and ships need a Ship Captain's License; both are written tests here. Large boats and ships dock at the yacht club. The marina has jobs too.
 Arcade (Alt+6): buy tokens and play Sound Whack, Tone Memory, Stop the Climb and Skee-Ball, all by sound, with the screen showing what you hear. Use the buttons or the keys 1, 2, 3 and Space. Win tickets and trade them at the prize counter.
-Driving School (Alt+L): the Driver's License and the CDL are now written tests: 6 multiple-choice questions, get 4 right. No driving needed. The driving lessons and road test are still there for practice.
+Food Delivery, Uber and Lyft (Alt+L): order food from 12 delivery restaurants and it comes to your door; book an Uber or Lyft ride to work, home and other places; or take the optional job and drive for Uber or Lyft or deliver for Uber Eats. Every trip drives itself. The Driving School is gone: everyone has a Driver's License and a CDL.
 Mall (Alt+A): a liquor store and a day spa, and every store now has many more products on its shelves.
 
 New in 2.13.0, Livestock Market:
@@ -1481,6 +1487,8 @@ def grant_money(d):
 def new_save():
     d = _new_save()
     daily_life.ensure(d)
+    rides_food.give_everyone(d, TRUCKS)
+    rides_food.ensure(d)
     return d
 
 
@@ -1571,6 +1579,9 @@ def load_save():
     data["city_life"]["interviews"].setdefault("failed", 0)
     daily_life.ensure(data)
     rename_built_in_player(data)
+    # 2.24.0: everyone has a Driver's License, a CDL and the free cars.
+    rides_food.give_everyone(data, TRUCKS)
+    rides_food.ensure(data)
     return data
 
 
@@ -2257,6 +2268,8 @@ fun_world.merge_into_game(sys.modules[__name__])
 # 2.17.0: no more deliveries or CDL trucking; everyday cars, IT jobs, the YEAH! Store and more stock.
 daily_life.merge_into_game(sys.modules[__name__], city_life)
 world_more.extend_vehicles(TRUCKS)
+# 2.24.0: a Cadillac, a Dodge Viper, a 1967 Impala and a Nova for everyone (always last, so saves keep their numbers).
+rides_food.extend_vehicles(TRUCKS)
 mall_world.install(city_life, home_life)
 home_life.install(city_life)
 
@@ -7062,7 +7075,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             ("workday", "Work Day (Ctrl+W)", self.build_workday),
             ("garage", "_Garage", self.build_garage),
             ("dealership", "Car Dealership", self.build_dealership), ("mechanic", "Mechanic (_9)", self.build_mechanic),
-            ("school", "Driving Schoo_l", self.build_school),
+            ("delivery", "Food De_livery, Uber & Lyft", self.build_delivery),
             ("home", "H_ome", lambda: self._wrap_home(self.build_home())), ("office", "Home Office (Ctrl+O)", self.build_office),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
             ("store", "Stor_e", self.build_store),
@@ -7463,6 +7476,14 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
     def abandon(self):
         if not self.trip:
             return self.say("You are not driving.")
+        if self.trip.job.get("gig"):
+            who = self.trip.job["rider"]
+            self.data["fuel"] = self.trip.fuel
+            self.trip = None
+            self.sound.silence()
+            self.save()
+            self.refresh_all()
+            return self.say(f"You cancel the trip. {who} gets another driver. No pay this time.")
         if self.trip.job.get("commute"):
             self.data["fuel"] = self.trip.fuel
             self.data["damage"] = min(100, self.data["damage"] + self.trip.damage_truck)
@@ -7490,159 +7511,167 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.refresh_all()
         self.say(f"Job abandoned. You paid a {money(fee)} fee and drove back to {self.data['city']}.")
 
-    # ---- Driving School page ---------------------------------------------
-    def build_school(self):
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)
-        self.school_title = Gtk.Label(xalign=0)
-        self.school_title.get_style_context().add_class("title")
-        box.pack_start(self.school_title, False, False, 0)
-        self.school_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
-        box.pack_start(self.school_info, False, False, 0)
-        self.school_list = Gtk.ListBox()
-        name_widget(self.school_list, "Driving school lessons",
-                    "Use the arrow keys to choose a lesson or exam, then press Enter or Start")
-        self.school_list.connect("row-activated", lambda _l, _r: self.start_school_selected())
-        sc = Gtk.ScrolledWindow(vexpand=True)
-        sc.add(self.school_list)
-        box.pack_start(sc, True, True, 0)
-        row = Gtk.Box(spacing=8)
-        row.pack_start(big_button("_Start selected", "Begin the chosen driving lesson or exam",
-                                  self.start_school_selected), False, False, 0)
-        box.pack_start(row, False, False, 0)
-        return box
+    # ---- 2.24.0: Food Delivery, Uber and Lyft page -----------------------------
+    def build_delivery(self):
+        sc_win, box = self._page_box("deliv_title", "deliv_info")
+        self._heading(box, "Order food delivery to your door:")
+        self.food_place_combo, _ = self._combo(
+            box, "Restaurant:", [f"{p['name']} ({p['kind']})" for p in rides_food.FOOD_PLACES],
+            "Choose a restaurant that delivers")
+        self.food_place_combo.connect("changed", lambda _c: (self.refresh_delivery(), self._section_sound("mall_food_court")))
+        self.food_list = self._list(box, "Menu", "Choose something to eat, then press Enter or Order delivery",
+                                    140, self.order_food)
+        self._button_row(box, [("_Order delivery", "Pay, and a driver brings it to your door", self.order_food)])
+        self._heading(box, "Get a ride with Uber or Lyft:")
+        self.ride_combo, _ = self._combo(box, "Ride:", [f"{r['name']}. {r['about']}" for r in rides_food.RIDE_OPTIONS],
+                                         "Choose Uber or Lyft and the kind of car")
+        self.ride_dest_combo, _ = self._combo(box, "Ride to:", [n for _k, n in daily_life.DESTINATIONS],
+                                              "Where the driver takes you")
+        for c in (self.ride_combo, self.ride_dest_combo):
+            c.connect("changed", lambda _c: self.refresh_delivery())
+        self.ride_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.ride_label, False, False, 0)
+        self._button_row(box, [("_Book the ride", "A driver picks you up and drives you there", self.book_ride)])
+        self._heading(box, "Optional job: drive for Uber or Lyft, or deliver food for Uber Eats. Your car drives itself:")
+        self.gig_combo, _ = self._combo(box, "Work for:", [g["name"] for g in rides_food.GIGS],
+                                        "Choose who to drive for. No interview needed")
+        self.gig_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.gig_label, False, False, 0)
+        self._button_row(box, [
+            ("_Take a trip", "Accept the next request and hear the whole drive", lambda: self.start_gig(False)),
+            ("_Quick trip", "Accept the next request; you are there in a few seconds", lambda: self.start_gig(True)),
+        ])
+        return sc_win
 
-    def school_row_text(self, item):
-        sc = self.data["school"]
-        if item["kind"] == "license":
-            done = fun_world.has_license(self.data, item["license"])
-        elif item["id"] == "cdl":
-            done = sc.get("cdl", False)
-        else:
-            done = item["id"] in sc.get("lessons", [])
-        status = "Passed" if done else f"First-pass bonus {money(item['reward'])}"
-        return f"{item['title']} ({status}). {item['desc']}"
-
-    def refresh_school(self):
-        sc = self.data["school"]
-        lic_txt = "Driver's License" if fun_world.has_license(self.data, "drivers") else "No Driver's License"
-        self.school_title.set_text(f"Driving School  -  {lic_txt}  -  {money(self.data['money'])}")
-        done_n = len(sc.get("lessons", []))
-        self.school_info.set_text(
-            f"Practice driving with no repair bills. "
-            f"Driving lessons completed: {done_n} of 3 (practice, not required). "
-            "The Driver's License written test has 6 multiple-choice questions; get 4 right to earn your license.")
-        for c in self.school_list.get_children():
-            self.school_list.remove(c)
-        for item in SCHOOL_LESSONS:
-            text = self.school_row_text(item)
-            lab = Gtk.Label(label=text, xalign=0, wrap=True, margin=8)
-            row = Gtk.ListBoxRow()
-            row.add(lab)
-            name_widget(row, text)
-            self.school_list.add(row)
-        self.school_list.show_all()
-        first = self.school_list.get_row_at_index(0)
-        if first:
-            self.school_list.select_row(first)
-
-    def start_school_selected(self):
-        if self.trip:
-            return self.say("Finish or end your current drive first.")
-        row = self.school_list.get_selected_row()
-        if row is None:
-            return self.say("Choose a lesson or exam first.")
-        item = SCHOOL_LESSONS[row.get_index()]
-        if item["kind"] == "license":
-            self.run_license_test(item["license"], item["reward"])
-        else:
-            self.start_school_drive(item)
-
-    def start_school_drive(self, item):
-        if not self.check_not_handcuffed():
+    def refresh_delivery(self):
+        if not hasattr(self, "food_list"):
             return
-        school_stats = dict(self.truck_stats(), tank=160)
-        fuel = 95.0 if item["id"] == "l3" else 160.0
-        job = {
-            "to": "Driving School Yard",
-            "km": item["km"],
-            "cargo": item["title"],
-            "class": 1,
-            "pay": item["reward"],
-            "weight": 0.10,
-            "fragile": False,
-            "hazard": False,
-            "deadline": 600,
-            "school": item,
-        }
-        self.trip = Trip(job, school_stats, self.data["settings"], fuel)
-        self.paused = False
-        self.notebook.set_current_page(0)
-        self.road.grab_focus()
-        if self.snd():
-            self.sound.engine_start("truck")
-        self.say(f"Starting {item['title']}, {item['km']} km. "
-                 f"The school truck drives itself. Listen to the road, and press 1 for speed or 6 for the next sign.")
-        self.refresh_all()
+        rides_food.ensure(self.data)
+        hunger = daily_life.hunger_words(self._daily()["hunger"])
+        self.deliv_title.set_text(f"Food Delivery, Uber and Lyft  -  {money(self.data['money'])}")
+        here = daily_life.place_name(self._daily()["commute"]["place"], self._employer())
+        self.deliv_info.set_text(f"You feel {hunger}. You are at {here}. Everyone has a Driver's License, "
+                                 "so you can also drive for Uber, Lyft or Uber Eats.")
+        p = rides_food.FOOD_PLACES[max(0, self.food_place_combo.get_active())]
+        rows = []
+        for name, price, _h in p["items"]:
+            total = rides_food.food_total(price)[4]
+            rows.append(f"{name}: ${price:,.2f}. With delivery, fees and tip ${total:,.2f}.")
+        self._fill_list(self.food_list, rows)
+        r = rides_food.RIDE_OPTIONS[max(0, self.ride_combo.get_active())]
+        dest, dname = daily_life.DESTINATIONS[max(0, self.ride_dest_combo.get_active())]
+        km = daily_life.COMMUTE_KM.get(dest, 3.0)
+        self.ride_label.set_text(f"{r['name']} to {daily_life.place_name(dest, self._employer())}, {km:.1f} km: "
+                                 f"${rides_food.ride_price(r['id'], km):,.2f}.")
+        self.gig_label.set_text(rides_food.gig_summary(self.data))
 
-    def run_written_exam(self, item):
-        score = 0
-        for idx, (q, choices, correct, why) in enumerate(CDL_QUESTIONS, start=1):
-            dlg = Gtk.Dialog(title=f"CDL Written Exam - Question {idx} of {len(CDL_QUESTIONS)}",
-                             transient_for=self, modal=True)
-            dlg.add_button("_Submit answer", Gtk.ResponseType.OK)
-            dlg.add_button("_Cancel exam", Gtk.ResponseType.CANCEL)
-            box = dlg.get_content_area()
-            box.set_spacing(8)
-            box.set_border_width(12)
-            qlab = Gtk.Label(label=f"Question {idx} of {len(CDL_QUESTIONS)}: {q}", xalign=0, wrap=True)
-            qlab.set_can_focus(True)
-            box.pack_start(qlab, False, False, 0)
-            radios = []
-            first_r = None
-            for choice in choices:
-                r = Gtk.RadioButton.new_with_label_from_widget(first_r, choice)
-                if first_r is None:
-                    first_r = r
-                name_widget(r, choice)
-                box.pack_start(r, False, False, 0)
-                radios.append(r)
-            dlg.set_default_response(Gtk.ResponseType.OK)
-            dlg.show_all()
-            self.say(f"Question {idx} of {len(CDL_QUESTIONS)}. {q}")
-            resp = dlg.run()
-            picked = next((i for i, r in enumerate(radios) if r.get_active()), 0)
-            dlg.destroy()
-            if resp != Gtk.ResponseType.OK:
-                return self.say("CDL written exam cancelled.")
-            if picked == correct:
-                score += 1
-                if self.snd():
-                    self.sound.chime()
-                self.say(f"Correct! {why}")
-            else:
-                if self.snd():
-                    self.sound.warning()
-                self.say(f"Not quite. {why}")
-        passed = score >= 5
-        msg = f"CDL Written Exam finished: {score} of {len(CDL_QUESTIONS)} correct."
-        if passed:
-            if not self.data["school"].get("written"):
-                self.data["school"]["written"] = True
-                self.data["money"] += item["reward"]
-                msg += f" You passed and earned a {money(item['reward'])} study bonus!"
-            else:
-                msg += " You passed again!"
-            if self.snd():
-                self.sound.fanfare()
-                self.sound.later(1000, self.sound.cash)
-                self.sound.later(1400, lambda: self.sound.effect_named("applause"))
-        else:
-            msg += " You need 5 correct to pass. Try again anytime."
-            if self.snd():
-                self.sound.warning()
+    def order_food(self):
+        p = rides_food.FOOD_PLACES[max(0, self.food_place_combo.get_active())]
+        row = self.food_list.get_selected_row()
+        if row is None:
+            return self.say("Choose something from the menu first.")
+        ok, msg, order = rides_food.order_food(self.data, p["id"], row.get_index())
+        if not ok:
+            return self.say(msg)
+        if self.snd():
+            self.sound.effect_named("phone_dial", 0.5)
+            self.sound.later(1500, lambda: self.sound.effect_named("notification", 0.6))
         self.save()
         self.refresh_all()
         self.say(msg)
+
+        def arrive():
+            text = rides_food.deliver(self.data, order)
+            if self.snd():
+                self.sound.effect_named("ding", 0.7)
+                self.sound.later(900, lambda: self.sound.effect_named("door_open", 0.6))
+                self.sound.later(2200, lambda: self.sound.effect_named("eat_meal", 0.6))
+            self.save()
+            self.refresh_all()
+            self.say(text)
+            return False
+        GLib.timeout_add(9000, arrive)
+        return True
+
+    def book_ride(self):
+        if self.trip:
+            return self.say("You are driving. End the drive first.")
+        if not self.check_not_handcuffed():
+            return False
+        r = rides_food.RIDE_OPTIONS[max(0, self.ride_combo.get_active())]
+        dest = daily_life.DESTINATIONS[max(0, self.ride_dest_combo.get_active())][0]
+        c = self._daily()["commute"]
+        name = daily_life.place_name(dest, self._employer())
+        if dest == c["place"]:
+            return self.say(f"You are already at {name}.")
+        if dest == "work" and not self.data["employment"].get("hired"):
+            return self.say("You do not have a job yet. Get hired on the Jobs tab (Alt+J) first.")
+        if c["place"] == "home" and c["stage"] == "inside" and not self.check_home_door():
+            return False
+        ok, msg = rides_food.take_ride(self.data, r["id"], dest, daily_life.COMMUTE_KM.get(dest, 3.0), name)
+        if not ok:
+            return self.say(msg)
+        self._play_seq([("car_door_out", 0), ("seat_belt", 1800)])
+        if self.snd():
+            self.sound.later(2600, lambda: self.sound.engine(45, 0.4, self.data["settings"]["engine"], "car"))
+            self.sound.later(4500, lambda: self.sound.engine(60, 0.3, self.data["settings"]["engine"], "car"))
+            self.sound.later(6500, lambda: self.sound.engine(0, 0, False, "car"))
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+
+        def there():
+            text = rides_food.ride_arrive(self.data, dest, name)
+            self._play_seq([("car_door_in", 0), ("footstep", 900), ("footstep_2", 1350), ("door_open", 1900)])
+            self.save()
+            self.refresh_all()
+            self.say(text)
+            return False
+        GLib.timeout_add(7000, there)
+        return True
+
+    def start_gig(self, quick):
+        if self.trip:
+            return self.say("You are already driving.")
+        if not self.check_not_handcuffed():
+            return False
+        if self.data["fuel"] < 2:
+            return self.say("Your tank is nearly empty. Press Buy fuel on the Drive tab first.")
+        gig = rides_food.GIGS[max(0, self.gig_combo.get_active())]
+        job = rides_food.make_gig(gig["id"])
+        intro = rides_food.gig_intro(job)
+        if self.snd():
+            self.sound.effect_named("notification", 0.6)
+        if quick:
+            self.data["fuel"] = max(0, self.data["fuel"] - job["km"] * self.truck_stats()["lpk"] * 0.1)
+            if self.snd():
+                kind = self.active_sound_kind()
+                self.sound.later(800, lambda: self.sound.engine(45, 0.5, self.data["settings"]["engine"], kind))
+                self.sound.later(3500, lambda: self.sound.engine(70, 0.3, self.data["settings"]["engine"], kind))
+                self.sound.later(6000, lambda: self.sound.engine(0, 0, False, kind))
+            self.say(intro + " Quick trip: your car drives itself there.")
+
+            def done():
+                self.data["stats"]["km"] += job["km"]
+                text = rides_food.finish_gig(self.data, job)
+                if self.snd():
+                    self.sound.air_brake()
+                    self.sound.later(700, self.sound.cash)
+                self.save()
+                self.refresh_all()
+                self.say(text)
+                return False
+            GLib.timeout_add(6800, done)
+            return True
+        self.trip = Trip(job, self.truck_stats(), self.data["settings"], self.data["fuel"])
+        self.trip.rain = False if random.random() < 0.7 else self.trip.rain
+        self.paused = False
+        self.notebook.set_current_page(0)
+        self.road.grab_focus()
+        self.sound.hush()
+        self.say(intro + " Your car drives itself there. Press 3 for the distance left, 6 for the next sign, or P to pause.")
+        self.refresh_all()
+        return True
 
     # ---- Garage page -----------------------------------------------------
     def build_garage(self):
@@ -10110,7 +10139,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.refresh_jobs()
         self.refresh_garage()
         self.refresh_plane()
-        self.refresh_school()
+        self.refresh_delivery()
         self.refresh_home()
         self.refresh_store()
         self.refresh_mall()
@@ -12351,6 +12380,24 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
     def finish_trip(self):
         t = self.trip
         job = t.job
+        if job.get("gig"):
+            self.data["fuel"] = t.fuel
+            self.data["damage"] = min(100, self.data["damage"] + t.damage_truck)
+            self.data["stats"]["km"] += job["km"]
+            self.data["stats"]["fines"] += t.fines
+            self.data["money"] -= t.fines
+            self.trip = None
+            self.sound.silence()
+            text = rides_food.finish_gig(self.data, job, t.fines)
+            if t.fines:
+                text += f" Fines {money(t.fines)}."
+            if self.data["settings"]["sounds"]:
+                self.sound.air_brake()
+                self.sound.later(800, self.sound.cash)
+            self.save()
+            self.refresh_all()
+            self.say(text)
+            return
         if job.get("commute"):
             self.data["fuel"] = t.fuel
             self.data["damage"] = min(100, self.data["damage"] + t.damage_truck)
