@@ -427,7 +427,8 @@ PHONE_CONTACTS = [
 ]
 
 DEFAULT_PLAYERS = [
-    {"name": "Carol", "city": "Cedar Falls", "vehicle": "Road Hauler", "status": "Hauling timber online"},
+    # 2.21.2: the built-in player once called Carol is Amy (Josh asked); old saves are moved over.
+    {"name": "Amy", "city": "Cedar Falls", "vehicle": "Road Hauler", "status": "Hauling timber online"},
     {"name": "Chase", "city": "Ironport", "vehicle": "Corvette Stingray", "status": "Cruising the highway"},
     {"name": "Ray", "city": "Maple Ridge", "vehicle": "Highway King", "status": "At the truck yard"},
     {"name": "Maya", "city": "Sunvale", "vehicle": "Ford F-150", "status": "Shopping at the store"},
@@ -479,6 +480,8 @@ On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D d
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.21.2: the built-in player Carol is now called Amy. If Carol was your friend or spouse, Amy is now.
 
 New in 2.21.0: a funny greeting when you walk into each tab, like the Store, your Home or the Bank. Each tab has three that take turns. It waits a moment so your screen reader says the tab first, stays quiet when you move through tabs quickly, and does not repeat in the same tab for two minutes. Turn greetings off in Settings.
 
@@ -1566,7 +1569,39 @@ def load_save():
     data["city_life"]["interviews"].setdefault("passed", 0)
     data["city_life"]["interviews"].setdefault("failed", 0)
     daily_life.ensure(data)
+    rename_built_in_player(data)
     return data
+
+
+# 2.21.2: built-in players that were renamed: old name -> new name.
+RENAMED_PLAYERS = {"Carol": "Amy"}
+
+
+def _joined_names():
+    try:
+        with open(PLAYERS_FILE) as f:
+            return {p.get("name") for p in json.load(f) if isinstance(p, dict) and "joined" in p}
+    except (OSError, ValueError):
+        return set()
+
+
+def rename_built_in_player(data):
+    """Move friends, spouse, friend requests and players seen from a built-in player's old
+    name to the new one, unless someone on this computer really plays under the old name."""
+    real = _joined_names()
+    for old, new in RENAMED_PLAYERS.items():
+        if old in real or old == data.get("driver"):
+            continue
+        swap = lambda n: new if n == old else n  # noqa: E731
+        data["friends"] = list(dict.fromkeys(swap(n) for n in data.get("friends", [])))
+        if data.get("spouse") == old:
+            data["spouse"] = new
+        for k in ("sent", "received"):
+            fr = data.get("friend_requests", {})
+            if isinstance(fr.get(k), list):
+                fr[k] = list(dict.fromkeys(swap(n) for n in fr[k]))
+        if isinstance(data.get("seen_players"), list):
+            data["seen_players"] = list(dict.fromkeys(swap(n) for n in data["seen_players"]))
 
 
 def load_players(driver_name, city, truck_name):
@@ -1579,7 +1614,9 @@ def load_players(driver_name, city, truck_name):
         roster = []
     by_name = {p["name"]: p for p in DEFAULT_PLAYERS if isinstance(p, dict) and p.get("name")}
     for p in roster:
-        if isinstance(p, dict) and p.get("name"):
+        # Built-in players (no "joined") always come from DEFAULT_PLAYERS, so a renamed one
+        # (Carol, now Amy) does not linger from an older players.json.
+        if isinstance(p, dict) and p.get("name") and "joined" in p:
             by_name[p["name"]] = p
     if driver_name:
         joined = by_name.get(driver_name, {}).get("joined") or today_str()
@@ -1601,7 +1638,7 @@ def everyone_joined(driver_name=""):
     """Every player who has ever joined Open World on this computer, oldest first."""
     try:
         with open(PLAYERS_FILE) as f:
-            roster = [p for p in json.load(f) if isinstance(p, dict) and p.get("name")]
+            roster = [p for p in json.load(f) if isinstance(p, dict) and p.get("name") and "joined" in p]
     except (OSError, ValueError):
         roster = []
     names = {p["name"] for p in roster}
