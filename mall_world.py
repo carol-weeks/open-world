@@ -6,6 +6,8 @@ the Velvet Rose adults-only boutique (40 products), and colors to choose when yo
 All store and product names are made up for Open World. No GTK here.
 """
 
+import mall_catalog
+
 COLORS = {
     "clothes": ["Black", "White", "Navy Blue", "Royal Blue", "Sky Blue", "Red", "Pink", "Hot Pink", "Purple",
                 "Lavender", "Green", "Mint Green", "Olive", "Yellow", "Orange", "Brown", "Tan", "Gray", "Burgundy",
@@ -454,15 +456,58 @@ def _store(sid, name, kind, sound, colors, items, dept=""):
     return {"id": sid, "name": name, "kind": kind, "sound": sound, "colors": colors, "dept": dept, "items": items}
 
 
+TIER_WORD = {"budget": "Value", "everyday": "Classic", "premium": "Deluxe", "designer": "Luxury"}
+
+
+def store_products(did, tier):
+    """2.22.0: the 40 products one store sells. The everyday store keeps the first list;
+    the other 3 stores have their own (mall_catalog.CATALOG). Returns (specialty, names)."""
+    dept = DEPT[did]
+    if tier == "everyday" or did not in mall_catalog.CATALOG:
+        return "everyday favorites", _split(dept[7])
+    spec, names = mall_catalog.CATALOG[did][tier]
+    return spec, _split(names)
+
+
+def _unique_names(did, used=None):
+    """Product names for each store of a department, with no name sold by two stores.
+    Pass one shared `used` set to keep names unique across the whole mall."""
+    used = set() if used is None else used
+    out = {}
+    for tier in ("everyday", "budget", "premium", "designer"):
+        spec, names = store_products(did, tier)
+        fixed = []
+        for n in names:
+            name = n
+            if name.lower() in used:
+                name = f"{TIER_WORD[tier]} {n}"
+            if name.lower() in used:
+                name = f"{n} ({DEPT[did][1]})"
+            if name.lower() in used:
+                name = f"{TIER_WORD[tier]} {n} ({DEPT[did][1]})"
+            k = 2
+            while name.lower() in used:
+                name = f"{TIER_WORD[tier]} {n} {k}"
+                k += 1
+            used.add(name.lower())
+            fixed.append(name)
+        out[tier] = (spec, fixed)
+    return out
+
+
 def build_mall_stores():
-    stores = []
-    for did, dname, colors, _place, base, sound, names, products in DEPARTMENTS:
-        plist = _split(products)
+    stores, used = [], set()
+    for did, dname, colors, _place, base, sound, names, _products in DEPARTMENTS:
+        lists = _unique_names(did, used)
         for t, (tier, mult, words) in enumerate(TIERS):
             sname = names.split("|")[t]
-            items = [{"name": p, "price": _price(base, i + t * 3, mult), "desc": f"{words}. {dname.capitalize()}."}
+            spec, plist = lists[tier]
+            items = [{"name": p, "price": _price(base, i + t * 3, mult),
+                      "desc": f"{words}. {dname.capitalize()}, {spec}."}
                      for i, p in enumerate(plist)]
-            stores.append(_store(f"{did}_{tier}", sname, dname.capitalize(), sound, colors, items, did))
+            st = _store(f"{did}_{tier}", sname, dname.capitalize(), sound, colors, items, did)
+            st["specialty"] = spec
+            stores.append(st)
     return stores
 
 
@@ -544,6 +589,12 @@ def install(cl, home_life=None):
         home_life.STORE_ONLY.update(s for s in store_places() if not s.startswith(("womens", "mens", "kidswear",
                                                                                     "athletic", "outerwear", "gourmet",
                                                                                     "farmers", "thrift")))
+
+
+def shop_label(s):
+    """Name for the shop chooser, with the department and the store's specialty."""
+    spec = s.get("specialty")
+    return f"{s['name']} ({s['kind']}, {spec})" if spec else f"{s['name']} ({s['kind']})"
 
 
 def departments(stores):

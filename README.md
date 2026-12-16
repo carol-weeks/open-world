@@ -32,6 +32,14 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.22.0: a different mall, and Christmas at the mall
+
+- Every one of the 160 mall stores now sells its own 40 products (6,400 different products in all). The 4 stores in each department each have a specialty, for example budget basics, everyday favorites, premium, and designer luxury. The shop chooser says each store's specialty.
+- The Velvet Rose adults-only boutique still has its 40 products (18 and over).
+- Mall sounds: a new 45 second mall background made from real recordings: shoppers talking in a big indoor hall, the escalator, the coffee shop, cash registers, high heels, a store door chime, the fountain and children laughing. "Walk around the mall" (Alt+O) plays them one at a time and says what you hear.
+- Christmas at the mall (November 20 to January 6, or always, or never, in Settings): the mall is decorated, and Christmas carols play in the background on the Mall tab. "Look at the decorations" goes around the mall: the 30 foot tree, the toy train, Santa's Workshop, the garland, the candy cane escalators, the store wreaths, Gingerbread Lane, the nativity and more. Visit Santa ($15 photo), give to the bell ringer, and have a gift wrapped. "Which carol is playing?" (Alt+P) says the song.
+- The 11 carols and all the new sounds are uncompressed WAV.
+
 ## New in 2.20.0: stores, Car Dealership, Playground, Day Care, School for the Blind
 
 - 160 more mall stores (40 departments, 4 stores each), each with 40 products; 8 more Main Street shops; every older shop now has 40 products. Department and Color choosers when you shop.

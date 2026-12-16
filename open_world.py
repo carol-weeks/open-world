@@ -51,7 +51,8 @@ import daily_life  # noqa: E402
 import music_world  # noqa: E402
 import family_work  # noqa: E402
 import home_life  # noqa: E402
-import mall_world  # noqa: E402
+import mall_world
+import christmas  # noqa: E402
 import world_more  # noqa: E402
 import greetings  # noqa: E402
 
@@ -480,6 +481,8 @@ On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D d
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.22.0: every one of the 160 mall stores sells its own 40 products, each store with its own specialty (6,400 different products). New mall sounds from real recordings; on the Mall tab press Walk around the mall (Alt+O) to hear the escalator, the fountain, the coffee shop, registers and shoppers. Christmas at the mall, November 20 to January 6 (change it in Settings): decorations, Christmas carols in the background, Visit Santa, the bell ringer and gift wrapping. Which carol is playing (Alt+P) says the song. The carols and sounds are uncompressed WAV.
 
 New in 2.21.2: the built-in player Carol is now called Amy. If Carol was your friend or spouse, Amy is now.
 
@@ -1493,7 +1496,7 @@ def _new_save():
                      "engine": True, "large": False, "contrast": False,
                      "autobrake": True, "traffic": 2, "chatty": True, "everyday": True,
                      "captions": False, "online_alerts": True, "music": True, "music_volume": 30,
-                     "greetings": True},
+                     "greetings": True, "christmas": "auto"},
         "school": {"lessons": [], "written": False, "cdl": False},
         "home": {
             "owned": [], "active": "apt", "inside": False, "locked": True,
@@ -3576,7 +3579,7 @@ class CityLifePages:
         depts = ["All departments"] + mall_world.departments(stores)
         dept_combo, _ = self._combo(box, "Department:", depts, "Show the shops in one department")
         combo, _ = self._combo(box, "Choose a s_hop:" if key == "mall" else "Choose a sho_p:",
-                               [f"{s['name']} ({s['kind']})" for s in stores], "Choose which shop to walk into")
+                               [mall_world.shop_label(s) for s in stores], "Choose which shop to walk into")
         self.shop_desc = getattr(self, "shop_desc", {})
         lst = self._list(box, "Items for sale", "Select an item and press Enter or Buy item", 200,
                          lambda k=key: self._shop_buy(k))
@@ -3604,7 +3607,7 @@ class CityLifePages:
         st["shown"] = list(st["all"]) if i <= 0 else [s for s in st["all"] if s["kind"] == depts[i - 1]]
         st["combo"].remove_all()
         for s in st["shown"]:
-            st["combo"].append_text(f"{s['name']} ({s['kind']})")
+            st["combo"].append_text(mall_world.shop_label(s))
         st["combo"].set_active(0)
         if st["dept"].has_focus() or st["dept"].get_property("popup-shown"):
             if self.snd():
@@ -3621,6 +3624,8 @@ class CityLifePages:
         if self.snd():
             self.sound.effect_named("shop_chime" if s.get("scene") else "shop_bell", 0.55)
             scene = s.get("scene") or daily_life.STORE_SCENES.get(s["id"]) or ("page_mall" if key == "mall" else "page_store")
+            if scene == "page_mall" and self.christmas_on():
+                scene = "page_mall_xmas"
             self.sound.later(700, lambda: self.sound.scene(scene, 0.3, loop=True))
         colors = mall_world.colors_for(s)
         extra = f" Comes in {len(colors)} colors." if colors else ""
@@ -4422,6 +4427,7 @@ class MusicPlayer:
         self.loop = True
         self.volume = 0.3
         self.on_done = None
+        self.cycle = None
         self._fade_id = 0
         self._stop_id = 0
         self._fail_until = 0.0
@@ -4436,10 +4442,13 @@ class MusicPlayer:
 
     @staticmethod
     def path(slug):
-        return os.path.join(SOUNDS_DIR or "", music_world.MUSIC_DIR_NAME, slug + ".ogg")
+        """2.22.0: an uncompressed .wav is used when there is one, else the .ogg."""
+        base = os.path.join(SOUNDS_DIR or "", music_world.MUSIC_DIR_NAME, slug)
+        return base + ".wav" if os.path.exists(base + ".wav") else base + ".ogg"
 
-    def play(self, slugs, volume, loop=True, on_done=None, seconds=0):
+    def play(self, slugs, volume, loop=True, on_done=None, seconds=0, cycle=False):
         """Play one song or a list of songs. loop=True repeats the last one for background music.
+        cycle=True plays the whole list again and again (Christmas carols at the mall).
         seconds > 0 stops after that long (for previews)."""
         if isinstance(slugs, str):
             slugs = [slugs]
@@ -4447,7 +4456,11 @@ class MusicPlayer:
         if not self.ok or not slugs:
             self.stop()
             return False
-        if loop and self.loop and self.slug == slugs[0] and self.pipe is not None and not seconds:
+        if cycle and getattr(self, "cycle", None) and set(self.cycle) == set(slugs) and self.pipe is not None:
+            self.set_volume(volume)   # the carols are already playing
+            return True
+        self.cycle = list(slugs) if cycle else None
+        if loop and not cycle and self.loop and self.slug == slugs[0] and self.pipe is not None and not seconds:
             self.set_volume(volume)   # already playing this tab's song
             return True
         self.stop()
@@ -4498,6 +4511,10 @@ class MusicPlayer:
             nxt = self.queue.pop(0)
             self._drop_pipe()
             self._start(nxt)
+        elif getattr(self, "cycle", None):
+            self.queue = list(self.cycle[1:])
+            self._drop_pipe()
+            self._start(self.cycle[0])
         elif self.loop:
             self.pipe.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH, 0)
         else:
@@ -5949,6 +5966,13 @@ class FamilyWorkPages:
         bp = getattr(self, "book_player", None)
         if not self.data["settings"].get("music", True) or self.trip or (bp is not None and bp.playing):
             self.music.stop()
+            return
+        if key == "mall" and self.christmas_on():
+            start = getattr(self, "_carol_start", -1)
+            if start < 0 or not isinstance(getattr(self.music, "cycle", None), list) or not self.music.playing:
+                start += 1      # a different carol first on each visit
+            self._carol_start = start % len(christmas.CAROL_ORDER)
+            self.music.play(christmas.carol_playlist(self._carol_start), self._music_volume(), loop=True, cycle=True)
             return
         slug = music_world.music_for_tab(key)
         if slug:
@@ -8325,6 +8349,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         top_row.pack_start(big_button("_Quick Grocery Run ($55)", "Stock up on 12 grocery meals, 6 cold drinks, and 10 coffee pots", self.quick_grocery_run), False, False, 0)
         top_row.pack_start(big_button("_Buy Selected at Mall", "Buy the selected grocery or mall item", self.buy_mall_selected), False, False, 0)
         box.pack_start(top_row, False, False, 0)
+        self._christmas_section(box)
         self.mall_list = Gtk.ListBox()
         name_widget(self.mall_list, "Open World Mall & Grocery Market", "Select a grocery or mall item and press Enter or Buy Selected")
         self.mall_list.connect("row-activated", lambda _l, _r: self.buy_mall_selected())
@@ -8340,7 +8365,92 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         box.set_focus_vadjustment(outer.get_vadjustment())
         return outer
 
+    # ---- 2.22.0: Christmas at the mall and everyday mall sounds -------------------------
+    def christmas_on(self):
+        return christmas.in_season(None, self.data["settings"].get("christmas", "auto"))
+
+    def _christmas_section(self, box):
+        self.xmas_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.xmas_label, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(big_button("Walk ar_ound the mall", "Hear the usual sounds of the mall, one at a time",
+                                  self.mall_walk_sound), False, False, 0)
+        self.xmas_buttons = [
+            big_button("Look at the decorations", "Hear about the next Christmas decoration in the mall", self.xmas_decoration),
+            big_button(f"Visit Santa (${christmas.SANTA_PHOTO})", "Tell Santa your wish and get a photo", self.xmas_santa),
+            big_button("Give to the bell ringer ($5)", "Drop five dollars in the red kettle", lambda: self.xmas_give(5)),
+            big_button(f"Gift wrap (${christmas.GIFT_WRAP})", "Have a gift wrapped for a small donation", self.xmas_wrap),
+            big_button("Which carol is _playing?", "Say the name of the Christmas carol that is playing", self.xmas_which_carol),
+        ]
+        for b in self.xmas_buttons:
+            row.pack_start(b, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        self._xmas_refresh()
+
+    def _xmas_refresh(self):
+        if not hasattr(self, "xmas_label"):
+            return
+        on = self.christmas_on()
+        self.xmas_label.set_text(christmas.mall_greeting() if on else
+                                 "Walk around the mall to hear shoppers, the escalator, the fountain and the stores.")
+        for b in self.xmas_buttons:
+            b.set_visible(on)
+            b.set_no_show_all(not on)
+
+    def mall_walk_sound(self):
+        step = self.data.setdefault("christmas", {}).get("walk", 0)
+        self.data["christmas"]["walk"] = step + 1
+        text, snd = christmas.mall_walk(step, self.christmas_on())
+        if self.snd():
+            self.sound.effect_named(snd, 0.6)
+        self.say(text)
+
+    def xmas_decoration(self):
+        i = self.data.setdefault("christmas", {}).get("deco", 0)
+        self.data["christmas"]["deco"] = i + 1
+        text, snd = christmas.decoration(i)
+        if self.snd():
+            self.sound.effect_named(snd, 0.55)
+        self.say(text)
+
+    def xmas_santa(self):
+        ok, msg = christmas.visit_santa(self.data)
+        if ok and self.snd():
+            self.sound.effect_named("xmas_santa", 0.7)
+        self.say(msg)
+        if ok:
+            self.save()
+            self.refresh_all()
+
+    def xmas_give(self, amount):
+        ok, msg = christmas.give_to_bell_ringer(self.data, amount)
+        if ok and self.snd():
+            self.sound.effect_named("xmas_bell_ringer", 0.6)
+        self.say(msg)
+        if ok:
+            self.save()
+            self.refresh_all()
+
+    def xmas_wrap(self):
+        ok, msg = christmas.wrap_gift(self.data)
+        if ok and self.snd():
+            self.sound.effect_named("xmas_gift_open", 0.6)
+        self.say(msg)
+        if ok:
+            self.save()
+            self.refresh_all()
+
+    def xmas_which_carol(self):
+        m = getattr(self, "music", None)
+        if m is not None and m.playing and m.slug in christmas.CAROLS:
+            self.say(f"Now playing: {christmas.carol_title(m.slug)}. Music by Kevin MacLeod.")
+        elif not self.data["settings"].get("music", True):
+            self.say("Music is off. Press Control M to turn it on and hear the carols.")
+        else:
+            self.say("No carol is playing right now.")
+
     def refresh_mall(self):
+        self._xmas_refresh()
         inv = self.data["inventory"]
         area_idx = self.data.get("mall_area", 0) % len(MALL_AREAS)
         area = MALL_AREAS[area_idx]
@@ -9766,6 +9876,13 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         check("_High contrast", "contrast", "Yellow on black colours")
         check("Everyday neighborhood sounds", "everyday",
               "Church bells, kids at the playground, dogs, traffic and more, now and then when you are not driving")
+        xs = [c[0] for c in christmas.SETTING_CHOICES]
+        xcombo, _ = self._combo(box, "Christmas at the mall:", [c[1] for c in christmas.SETTING_CHOICES],
+                                "When the mall has Christmas decorations, Santa and Christmas carols")
+        xcombo.set_active(max(0, xs.index(self.data["settings"].get("christmas", "auto"))
+                              if self.data["settings"].get("christmas", "auto") in xs else 0))
+        xcombo.connect("changed", lambda c: self.set_setting("christmas", xs[max(0, c.get_active())]))
+        self.xmas_setting_combo = xcombo
         check("Show _captions of recent messages (for sighted players)", "captions",
               "Show the last 8 messages on screen under the status line")
         check("Tell me when a player comes online", "online_alerts",
@@ -9833,6 +9950,10 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             self.road.queue_draw()
         if key in ("music", "music_volume"):
             self._music_setting_changed(key, value)
+        if key == "christmas":
+            self._xmas_refresh()
+            if self._tab_key() == "mall":
+                self.update_music("mall")
         if key in ("engine", "sounds") and not value:
             self.sound.silence()
         elif key == "sounds" and value and not self.trip:
@@ -11547,6 +11668,8 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             key = tab.replace("bank_phone", "bank")
             if key in ("jobs", "store", "mall", "combat", "plane", "bank", "friends", "garage", "school", "jail", "court", "map"):
                 scene_name = "mall_food_court" if (key == "mall" and self.data.get("mall_area", 0) % len(MALL_AREAS) == 3) else "page_" + key
+                if scene_name == "page_mall" and self.christmas_on():
+                    scene_name = "page_mall_xmas"
                 self.sound.scene(scene_name, 0.34, loop=True)
             elif key in ("pets", "build") and not self.trip:
                 self.sound.scene("page_" + key, 0.3 if key == "pets" else 0.22, loop=True)
