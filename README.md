@@ -32,6 +32,11 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.25.1: real fight sounds and Brass Knuckles
+
+- The Fighting and Combat sounds were made again from real recordings (punches, kicks, blocks, a knockout with a body fall, the boxing bell, the crowd and the arena background), uncompressed, so nothing sounds muffled. The crowd reacts to a Combo Finisher.
+- New Brass Knuckles in the combat gear: plus 6 on every punch, and every punch rings with metal.
+
 ## New in 2.25.0: electric vehicles and a marketplace
 
 - New Electric Vehicles and Marketplace tab (Ctrl+E).

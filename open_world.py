@@ -301,6 +301,8 @@ COMBAT_GEAR = [
      "desc": "Adds +5 kick damage and cuts blocked damage by 85 percent."},
     {"id": "mma_belt", "name": "Championship Sparring Belt", "price": 1200,
      "desc": "Adds +8 to all strikes and raises max HP by +25."},
+    {"id": "brass_knuckles", "name": "Brass Knuckles", "price": 350,
+     "desc": "Adds +6 punch damage, and every punch rings with metal."},
 ]
 
 STORE_ITEMS = [
@@ -486,6 +488,8 @@ On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D d
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.25.1: the Fighting and Combat tab sounds real and clear. Every punch, kick, block, knockout, the bell, the crowd and the arena background were made again from real recordings, uncompressed, so nothing sounds muffled, and the crowd reacts to a Combo Finisher. New Brass Knuckles in the combat gear: plus 6 on every punch, and every punch rings with metal.
 
 New in 2.25.0: new Electric Vehicles and Marketplace tab (Ctrl+E). Buy, drive and sell 8 electric vehicles: Tesla Model 3 and Model Y, Chevy Bolt EV, Nissan Leaf, Ford Mustang Mach-E, Ford F-150 Lightning, Hyundai Ioniq 5 and Rivian R1T, each with its own electric sound. Electric vehicles charge at a charging station for less than gas. In the Marketplace, sell what you own for extra cash: vehicles, extra homes, boats, bikes, furniture, mall and shop items, combat gear, and playroom and nursery things. Vehicles, homes and boats sell for 60 percent of their price, everything else for half. The 1968 Corvette that comes with a home now has its 427 V8, and you can convert it to electric in the Garage, step by step, and back again.
 
@@ -8894,12 +8898,19 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             "champion": False, "active": None,
         })
 
+    def _fight_punch(self):
+        """2.25.1: real punch recordings; with Brass Knuckles on, the punch rings with metal."""
+        if "brass_knuckles" in self._combat_state().get("gear", []):
+            self.sound.effect_named("brass_punch", 0.85)
+        else:
+            self.sound.punch()
+
     def _combat_bonuses(self):
         c = self._combat_state()
         gear = c.get("gear", [])
         belt = 8 if "mma_belt" in gear else 0
         return {
-            "punch": belt + (4 if "boxing_gloves" in gear else 0),
+            "punch": belt + (4 if "boxing_gloves" in gear else 0) + (6 if "brass_knuckles" in gear else 0),
             "kick": belt + (5 if "shin_guards" in gear else 0),
             "all": belt,
             "block_mult": 0.15 if "shin_guards" in gear else 0.25,
@@ -9072,7 +9083,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             c["combo"] = c.get("combo", 0) + 1
             if self.snd():
                 self.sound.whoosh()
-                self.sound.later(80, self.sound.punch)
+                self.sound.later(80, self._fight_punch)
         elif move == "kick":
             if c["stamina"] < 22:
                 return self.say("Not enough stamina for Heavy Kick! Press Block & Recover.")
@@ -9101,6 +9112,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             if self.snd():
                 self.sound.whoosh()
                 self.sound.later(90, self.sound.heavy_hit)
+                self.sound.later(700, lambda: self.sound.effect_named("arena_cheer", 0.35))   # 2.25.1: the crowd reacts
         elif move == "block":
             c["stamina"] = min(100, c["stamina"] + 25)
             notes.append(f"You raise a tight guard and recover stamina to {c['stamina']}%.")
@@ -9117,7 +9129,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
                 notes.append(f"Slick dodge! You evade completely and counter for {counter} damage!")
                 if self.snd():
                     self.sound.whoosh()
-                    self.sound.later(120, self.sound.punch)
+                    self.sound.later(120, self._fight_punch)
             else:
                 c["stamina"] = min(100, c["stamina"] + 10)
                 notes.append("You slip back while the opponent guards, catching your breath.")
@@ -9216,7 +9228,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         leveled = self._apply_combat_xp(20)
         if self.snd():
             self.sound.whoosh()
-            self.sound.later(100, self.sound.punch)
+            self.sound.later(100, self._fight_punch)
             if leveled:
                 self.sound.later(350, self.sound.fanfare)
         self.save()
@@ -9271,7 +9283,11 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             c["hp"] = min(c["max_hp"], c["hp"] + 25)
         if self.snd():
             self.sound.cash()
-            self.sound.later(250, self.sound.chime)
+            if item["id"] == "brass_knuckles":
+                self.sound.later(500, lambda: self.sound.effect_named("brass_on", 0.8))
+                self.sound.later(1300, lambda: self.sound.effect_named("brass_punch", 0.8))
+            else:
+                self.sound.later(250, self.sound.chime)
         self.save()
         self.refresh_all()
         self.say(f"Equipped {item['name']} for {money(item['price'])}! {money(self.data['money'])} cash left.")

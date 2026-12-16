@@ -91,7 +91,7 @@ class OpenWorldTests(unittest.TestCase):
         import open_world
 
         self.assertEqual(len(open_world.FIGHTERS), 6)
-        self.assertEqual(len(open_world.COMBAT_GEAR), 3)
+        self.assertEqual(len(open_world.COMBAT_GEAR), 4)      # 2.25.1: Brass Knuckles
         data = open_world.new_save()
         c = data["combat"]
         self.assertEqual(c["hp"], 100)
