@@ -963,7 +963,8 @@ TAB_SCENES = {
     "workday": ["page_jobs", 0.26], "children": ["life_playground", 0.22],
     "dealership": ["page_garage", 0.24], "playground": ["pg_park", 0.26], "daycare": ["daycare_room", 0.24],
     "blindschool": ["page_college", 0.2],
-    "delivery": ["page_delivery", 0.24],      # 2.24.0: Food Delivery, Uber and Lyft (its own sound since 2.24.1)
+    "delivery": ["page_delivery", 0.24],
+    "market": ["page_market", 0.24],          # 2.25.0: Electric Vehicles and Marketplace      # 2.24.0: Food Delivery, Uber and Lyft (its own sound since 2.24.1)
 }
 JOB_CATEGORY_SOUNDS = {"all": "menu_click", "it": "typing_fast", "school": "class_bell", "hospital": "ecg_beep",
                        "doctor": "ecg_beep", "mall": "shop_chime", "food": "silverware", "travel": "pass_whoosh",

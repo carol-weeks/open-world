@@ -57,6 +57,8 @@ import holidays  # noqa: E402
 import world_more  # noqa: E402
 import greetings  # noqa: E402
 import rides_food  # noqa: E402
+import market  # noqa: E402
+import types  # noqa: E402
 
 try:
     gi.require_version("Gst", "1.0")
@@ -121,7 +123,7 @@ def vehicle_sound_kind(idx):
     """Return 'truck', 'chevy', 'ford', 'corvette' or 'car' for vehicle index idx,
     or 'veh_<id>' for the 40 Car Dealership vehicles, which each have their own engine."""
     if 0 <= idx < len(TRUCKS):
-        free = rides_food.sound_kind(TRUCKS[idx][0])
+        free = rides_food.sound_kind(TRUCKS[idx][0]) or market.sound_kind(TRUCKS[idx][0])
         if free:
             return free
         vid = world_more.sound_id_for_name(TRUCKS[idx][0])
@@ -479,11 +481,13 @@ Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plan
 Alt+1: Restaurants, Bars and Clubs.  Alt+2 or Alt+P: Airport, Plane, Train and Bus.  Alt+3: Music and Movies.
 
 Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.  Alt+7: Family.  Alt+8: Church.
-Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.
+Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.  Ctrl+E: Electric Vehicles and Marketplace.
 On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive there, A quick drive (your car always drives itself),
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.25.0: new Electric Vehicles and Marketplace tab (Ctrl+E). Buy, drive and sell 8 electric vehicles: Tesla Model 3 and Model Y, Chevy Bolt EV, Nissan Leaf, Ford Mustang Mach-E, Ford F-150 Lightning, Hyundai Ioniq 5 and Rivian R1T, each with its own electric sound. Electric vehicles charge at a charging station for less than gas. In the Marketplace, sell what you own for extra cash: vehicles, extra homes, boats, bikes, furniture, mall and shop items, combat gear, and playroom and nursery things. Vehicles, homes and boats sell for 60 percent of their price, everything else for half. The 1968 Corvette that comes with a home now has its 427 V8, and you can convert it to electric in the Garage, step by step, and back again.
 
 New in 2.24.1: the Chevy Camaro, Cadillac DeVille, Dodge Viper, 1967 Chevy Impala and Chevy Nova each have their own real engine recording, and the Food Delivery, Uber and Lyft tab has its own background sound, all uncompressed. Applying for jobs on the Home Office computer works again: after Apply online, the keyboard goes to the step line, so "Press O" and every other step key really work, and the same fix helps every step-by-step task (the mechanic, the kitchen and more). Buy a home and a navy blue 1968 Chevy Corvette Stingray comes with it, first in your Garage, with no engine: build its 427 V8 yourself, step by step, with the Build the Corvette engine button on the Garage tab, then drive it.
 
@@ -1587,8 +1591,9 @@ def load_save():
     # 2.24.0: everyone has a Driver's License, a CDL and the free cars.
     rides_food.give_everyone(data, TRUCKS)
     rides_food.ensure(data)
-    # 2.24.1: home owners get the navy blue 1968 Corvette with no engine.
+    # 2.24.1: home owners get the navy blue 1968 Corvette (2.25.0: with its engine).
     rides_food.give_home_corvette(data, TRUCKS)
+    market.ensure(data)
     return data
 
 
@@ -2277,6 +2282,8 @@ daily_life.merge_into_game(sys.modules[__name__], city_life)
 world_more.extend_vehicles(TRUCKS)
 # 2.24.0: a Cadillac, a Dodge Viper, a 1967 Impala and a Nova for everyone (always last, so saves keep their numbers).
 rides_food.extend_vehicles(TRUCKS)
+# 2.25.0: 8 electric vehicles (always after the free cars, so saves keep their numbers).
+market.extend_vehicles(TRUCKS)
 mall_world.install(city_life, home_life)
 home_life.install(city_life)
 
@@ -3019,10 +3026,10 @@ class Trip:
             if lt["done"] or lt["state"] == "green":
                 continue
             d = lt["pos"] - p
-            if d <= 6:
-                continue
-            if lt["state"] == "yellow" and d < self.stop_dist(v) * 0.7:
-                continue  # too close to stop safely; carry on through
+            if d < -10:
+                continue      # already across
+            if lt["state"] == "yellow" and (d + 18) / max(v / 3.6, 0.1) < lt["timer"] - 0.4:
+                continue      # 2.25.0: only go on yellow if it is clear of the crossing before red
             if d < self.stop_dist(v) + 45:
                 target = 0
         tank = self.stats.get("tank", 100)
@@ -7083,7 +7090,9 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             ("drive", "_Drive", self.build_drive), ("jobs", "_Jobs", self.build_jobs),
             ("workday", "Work Day (Ctrl+W)", self.build_workday),
             ("garage", "_Garage", self.build_garage),
-            ("dealership", "Car Dealership", self.build_dealership), ("mechanic", "Mechanic (_9)", self.build_mechanic),
+            ("dealership", "Car Dealership", self.build_dealership),
+            ("market", "Electric Vehicles and Marketplace (Ctrl+E)", self.build_market),
+            ("mechanic", "Mechanic (_9)", self.build_mechanic),
             ("delivery", "Food De_livery, Uber & Lyft", self.build_delivery),
             ("home", "H_ome", lambda: self._wrap_home(self.build_home())), ("office", "Home Office (Ctrl+O)", self.build_office),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
@@ -7167,7 +7176,16 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         sv = self.data.get("stolen_vehicle")
         if sv:
             return sv.get("sound", "car")
+        if TRUCKS[self.data["truck"]][0] == rides_food.CORVETTE_NAME:
+            return rides_food.corvette_sound(self.data)
         return vehicle_sound_kind(self.data["truck"])
+
+    def is_electric_now(self):
+        """2.25.0: an electric vehicle, or the Corvette after its conversion."""
+        if self.data.get("stolen_vehicle"):
+            return False
+        name = TRUCKS[self.data["truck"]][0]
+        return market.is_ev_name(name) or (name == rides_food.CORVETTE_NAME and rides_food.is_electric(self.data))
 
     def upgrades(self, idx=None):
         idx = self.data["truck"] if idx is None else idx
@@ -7183,8 +7201,12 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         if self.data.get("stolen_vehicle"):
             return {"top": t[3], "accel": t[4], "lpk": t[6], "tank": self.tank_size()}
         u = self.upgrades()
-        return {"top": t[3] + 5 * u["engine"], "accel": t[4] * (1 + 0.12 * u["engine"]),
-                "lpk": t[6] * (1 - 0.08 * u["eco"]), "tank": self.tank_size()}
+        top, accel, lpk = t[3], t[4], t[6]
+        if t[0] == rides_food.CORVETTE_NAME and rides_food.is_electric(self.data):
+            ev = rides_food.CORVETTE_EV
+            top, accel, lpk = ev["top"], ev["accel"], ev["lpk"]
+        return {"top": top + 5 * u["engine"], "accel": accel * (1 + 0.12 * u["engine"]),
+                "lpk": lpk * (1 - 0.08 * u["eco"]), "tank": self.tank_size()}
 
     def first_run(self):
         if not self.data["driver"]:
@@ -7446,6 +7468,8 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         if self.trip:
             return self.say("You are on the road. Use R at a fuel station.")
         need = self.tank_size() - self.data["fuel"]
+        if self.is_electric_now():
+            return self._charge(need)
         if need < 1:
             return self.say("Your tank is already full.")
         litres = min(need, self.data["money"] / FUEL_PRICE)
@@ -7458,6 +7482,23 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.refresh_all()
         self.say(f"Bought {litres:.0f} litres for {money(cost)}. Tank {self.data['fuel']:.0f} "
                  f"of {self.tank_size()} litres.")
+
+    def _charge(self, need):
+        """2.25.0: electric vehicles plug in at a charging station instead of buying gas."""
+        if need < 1:
+            return self.say("Your battery is already full.")
+        units = min(need, self.data["money"] / market.CHARGE_PRICE)
+        if units < 1:
+            return self.say("You cannot afford to charge.")
+        cost = units * market.CHARGE_PRICE
+        self.data["money"] -= cost
+        self.data["fuel"] += units
+        if self.snd():
+            self._play_seq([("dealer_lock", 0), ("chime", 1500)])
+        self.save()
+        self.refresh_all()
+        self.say(f"You plug in at the charging station. Charged for {money(cost)}. Battery {self.data['fuel']:.0f} "
+                 f"of {self.tank_size()}.")
 
     def check_not_handcuffed(self):
         law = self.data["law"]
@@ -7519,6 +7560,109 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.save()
         self.refresh_all()
         self.say(f"Job abandoned. You paid a {money(fee)} fee and drove back to {self.data['city']}.")
+
+    # ---- 2.25.0: Electric Vehicles and Marketplace page -------------------------
+    def build_market(self):
+        sc_win, box = self._page_box("mkt_title", "mkt_info")
+        self._heading(box, "Electric vehicles. Buy one, drive one you own, or sell it:")
+        self.ev_list = self._list(box, "Electric vehicles", "Choose an electric vehicle, then press Enter to buy or drive it",
+                                  170, self.ev_buy_or_drive)
+        self._button_row(box, [
+            ("Buy or _drive it", "Buy this electric vehicle, or drive it if you own it", self.ev_buy_or_drive),
+            ("Sell this _electric vehicle", "Sell it for 60 percent of its price", self.ev_sell),
+            ("_Charge my battery", "Plug in at the charging station", self.town_refuel),
+        ])
+        self._heading(box, "Marketplace. Sell what you own for extra cash:")
+        self.mkt_list = self._list(box, "Things you can sell", "Choose something, then press Enter or Sell it", 220,
+                                   self.market_sell)
+        self._button_row(box, [("_Sell it", "Sell the chosen thing for cash", self.market_sell)])
+        return sc_win
+
+    def market_lists(self):
+        return types.SimpleNamespace(
+            TRUCKS=TRUCKS, HOMES=HOMES, BOATS=fun_world.BOATS, BIKES=world_more.BIKES, STORE_ITEMS=STORE_ITEMS,
+            MALL_ITEMS=MALL_ITEMS, COMBAT_GEAR=COMBAT_GEAR, find_store=city_life.find_store,
+            PLAYROOM_ITEMS=world_more.PLAYROOM_ITEMS, ROOM_NURSERY_ITEMS=world_more.NURSERY_ITEMS,
+            CORVETTE_NAME=rides_food.CORVETTE_NAME, CORVETTE_VALUE=rides_food.CORVETTE_VALUE,
+            GIVEN_CARS=rides_food.GIVEN_CARS)
+
+    def _ev_index(self):
+        row = self.ev_list.get_selected_row()
+        if row is None:
+            return None
+        name = market.EVS[row.get_index()][1]
+        return next(i for i, t in enumerate(TRUCKS) if t[0] == name)
+
+    def refresh_market(self):
+        if not hasattr(self, "ev_list"):
+            return
+        self.mkt_title.set_text(f"Electric Vehicles and Marketplace  -  {money(self.data['money'])}")
+        now = "an electric vehicle" if self.is_electric_now() else "a gas vehicle"
+        self.mkt_info.set_text(f"You are driving the {self.truck_def()[0]}, {now}. "
+                               f"Charging costs {money(market.CHARGE_PRICE * 100)} for 100 units of charge. "
+                               + market.summary(self.data))
+        rows = []
+        for e in market.EVS:
+            i = next(j for j, t in enumerate(TRUCKS) if t[0] == e[1])
+            if i == self.data["truck"]:
+                state = "Driving now."
+            elif i in self.data["owned"]:
+                state = f"You own it. Sells for {money(e[2] * market.SELL_BIG)}."
+            else:
+                state = f"{money(e[2])}."
+            rows.append(f"{e[1]}: {state} Top speed {e[3]} km/h, battery {e[5]}. {e[8]}")
+        self._fill_list(self.ev_list, rows)
+        self._mkt_shown = market.sellables(self.data, self.market_lists())
+        self._fill_list(self.mkt_list, [f"{x['kind']}: {x['name']}. Sells for {money(x['value'])}." for x in self._mkt_shown]
+                        or ["Nothing to sell yet. Things you buy show up here."])
+
+    def ev_buy_or_drive(self):
+        i = self._ev_index()
+        if i is None:
+            return self.say("Choose an electric vehicle first.")
+        had = i in self.data["owned"]
+        self.buy_truck(i)
+        if self.data["truck"] == i and self.snd():
+            self._play_seq([("cash", 0)] if not had else [])
+            self.sound.later(1200, lambda: self.sound.effect_named(vehicle_sound_kind(i), 0.8))
+        return self.data["truck"] == i
+
+    def _sold_sound(self):
+        if self.snd():
+            self._play_seq([("register_beep", 0), ("cash", 400)])
+
+    def ev_sell(self):
+        i = self._ev_index()
+        if i is None:
+            return self.say("Choose an electric vehicle first.")
+        if i not in self.data["owned"]:
+            return self.say(f"You do not own the {TRUCKS[i][0]}.")
+        if i == self.data["truck"]:
+            return self.say("You are driving it. Drive a different vehicle first, then sell this one.")
+        if self.trip:
+            return self.say("Finish your drive first.")
+        ok, msg = market.sell(self.data, self.market_lists(), f"veh:{i}")
+        if ok:
+            self._sold_sound()
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return ok
+
+    def market_sell(self):
+        if self.trip:
+            return self.say("Finish your drive first.")
+        row = self.mkt_list.get_selected_row()
+        shown = getattr(self, "_mkt_shown", [])
+        if row is None or row.get_index() >= len(shown):
+            return self.say("Choose something to sell first.")
+        ok, msg = market.sell(self.data, self.market_lists(), shown[row.get_index()]["key"])
+        if ok:
+            self._sold_sound()
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return ok
 
     # ---- 2.24.0: Food Delivery, Uber and Lyft page -----------------------------
     def build_delivery(self):
@@ -7699,9 +7843,9 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         # 2.24.1: build the engine of the 1968 Corvette that comes with your home.
         self.corvette_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.corvette_label, False, False, 0)
-        self.corvette_btn = big_button("_Build the Corvette engine: next step",
-                                       "Do the next step of building the 427 V8 for your 1968 Corvette",
-                                       self.corvette_engine_step)
+        self.corvette_btn = big_button("Convert the _Corvette to electric: next step",
+                                       "Do the next step of converting your 1968 Corvette to electric, or back to the V8",
+                                       self.corvette_convert_step)
         self.corvette_btn.set_no_show_all(True)
         crow = Gtk.Box(spacing=8)
         crow.pack_start(self.corvette_btn, False, False, 0)
@@ -7739,8 +7883,12 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         cv = rides_food.corvette_index(TRUCKS)
         has_cv = cv in self.data["owned"]
         self.corvette_label.set_text(rides_food.engine_status(self.data) if has_cv else
-                                     "Buy a home and a navy blue 1968 Corvette with no engine comes with it. You build the engine here.")
-        self.corvette_btn.set_visible(has_cv and not rides_food.engine_built(self.data))
+                                     "Buy a home and a navy blue 1968 Corvette comes with it. You can convert it to electric here.")
+        self.corvette_btn.set_visible(has_cv)
+        c68 = self.data.get("corvette68", {})
+        to_ev = (c68.get("job") or ("to_v8" if c68.get("electric") else "to_ev")) == "to_ev"
+        self.corvette_btn.set_label("Convert the _Corvette to electric: next step" if to_ev
+                                    else "Put the _Corvette's V8 back in: next step")
         for c in self.dealer_box.get_children():
             self.dealer_box.remove(c)
         order = ([cv] if has_cv else []) + [i for i in range(len(TRUCKS)) if i != cv]   # the Corvette comes first
@@ -7750,8 +7898,8 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
                 continue
             if i == self.data["truck"]:
                 label = f"{tr[0]} (driving now)"
-            elif i == cv and not rides_food.engine_built(self.data):
-                label = f"{tr[0]} (no engine yet: build it above)"
+            elif i == cv and self.data.get("corvette68", {}).get("job"):
+                label = f"{tr[0]} (conversion under way: finish it above)"
             elif i in self.data["owned"]:
                 label = f"Drive the {tr[0]}"
             else:
@@ -7802,18 +7950,19 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             return ""
         if self.snd():
             self.sound.later(2500, lambda: self.sound.effect_named("hood_close", 0.7))
-        return ("A navy blue 1968 Chevy Corvette Stingray comes with your home! It is first in your Garage, "
-                "with no engine: build its 427 V8 yourself on the Garage tab (Alt+G). ")
+        return ("A navy blue 1968 Chevy Corvette Stingray with a 427 V8 comes with your home! It is first in your "
+                "Garage. You can convert it to electric there (Alt+G). ")
 
-    def corvette_engine_step(self):
+    def corvette_convert_step(self):
         if self.trip:
             return self.say("Finish your drive before working in the garage.")
-        if rides_food.corvette_index(TRUCKS) not in self.data["owned"]:
-            return self.say("Buy a home first. A 1968 Corvette with no engine comes with it.")
-        ok, msg, snd = rides_food.engine_step(self.data)
+        cv = rides_food.corvette_index(TRUCKS)
+        if cv not in self.data["owned"]:
+            return self.say("Buy a home first. A 1968 Corvette comes with it.")
+        ok, msg, snd = rides_food.convert_step(self.data, in_use=self.data["truck"] == cv)
         if ok and snd and self.snd():
             self.sound.effect_named(snd, 0.8)
-            if rides_food.engine_built(self.data):
+            if not self.data["corvette68"].get("job"):
                 self.sound.later(7500, self.sound.fanfare)
         self.save()
         self.refresh_all()
@@ -10196,6 +10345,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.refresh_garage()
         self.refresh_plane()
         self.refresh_delivery()
+        self.refresh_market()
         self.refresh_home()
         self.refresh_store()
         self.refresh_mall()
@@ -11961,6 +12111,9 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         if ctrl and k in (Gdk.KEY_w, Gdk.KEY_W):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["workday"]))
             return True
+        if ctrl and k in (Gdk.KEY_e, Gdk.KEY_E):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["market"]))
+            return True
         if ctrl and k in (Gdk.KEY_k, Gdk.KEY_K):
             if not self.pages["children"].get_visible():
                 self.say("The Children tab opens when you start your family: when a baby is on the way "
@@ -12250,20 +12403,27 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         if not ok:
             return self.say(msg)
         need = self.tank_size() - t.fuel
-        litres = min(need, max(0, self.data["money"]) / FUEL_PRICE)
+        electric = self.is_electric_now() and not t.job.get("school")
+        price = market.CHARGE_PRICE if electric else FUEL_PRICE
+        litres = min(need, max(0, self.data["money"]) / price)
         if litres < 1:
-            return self.say("Your tank is full." if need < 1 else "You cannot afford fuel.")
-        cost = litres * FUEL_PRICE
+            return self.say(("Your battery is full." if electric else "Your tank is full.") if need < 1
+                            else ("You cannot afford to charge." if electric else "You cannot afford fuel."))
+        cost = litres * price
         self.data["money"] -= cost
         t.fuel += litres
         t.fuel_cost += cost
         t.refuelling = 4.0
         if self.snd():
             self.sound.air_brake()
-            self.sound.later(700, self.sound.glug)
+            if electric:
+                self.sound.later(700, lambda: self.sound.effect_named("dealer_lock", 0.7))
+            else:
+                self.sound.later(700, self.sound.glug)
         t.target = 0
         t.speed = 0
-        self.say(f"Pulling in. Filling {litres:.0f} litres for {money(cost)}. Please wait.")
+        self.say(f"Pulling in at the charging station. Charging for {money(cost)}. Please wait." if electric
+                 else f"Pulling in. Filling {litres:.0f} litres for {money(cost)}. Please wait.")
 
     def tick(self):
         now = time.monotonic()

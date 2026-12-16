@@ -30,26 +30,34 @@ FREE_CARS = [
 FREE_CAR_SOUNDS = {"Cadillac DeVille": "veh_cadillac", "Dodge Viper": "veh_viper",
                    "1967 Chevy Impala": "veh_impala67", "Chevy Nova": "veh_nova", "Chevy Camaro": "veh_camaro",
                    "1968 Chevy Corvette Stingray": "veh_corvette68"}
+CORVETTE_EV_SOUND = "veh_corvette68_ev"
 GIVEN_CARS = ["Chevy Camaro"] + [c[0] for c in FREE_CARS]
 
-# 2.24.1: a navy blue 1968 Corvette for everyone who buys a home. It comes with no engine: you build it.
+# 2.24.1: a navy blue 1968 Corvette for everyone who buys a home.
+# 2.25.0: it comes with its 427 V8 (Josh changed his mind), and you can convert it to electric and back.
 CORVETTE_68 = ("1968 Chevy Corvette Stingray", 1, 0, 215, 7.0, 76, 15.0, (0.05, 0.10, 0.36),
-               "A navy blue 1968 Chevy Corvette Stingray. It came with your home, with no engine: "
-               "build its 427 big-block V8 yourself in the Garage.")
+               "A navy blue 1968 Chevy Corvette Stingray with a 427 big-block V8. It came with your home. "
+               "You can convert it to electric in the Garage.")
 CORVETTE_NAME = CORVETTE_68[0]
-ENGINE_STEPS = [
-    ("Roll the engine stand over and bolt the bare 427 big-block V8 to it.", "impact_wrench"),
-    ("Slide in the crankshaft and torque the main bearing caps.", "ratchet"),
-    ("Push the eight pistons and rods into the cylinders and torque the rod caps.", "ratchet"),
-    ("Install the camshaft and the timing chain.", "ratchet"),
-    ("Bolt on the cylinder heads with new head gaskets.", "impact_wrench"),
-    ("Fit the lifters, pushrods and rocker arms, and set the valves.", "ratchet"),
-    ("Bolt on the intake manifold and the four-barrel carburetor.", "ratchet"),
-    ("Install the oil pan, the water pump and the distributor.", "impact_wrench"),
-    ("Hang the engine on the hoist and lower it into the Corvette.", "hood_close"),
+CORVETTE_VALUE = 65000          # what it is worth when you sell it
+CORVETTE_EV = {"top": 240, "accel": 9.5, "lpk": 2.4}     # stats once it is electric
+TO_ELECTRIC_STEPS = [
+    ("Unbolt the exhaust headers, the transmission and the motor mounts.", "impact_wrench"),
+    ("Drain the oil, the coolant and the gas, and pull the fuel tank.", "glug"),
+    ("Hang the 427 V8 on the hoist and lift it out of the Corvette.", "hood_close"),
+    ("Bolt the electric motor to the transmission adapter and lower it in.", "impact_wrench"),
+    ("Set the battery boxes in the engine bay and where the gas tank was.", "ratchet"),
+    ("Wire the batteries, the motor controller and the charging port.", "ratchet"),
+    ("Connect the throttle, the gauges and the cooling pump.", "ratchet"),
+    ("Switch it on for the first time: a soft electric whine!", CORVETTE_EV_SOUND),
+]
+TO_V8_STEPS = [
+    ("Unplug and lift out the batteries and the motor controller.", "ratchet"),
+    ("Unbolt the electric motor and lift it out.", "impact_wrench"),
+    ("Put the fuel tank back and lower the 427 V8 into the Corvette.", "hood_close"),
     ("Connect the transmission, the exhaust headers, the fuel line and the wiring.", "ratchet"),
-    ("Fill the oil and the coolant, put in the spark plugs and connect the battery.", "glug"),
-    ("Turn the key for the very first start!", "veh_corvette68"),
+    ("Fill the oil, the coolant and the gas.", "glug"),
+    ("Turn the key: the big-block rumbles again!", "veh_corvette68"),
 ]
 
 
@@ -67,18 +75,27 @@ def owns_home(d):
     return any(x != "apt" for x in h.get("owned", []))
 
 
+def _corvette(d):
+    c = d.setdefault("corvette68", {})
+    c["built"] = True                   # 2.25.0: it always comes with its engine
+    c.setdefault("electric", False)
+    c.setdefault("job", None)           # "to_ev" or "to_v8" while a conversion is under way
+    c.setdefault("steps", 0)
+    return c
+
+
 def give_home_corvette(d, trucks):
-    """Anyone who owns a home gets the 1968 Corvette, with no engine, first in the garage. Returns True if given now."""
+    """Anyone who owns a home gets the 1968 Corvette, first in the garage. Returns True if given now."""
     idx = next((i for i, t in enumerate(trucks) if t[0] == CORVETTE_NAME), None)
     if idx is None or not owns_home(d):
         return False
+    if "corvette68" in d and not d["corvette68"].get("job") and not d["corvette68"].get("electric"):
+        d["corvette68"]["steps"] = 0         # an old engine build in progress is simply finished
+    c = _corvette(d)
     owned = d.setdefault("owned", [0])
-    c = d.setdefault("corvette68", {"steps": 0, "built": False})
-    if idx in owned:
+    if idx in owned or c.get("sold"):
         return False
     owned.insert(0, idx)
-    c.setdefault("steps", 0)
-    c.setdefault("built", False)
     return True
 
 
@@ -87,41 +104,59 @@ def corvette_index(trucks):
 
 
 def engine_built(d):
-    return bool(d.get("corvette68", {}).get("built"))
+    return True
+
+
+def is_electric(d):
+    return bool(d.get("corvette68", {}).get("electric"))
+
+
+def corvette_sound(d):
+    return CORVETTE_EV_SOUND if is_electric(d) else "veh_corvette68"
 
 
 def can_drive_vehicle(d, idx, trucks):
-    """The Corvette cannot be driven until its engine is built."""
-    if 0 <= idx < len(trucks) and trucks[idx][0] == CORVETTE_NAME and not engine_built(d):
-        c = d.get("corvette68", {})
-        return False, (f"Your 1968 Corvette has no engine yet. Build it in the Garage: "
-                       f"{c.get('steps', 0)} of {len(ENGINE_STEPS)} steps done.")
+    """The Corvette cannot be driven while a conversion is half done."""
+    if 0 <= idx < len(trucks) and trucks[idx][0] == CORVETTE_NAME and d.get("corvette68", {}).get("job"):
+        c = d["corvette68"]
+        steps = TO_ELECTRIC_STEPS if c["job"] == "to_ev" else TO_V8_STEPS
+        return False, (f"Your 1968 Corvette is half way through its conversion: {c['steps']} of {len(steps)} "
+                       "steps done. Finish it in the Garage first.")
     return True, ""
 
 
-def engine_step(d):
-    """Do the next engine-building step. Returns (ok, message, sound name)."""
-    c = d.setdefault("corvette68", {"steps": 0, "built": False})
-    if c.get("built"):
-        return False, "The Corvette's 427 V8 is already built and running.", None
-    n = c.get("steps", 0)
-    text, sound = ENGINE_STEPS[n]
+def convert_step(d, in_use=False):
+    """Do the next step of converting the Corvette to electric, or back to the V8.
+    Returns (ok, message, sound name)."""
+    c = _corvette(d)
+    if not c["job"]:
+        if in_use:
+            return False, "Drive a different vehicle while you work on the Corvette. Choose one in the Garage.", None
+        c["job"], c["steps"] = ("to_v8" if c["electric"] else "to_ev"), 0
+    steps = TO_ELECTRIC_STEPS if c["job"] == "to_ev" else TO_V8_STEPS
+    n = c["steps"]
+    text, sound = steps[n]
     c["steps"] = n + 1
-    if c["steps"] >= len(ENGINE_STEPS):
-        c["built"] = True
-        return True, (f"Step {n + 1} of {len(ENGINE_STEPS)}: {text} The 427 big-block fires up and rumbles! "
-                      "Your navy blue 1968 Corvette is ready to drive. Choose it in the Garage."), sound
-    nxt = ENGINE_STEPS[c["steps"]][0]
-    return True, f"Step {n + 1} of {len(ENGINE_STEPS)}: {text} Next: {nxt}", sound
+    if c["steps"] >= len(steps):
+        c["electric"] = c["job"] == "to_ev"
+        c["job"], c["steps"] = None, 0
+        done = ("Your 1968 Corvette is electric now: quick, quiet, and cheap to charge."
+                if c["electric"] else "Your 1968 Corvette has its 427 V8 again.")
+        return True, f"Step {n + 1} of {len(steps)}: {text} {done}", sound
+    return True, f"Step {n + 1} of {len(steps)}: {text} Next: {steps[c['steps']][0]}", sound
 
 
 def engine_status(d):
-    c = d.get("corvette68", {})
-    if c.get("built"):
-        return "Your 1968 Corvette's 427 V8 is built."
-    n = c.get("steps", 0)
-    return (f"Your 1968 Corvette has no engine. {n} of {len(ENGINE_STEPS)} engine steps done. "
-            f"Next: {ENGINE_STEPS[n][0]}")
+    c = _corvette(d)
+    if c["job"]:
+        steps = TO_ELECTRIC_STEPS if c["job"] == "to_ev" else TO_V8_STEPS
+        what = "to electric" if c["job"] == "to_ev" else "back to the V8"
+        return (f"Your 1968 Corvette is being converted {what}: {c['steps']} of {len(steps)} steps done. "
+                f"Next: {steps[c['steps']][0]}")
+    if c["electric"]:
+        return "Your 1968 Corvette is electric. You can put the 427 V8 back in."
+    return "Your 1968 Corvette has its 427 big-block V8. You can convert it to electric."
+
 
 
 def sound_kind(name):
@@ -133,7 +168,10 @@ def give_everyone(d, trucks):
     Returns the names of the cars that were added now (empty if they were already there)."""
     owned = d.setdefault("owned", [0])
     added = []
+    sold = d.get("market", {}).get("sold_given", [])     # 2.25.0: cars you sold stay sold
     for name in GIVEN_CARS:
+        if name in sold:
+            continue
         idx = next((i for i, t in enumerate(trucks) if t[0] == name), None)
         if idx is not None and idx not in owned:
             owned.append(idx)

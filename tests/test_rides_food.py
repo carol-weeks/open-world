@@ -36,7 +36,8 @@ class RidesFoodTests(unittest.TestCase):
 
     def test_free_cars_are_last_and_have_engine_sounds(self):
         names = [t[0] for t in open_world.TRUCKS]
-        self.assertEqual(names[-5:], [c[0] for c in rides_food.FREE_CARS] + [rides_food.CORVETTE_NAME])
+        n = len(open_world.market.EVS)
+        self.assertEqual(names[-5 - n:-n], [c[0] for c in rides_food.FREE_CARS] + [rides_food.CORVETTE_NAME])
         self.assertEqual(names.count("Chevy Camaro"), 1)
         for car in rides_food.GIVEN_CARS + [rides_food.CORVETTE_NAME]:
             kind = open_world.vehicle_sound_kind(names.index(car))
@@ -46,7 +47,7 @@ class RidesFoodTests(unittest.TestCase):
                     self.assertEqual((w.getframerate(), w.getsampwidth()), (44100, 2), f)
         self.assertEqual(len({open_world.vehicle_sound_kind(names.index(c)) for c in rides_food.GIVEN_CARS}), 5)
 
-    def test_home_corvette_with_no_engine(self):
+    def test_home_corvette_with_engine_and_electric_option(self):
         d = open_world.new_save()
         cv = rides_food.corvette_index(open_world.TRUCKS)
         self.assertNotIn(cv, d["owned"])
@@ -56,18 +57,26 @@ class RidesFoodTests(unittest.TestCase):
         self.assertTrue(rides_food.give_home_corvette(d, open_world.TRUCKS))
         self.assertEqual(d["owned"][0], cv, "first in the garage")
         self.assertFalse(rides_food.give_home_corvette(d, open_world.TRUCKS), "only once")
-        self.assertFalse(rides_food.can_drive_vehicle(d, cv, open_world.TRUCKS)[0])
-        for _ in range(len(rides_food.ENGINE_STEPS) - 1):
-            self.assertTrue(rides_food.engine_step(d)[0])
-            self.assertFalse(rides_food.engine_built(d))
-        ok, msg, snd = rides_food.engine_step(d)
-        self.assertTrue(ok and rides_food.engine_built(d) and snd == "veh_corvette68", msg)
-        self.assertTrue(rides_food.can_drive_vehicle(d, cv, open_world.TRUCKS)[0])
-        self.assertFalse(rides_food.engine_step(d)[0])
-        t = open_world.TRUCKS[cv]
-        self.assertIn("navy blue", t[8])
-        for _text, sound in rides_food.ENGINE_STEPS:
-            self.assertTrue(os.path.exists(os.path.join(open_world.SOUNDS_DIR, sound + ".wav")), sound)
+        self.assertTrue(rides_food.can_drive_vehicle(d, cv, open_world.TRUCKS)[0], "it comes with its engine")
+        self.assertFalse(rides_food.is_electric(d))
+        self.assertFalse(rides_food.convert_step(d, in_use=True)[0], "not while you drive it")
+        for i in range(len(rides_food.TO_ELECTRIC_STEPS)):
+            ok, msg, snd = rides_food.convert_step(d)
+            self.assertTrue(ok, msg)
+            if i < len(rides_food.TO_ELECTRIC_STEPS) - 1:
+                self.assertFalse(rides_food.can_drive_vehicle(d, cv, open_world.TRUCKS)[0], "half done")
+        self.assertTrue(rides_food.is_electric(d))
+        self.assertEqual(rides_food.corvette_sound(d), "veh_corvette68_ev")
+        for _ in rides_food.TO_V8_STEPS:
+            rides_food.convert_step(d)
+        self.assertFalse(rides_food.is_electric(d))
+        self.assertEqual(rides_food.corvette_sound(d), "veh_corvette68")
+        old = {"home": {"owned": ["maple_house"]}, "owned": [0], "corvette68": {"steps": 4, "built": False}}
+        rides_food.give_home_corvette(old, open_world.TRUCKS)
+        self.assertTrue(old["corvette68"]["built"], "a half-built engine from 2.24.1 is finished")
+        for steps in (rides_food.TO_ELECTRIC_STEPS, rides_food.TO_V8_STEPS):
+            for _text, sound in steps:
+                self.assertTrue(os.path.exists(os.path.join(open_world.SOUNDS_DIR, sound + ".wav")), sound)
 
     def test_order_food(self):
         d = open_world.new_save()

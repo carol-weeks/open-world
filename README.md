@@ -32,6 +32,14 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.25.0: electric vehicles and a marketplace
+
+- New Electric Vehicles and Marketplace tab (Ctrl+E).
+- Buy, drive and sell 8 electric vehicles: Tesla Model 3, Tesla Model Y, Chevy Bolt EV, Nissan Leaf, Ford Mustang Mach-E, Ford F-150 Lightning, Hyundai Ioniq 5 and Rivian R1T. Each has its own electric motor sound. Electric vehicles charge at a charging station, for less than gas.
+- The Marketplace: sell what you own for extra cash. Vehicles, extra homes, boats, bikes, furniture, mall and shop items, combat gear, and playroom and nursery things. Vehicles, homes and boats sell for 60 percent of their price; everything else for half. You cannot sell the vehicle you drive or the home you live in.
+- Fixed: the self-driving car now only goes through a yellow light when it is clear of the crossing before the light turns red, so it no longer gets red light fines.
+- The 1968 Corvette that comes with a home now has its 427 V8. On the Garage tab you can convert it to electric, step by step, and put the V8 back the same way.
+
 ## New in 2.24.1: car sounds, the job application fix, and a 1968 Corvette
 
 - The Chevy Camaro, Cadillac DeVille, Dodge Viper, 1967 Chevy Impala and Chevy Nova each have their own real engine recording (start and drive, and an engine loop), uncompressed WAV. The Food Delivery, Uber and Lyft tab has its own background sound, like the other tabs.

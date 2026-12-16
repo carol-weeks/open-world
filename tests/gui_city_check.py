@@ -307,24 +307,50 @@ def run(win):
         owned = {ow.TRUCKS[i][0] for i in win.data["owned"]}
         check({"Chevy Camaro", "Cadillac DeVille", "Dodge Viper", "1967 Chevy Impala", "Chevy Nova"} <= owned,
               "free cars in the garage")
-        # 2.24.1: buy a home, get a navy blue 1968 Corvette with no engine, build the engine, drive it.
+        # 2.24.1 and 2.25.0: buy a home, get a navy blue 1968 Corvette with its V8; convert it to electric.
         import rides_food as rf
+        import market as mk
         cv = rf.corvette_index(ow.TRUCKS)
         house = next(x for x in ow.all_homes(win.data) if x["id"] != "apt" and x["id"] not in win.data["home"]["owned"])
-        win.data["money"] = max(win.data["money"], house["price"] + 1000)
+        win.data["money"] = max(win.data["money"], house["price"] + 200000)
         win.buy_or_switch_home(house["id"])
         check(win.data["owned"][0] == cv and "1968" in status(win), "a home comes with the Corvette: " + status(win))
         win.notebook.set_current_page(win.notebook.page_num(win.pages["garage"]))
-        check(win.corvette_btn.get_visible(), "the build-the-engine button shows")
+        check(win.corvette_btn.get_visible() and "electric" in win.corvette_btn.get_label(), "the convert button shows")
         before = win.data["truck"]
         win.buy_truck(cv)
-        check(win.data["truck"] == before and "no engine" in status(win), "cannot drive it without an engine")
-        for _ in rf.ENGINE_STEPS:
-            win.corvette_engine_step()
-        check(rf.engine_built(win.data) and "ready to drive" in status(win), "engine built: " + status(win))
-        win.buy_truck(cv)
-        check(win.data["truck"] == cv and ow.vehicle_sound_kind(cv) == "veh_corvette68", "drive the Corvette: " + status(win))
+        check(win.data["truck"] == cv and win.active_sound_kind() == "veh_corvette68", "it comes with its V8: " + status(win))
+        win.corvette_convert_step()
+        check("different vehicle" in status(win), "no converting while you drive it: " + status(win))
         win.buy_truck(before)
+        for _ in rf.TO_ELECTRIC_STEPS:
+            win.corvette_convert_step()
+        check(rf.is_electric(win.data) and "electric now" in status(win), "converted: " + status(win))
+        win.buy_truck(cv)
+        check(win.is_electric_now() and win.active_sound_kind() == "veh_corvette68_ev"
+              and win.truck_stats()["lpk"] == rf.CORVETTE_EV["lpk"], "drive the electric Corvette")
+        win.data["fuel"] = 10
+        m = win.data["money"]
+        win.town_refuel()
+        check("charging station" in status(win) and win.data["money"] > m - 100 * mk.CHARGE_PRICE, "charge it: " + status(win))
+        win.buy_truck(before)
+        # Electric Vehicles and Marketplace (Ctrl+E)
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["market"]))
+        win.ev_list.select_row(win.ev_list.get_row_at_index(2))
+        bolt = next(i for i, t in enumerate(ow.TRUCKS) if t[0] == "Chevy Bolt EV")
+        m = win.data["money"]
+        check(win.ev_buy_or_drive() and win.data["truck"] == bolt and win.data["money"] < m, "buy a Chevy Bolt: " + status(win))
+        check(not win.ev_sell() and bolt in win.data["owned"], "cannot sell the car you drive")
+        win.buy_truck(before)
+        win.refresh_market()
+        win.ev_list.select_row(win.ev_list.get_row_at_index(2))
+        m = win.data["money"]
+        check(win.ev_sell() and bolt not in win.data["owned"] and win.data["money"] > m, "sell the Bolt: " + status(win))
+        win.refresh_market()
+        n = len(win._mkt_shown)
+        win.mkt_list.select_row(win.mkt_list.get_row_at_index(0))
+        m = win.data["money"]
+        check(win.market_sell() and win.data["money"] > m and len(win._mkt_shown) == n - 1, "sell something: " + status(win))
         # Library, with a pretend internet connection.
         meta = {"metadata": {"identifier": fw.SHELF[0]["id"]}, "files": [
             {"name": f"c{i}.mp3", "format": "VBR MP3", "title": f"Chapter {i}", "track": f"{i}/3", "length": "300"} for i in (1, 2, 3)]}
