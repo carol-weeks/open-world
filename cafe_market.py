@@ -1,10 +1,10 @@
 # Open World - Copyright Carol Weeks and Joshua Hildebrand - AGPL-3.0-or-later
-"""2.28.0: the Kitchen Cafe game, Coffee Shops, and Flea Markets and Antique Stores.
+"""2.28.0: home cooking on the Kitchen tab, Coffee Shops, and Flea Markets and Antique Stores.
 
-- Little Kettle Cafe (on the Kitchen tab): run your own small cafe counter. A customer gives an
-  order, you make it with one key press for each step, and hand it over with H. Careful work
-  earns bigger tips and more stars. Spend your cash on new machines (new things on the menu) and a
-  cozier room (bigger tips).
+- Cook for Yourself and Your Family (on the Kitchen tab, 2.28.2): you, your spouse or your
+  children get hungry and ask for something. Buy the groceries, cook it with one key press for
+  each step, and bring it to the table with H. Careful cooking earns stars and makes everyone
+  happier. Buy appliances (new dishes) and comforts (happier meals) for your kitchen.
 - Coffee Shops tab: six coffee shops in town, each with its own menu and a punch card
   (every tenth drink at a shop is free).
 - Flea Markets and Antique Stores tab: two flea markets and three antique stores, each with
@@ -21,200 +21,236 @@ import city_life
 import daily_life
 
 # ---------------------------------------------------------------------------
-# Little Kettle Cafe: the cafe counter game on the Kitchen tab
+# Cook for Yourself and Your Family: the home cooking game on the Kitchen tab
 # ---------------------------------------------------------------------------
-CAFE_NAME = "Little Kettle Cafe"
-SUPPLY_SHARE = 0.3          # cups, beans, milk and flour cost 30% of the menu price
-LEVEL_EVERY = 10            # one cafe level for every 10 customers served
+# 2.28.2: Carol asked that this feel like working in your own kitchen at home, cooking for
+# yourself and your family if you have one. No customers, no cafe, no tips: someone at home is
+# hungry, you buy the groceries, cook it step by step and bring it to the table.
+HOME_COOK_NAME = "Cook for Yourself and Your Family"
+LEVEL_EVERY = 10            # one home cook level for every 10 dishes
 
 
 def _s(key, prompt, sound, done):
     return daily_life.step(key, prompt, sound, done)
 
 
-CAFE_MENU = [
-    {"id": "drip", "name": "Drip coffee", "price": 3.00, "needs": None, "steps": [
+def _dish(did, name, cost, hunger, energy, mental, needs, steps, grown_up=False):
+    return {"id": did, "name": name, "cost": cost, "hunger": hunger, "energy": energy, "mental": mental,
+            "needs": needs, "grown_up": grown_up, "steps": steps}
+
+
+HOME_DISHES = [
+    _dish("drip", "Cup of coffee", 0.75, 0, 8, 1, None, [
         _s("b", "Brew a fresh pot of coffee.", "coffee_brew", "The pot is full."),
-        _s("p", "Pour a cup.", "coffee_pour", "A hot cup of coffee.")]},
-    {"id": "tea", "name": "Hot tea", "price": 2.75, "needs": None, "steps": [
+        _s("p", "Pour a cup.", "coffee_pour", "A hot cup of coffee.")], grown_up=True),
+    _dish("tea", "Cup of tea", 0.50, 0, 3, 3, None, [
         _s("k", "Switch on the kettle.", "cook_kettle", "The water is boiling."),
-        _s("t", "Take a tea bag from the cupboard.", "cupboard", "A tea bag in the cup."),
-        _s("p", "Pour the hot water.", "coffee_pour", "The tea is steeping.")]},
-    {"id": "toast", "name": "Butter toast", "price": 3.50, "needs": None, "steps": [
+        _s("t", "Take a tea bag from the cupboard.", "cupboard", "A tea bag in the mug."),
+        _s("p", "Pour the hot water.", "coffee_pour", "The tea is steeping.")]),
+    _dish("toast", "Butter toast", 1.00, 10, 3, 1, None, [
         _s("b", "Slice the bread.", "cook_bread", "Two thick slices."),
         _s("t", "Put it in the toaster.", "toaster", "The toast pops up."),
-        _s("s", "Spread the butter.", "silverware", "Golden and buttery.")]},
-    {"id": "muffin", "name": "Blueberry muffin", "price": 3.25, "needs": None, "steps": [
+        _s("s", "Spread the butter.", "silverware", "Golden and buttery.")]),
+    _dish("muffin", "Warm blueberry muffin", 1.25, 8, 2, 3, None, [
         _s("o", "Warm a muffin in the oven.", "cook_oven", "Warm and soft."),
-        _s("p", "Put it on a plate.", "cook_plate", "A muffin on a plate.")]},
-    {"id": "latte", "name": "Latte", "price": 4.75, "needs": "espresso", "steps": [
+        _s("p", "Put it on a plate.", "cook_plate", "A muffin on a plate.")]),
+    _dish("latte", "Homemade latte", 1.50, 0, 9, 3, "espresso", [
         _s("e", "Pull a shot of espresso.", "coffee_brew", "A rich shot of espresso."),
         _s("m", "Steam the milk.", "cook_kettle", "The milk is hot and foamy."),
-        _s("p", "Pour the milk over the espresso.", "coffee_pour", "A smooth latte.")]},
-    {"id": "cocoa", "name": "Hot cocoa", "price": 3.75, "needs": "cocoa", "steps": [
+        _s("p", "Pour the milk over the espresso.", "coffee_pour", "A smooth latte.")], grown_up=True),
+    _dish("cocoa", "Hot cocoa", 1.00, 2, 2, 5, "cocoa", [
         _s("f", "Take the milk from the fridge.", "fridge_open", "Cold milk."),
         _s("m", "Warm it in the microwave.", "microwave", "The milk is warm."),
-        _s("s", "Stir in the cocoa.", "silverware", "Chocolatey and sweet.")]},
-    {"id": "egg_sandwich", "name": "Breakfast sandwich", "price": 6.50, "needs": "griddle", "steps": [
+        _s("s", "Stir in the cocoa.", "silverware", "Chocolatey and sweet.")]),
+    _dish("egg_sandwich", "Egg and ham breakfast sandwich", 2.50, 20, 6, 2, "griddle", [
         _s("c", "Crack an egg on the griddle.", "cook_egg", "The egg sizzles."),
         _s("f", "Fry a slice of ham.", "cook_fry", "The ham is browned."),
         _s("b", "Toast the bun.", "cook_bread", "A toasted bun."),
-        _s("w", "Wrap it up.", "cook_plate", "A warm sandwich, wrapped.")]},
-    {"id": "smoothie", "name": "Berry smoothie", "price": 5.25, "needs": "blender", "steps": [
+        _s("w", "Put it together.", "cook_plate", "A warm sandwich.")]),
+    _dish("smoothie", "Berry smoothie", 2.25, 8, 5, 3, "blender", [
         _s("f", "Take berries and yogurt from the fridge.", "fridge_open", "Berries and yogurt."),
         _s("b", "Blend it.", "cook_mixer", "Thick and smooth."),
-        _s("p", "Pour it into a tall cup.", "coffee_pour", "A pink smoothie.")]},
-    {"id": "roll", "name": "Cinnamon roll", "price": 4.00, "needs": "bakery_oven", "steps": [
+        _s("p", "Pour it into a tall glass.", "coffee_pour", "A pink smoothie.")]),
+    _dish("roll", "Cinnamon rolls", 1.50, 10, 3, 5, "bakery_oven", [
         _s("d", "Roll out the dough.", "cook_bread", "A swirl of cinnamon dough."),
-        _s("o", "Bake it.", "cook_oven", "It smells wonderful."),
-        _s("i", "Drizzle the icing.", "silverware", "Sticky and sweet.")]},
-    {"id": "soup", "name": "Bowl of vegetable soup", "price": 5.75, "needs": "soup_kettle", "steps": [
+        _s("o", "Bake them.", "cook_oven", "The whole house smells wonderful."),
+        _s("i", "Drizzle the icing.", "silverware", "Sticky and sweet.")]),
+    _dish("soup", "Bowl of vegetable soup", 2.00, 22, 5, 3, "soup_kettle", [
         _s("c", "Chop the vegetables.", "cook_chop", "A pile of vegetables."),
         _s("s", "Simmer them on the stove.", "cook_boil", "The soup bubbles."),
-        _s("l", "Ladle it into a bowl.", "cook_plate", "A hot bowl of soup.")]},
+        _s("l", "Ladle it into a bowl.", "cook_plate", "A hot bowl of soup.")]),
 ]
-CAFE_MENU_BY_ID = {m["id"]: m for m in CAFE_MENU}
+HOME_DISH_BY_ID = {m["id"]: m for m in HOME_DISHES}
 
-CAFE_UPGRADES = [
-    {"id": "espresso", "name": "Espresso machine", "price": 120, "tip": 0, "about": "Adds lattes to the menu."},
-    {"id": "cocoa", "name": "Cocoa station", "price": 60, "tip": 0, "about": "Adds hot cocoa to the menu."},
-    {"id": "griddle", "name": "Griddle", "price": 150, "tip": 0, "about": "Adds breakfast sandwiches to the menu."},
-    {"id": "blender", "name": "Blender", "price": 90, "tip": 0, "about": "Adds berry smoothies to the menu."},
-    {"id": "bakery_oven", "name": "Bakery oven", "price": 200, "tip": 0, "about": "Adds cinnamon rolls to the menu."},
-    {"id": "soup_kettle", "name": "Soup kettle", "price": 110, "tip": 0, "about": "Adds vegetable soup to the menu."},
-    {"id": "tip_jar", "name": "Tip jar", "price": 15, "tip": 5, "about": "Customers tip 5 percent more."},
-    {"id": "chalkboard", "name": "Chalkboard menu", "price": 40, "tip": 5, "about": "Customers tip 5 percent more."},
-    {"id": "lights", "name": "String lights and plants", "price": 80, "tip": 10, "about": "A cozy room. Customers tip 10 percent more."},
-    {"id": "chairs", "name": "Soft armchairs", "price": 140, "tip": 15, "about": "Customers stay and tip 15 percent more."},
+# Appliances add dishes. Comforts make meals at home happier (joy: extra happiness and child care).
+HOME_KITCHEN_ITEMS = [
+    {"id": "espresso", "name": "Espresso machine", "price": 120, "joy": 0, "about": "Make homemade lattes."},
+    {"id": "cocoa", "name": "Cocoa maker", "price": 60, "joy": 0, "about": "Make hot cocoa."},
+    {"id": "griddle", "name": "Griddle", "price": 150, "joy": 0, "about": "Make egg and ham breakfast sandwiches."},
+    {"id": "blender", "name": "Blender", "price": 90, "joy": 0, "about": "Make berry smoothies."},
+    {"id": "bakery_oven", "name": "Baking set and second oven rack", "price": 200, "joy": 0, "about": "Bake cinnamon rolls."},
+    {"id": "soup_kettle", "name": "Soup pot", "price": 110, "joy": 0, "about": "Make vegetable soup."},
+    {"id": "spice_rack", "name": "Spice rack", "price": 25, "joy": 1, "about": "Food tastes better. Meals make everyone a little happier."},
+    {"id": "radio", "name": "Kitchen radio", "price": 40, "joy": 1, "about": "Music while you cook. Meals make everyone a little happier."},
+    {"id": "herbs", "name": "Window herb garden", "price": 35, "joy": 1, "about": "Fresh basil and mint. Meals make everyone a little happier."},
+    {"id": "table", "name": "Family dining table", "price": 180, "joy": 2, "about": "Room for everyone to eat together. Meals make everyone happier."},
 ]
-CAFE_UPGRADE_BY_ID = {u["id"]: u for u in CAFE_UPGRADES}
-
-CAFE_CUSTOMERS = [
-    "Mr. Delgado, a mail carrier on his route", "Priya, a nursing student", "Grandpa Walt and his dog Biscuit",
-    "Tasha, a bus driver on her break", "Mrs. Okafor, a piano teacher", "Leo, a skateboarder",
-    "Hannah and her twin boys", "Coach Benson", "Rosa, a florist from Main Street",
-    "Ben, a carpenter covered in sawdust", "Dr. Lin from the clinic", "Marcus, a night shift guard going home",
-    "Ellie, who is writing a book", "Pastor Gray", "Sam, a guide dog trainer, and her dog Juniper",
-    "Ms. Patel from the bank", "Jordan, a delivery driver", "Aunt Lucy and her knitting bag",
-    "Tom, a farmer in from Willow Farm", "Kayla, a college runner",
-]
+HOME_ITEM_BY_ID = {u["id"]: u for u in HOME_KITCHEN_ITEMS}
+OLD_CAFE_REFUNDS = {"tip_jar": 15, "chalkboard": 40, "lights": 80, "chairs": 140}   # 2.28.0 cafe decorations
 
 
-def ensure_cafe(d):
-    c = d.setdefault("cafe", {})
-    c.setdefault("served", 0)
-    c.setdefault("earned", 0.0)
-    c.setdefault("tips", 0.0)
-    c.setdefault("stars", 0)
-    c.setdefault("upgrades", [])
-    c.setdefault("order", None)          # {"customer": str, "items": [menu ids]}
-    return c
+def ensure_home_cook(d):
+    h = d.setdefault("home_cook", {})
+    old = d.pop("cafe", None)
+    if old:    # 2.28.0 saves had a cafe counter: keep the appliances, refund the cafe decorations
+        h.setdefault("dishes", int(old.get("served", 0)))
+        h.setdefault("stars", int(old.get("stars", 0)))
+        h.setdefault("items", [u for u in old.get("upgrades", []) if u in HOME_ITEM_BY_ID])
+        refund = sum(OLD_CAFE_REFUNDS.get(u, 0) for u in old.get("upgrades", []))
+        if refund:
+            d["money"] = round(d.get("money", 0) + refund, 2)
+    h.setdefault("dishes", 0)
+    h.setdefault("stars", 0)
+    h.setdefault("items", [])
+    h.setdefault("family_meals", 0)
+    h.setdefault("request", None)        # {"who": "you" | "spouse" | child name, "name": str, "items": [dish ids]}
+    return h
 
 
-def cafe_level(d):
-    return ensure_cafe(d)["served"] // LEVEL_EVERY + 1
+def cook_level(d):
+    return ensure_home_cook(d)["dishes"] // LEVEL_EVERY + 1
 
 
-def cafe_menu(d):
-    """What the cafe can make now."""
-    up = set(ensure_cafe(d)["upgrades"])
-    return [m for m in CAFE_MENU if m["needs"] is None or m["needs"] in up]
+def joy(d):
+    return sum(HOME_ITEM_BY_ID[u]["joy"] for u in ensure_home_cook(d)["items"] if u in HOME_ITEM_BY_ID)
 
 
-def tip_bonus(d):
-    return sum(CAFE_UPGRADE_BY_ID[u]["tip"] for u in ensure_cafe(d)["upgrades"] if u in CAFE_UPGRADE_BY_ID)
+def household(d):
+    """Who is at home and might be hungry: you, your spouse, and children one year and older."""
+    people = [{"who": "you", "name": "You", "child": False, "grown_up": True}]
+    if d.get("spouse"):
+        people.append({"who": "spouse", "name": d["spouse"], "child": False, "grown_up": True})
+    for k in d.get("children", []):
+        years = int(k.get("days", 0)) // 30
+        if years >= 1 and k.get("name"):
+            people.append({"who": "child", "name": k["name"], "child": True, "grown_up": years >= 13})
+    return people
 
 
-def order_total(order):
-    return round(sum(CAFE_MENU_BY_ID[i]["price"] for i in order["items"]), 2)
+def home_dishes(d, grown_up=True):
+    have = set(ensure_home_cook(d)["items"])
+    return [m for m in HOME_DISHES if (m["needs"] is None or m["needs"] in have) and (grown_up or not m["grown_up"])]
 
 
-def order_words(order):
-    names = [CAFE_MENU_BY_ID[i]["name"].lower() for i in order["items"]]
+def request_cost(req):
+    return round(sum(HOME_DISH_BY_ID[i]["cost"] for i in req["items"]), 2)
+
+
+def request_words(req):
+    names = [HOME_DISH_BY_ID[i]["name"].lower() for i in req["items"]]
     what = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
-    return f"{order['customer']} would like {what}. That is ${order_total(order):.2f}."
+    groceries = f"Groceries: ${request_cost(req):.2f}."
+    if req["who"] == "you":
+        return f"You are hungry and feel like making yourself {what}. {groceries}"
+    return f"{req['name']} comes into the kitchen and asks if you could make {what}. {groceries}"
 
 
-def next_customer(d, rng=None):
-    """A new customer steps up to the counter. Returns (ok, message)."""
-    c = ensure_cafe(d)
-    if c["order"]:
-        return False, "A customer is still waiting. " + order_words(c["order"])
+def next_request(d, rng=None):
+    """Someone at home is hungry. Returns (ok, message)."""
+    h = ensure_home_cook(d)
+    if h["request"]:
+        return False, "You are already making something. " + request_words(h["request"])
     rng = rng or random
-    menu = cafe_menu(d)
-    count = 1 if cafe_level(d) == 1 else rng.choice([1, 2, 2, 3])
-    items = [rng.choice(menu)["id"] for _ in range(count)]
-    c["order"] = {"customer": rng.choice(CAFE_CUSTOMERS), "items": items}
-    return True, "The bell on the door rings. " + order_words(c["order"])
+    person = rng.choice(household(d))
+    menu = home_dishes(d, person["grown_up"])
+    count = 1 if cook_level(d) == 1 else rng.choice([1, 1, 2, 2, 3])
+    h["request"] = {"who": person["who"], "name": person["name"],
+                    "items": [rng.choice(menu)["id"] for _ in range(count)]}
+    return True, request_words(h["request"])
 
 
-def order_task(d):
-    """The key-press task for the waiting order, or None."""
-    c = ensure_cafe(d)
-    if not c["order"]:
+def request_task(d):
+    """The key-press task for the waiting request, or None."""
+    h = ensure_home_cook(d)
+    req = h["request"]
+    if not req:
         return None
     steps = []
-    for iid in c["order"]["items"]:
-        m = CAFE_MENU_BY_ID[iid]
+    for iid in req["items"]:
+        m = HOME_DISH_BY_ID[iid]
         for s in m["steps"]:
             steps.append(_s(s["key"], f"{m['name']}: {s['prompt']}", s["sound"], s["done"]))
-    steps.append(_s("h", "Hand the order over the counter.", "register_beep", "The order is served."))
-    return daily_life.new_task("cafe", "order", f"the order for {c['order']['customer']}", steps)
+    last = ("Sit down at the table and enjoy it." if req["who"] == "you"
+            else f"Bring it to the table for {req['name']}.")
+    steps.append(_s("h", last, "cook_plate", "It is on the table."))
+    who = "yourself" if req["who"] == "you" else req["name"]
+    return daily_life.new_task("homecook", "request", f"cooking for {who}", steps)
 
 
-def finish_order(d, misses):
-    """Get paid for the order. Returns the words to say."""
-    c = ensure_cafe(d)
-    order = c["order"]
-    if not order:
-        return "There is no order to serve."
-    total = order_total(order)
-    if misses == 0:
-        stars, base, mood = 3, 20, "is delighted"
-    elif misses <= 2:
-        stars, base, mood = 2, 10, "is happy"
+def finish_request(d, misses):
+    """The food is on the table. Returns the words to say."""
+    h = ensure_home_cook(d)
+    req = h["request"]
+    if not req:
+        return "Nobody is waiting for food."
+    dishes = [HOME_DISH_BY_ID[i] for i in req["items"]]
+    stars = 3 if misses == 0 else 2 if misses <= 2 else 1
+    extra = joy(d) + (2 if stars == 3 else 0)
+    life = d["life"]
+    dl = daily_life.ensure(d)
+    level_before = cook_level(d)
+    if req["who"] == "you":
+        dl["hunger"] = min(100, dl["hunger"] + sum(m["hunger"] for m in dishes))
+        life["energy"] = max(0, min(100, life["energy"] + sum(m["energy"] for m in dishes)))
+        life["mental"] = max(0, min(100, life["mental"] + sum(m["mental"] for m in dishes) + extra))
+        taste = {3: "It is delicious.", 2: "It is pretty good.", 1: "It is a little messy, but it fills you up."}[stars]
+        msg = f"You sit down and eat. {taste} You feel {daily_life.hunger_words(dl['hunger'])}."
     else:
-        stars, base, mood = 1, 0, "waited a while, but says thanks"
-    tip = round(total * (base + (tip_bonus(d) if base else 0)) / 100, 2)
-    supplies = round(total * SUPPLY_SHARE, 2)
-    profit = round(total - supplies + tip, 2)
-    level_before = cafe_level(d)
-    d["money"] = round(d.get("money", 0) + profit, 2)
-    c["served"] += 1
-    c["earned"] = round(c["earned"] + profit, 2)
-    c["tips"] = round(c["tips"] + tip, 2)
-    c["stars"] += stars
-    c["order"] = None
-    who = order["customer"].split(",")[0]
-    msg = (f"{who} {mood}. {stars} {'star' if stars == 1 else 'stars'}. Sale ${total:.2f}, tip ${tip:.2f}, "
-           f"supplies ${supplies:.2f}. You made ${profit:.2f}.")
-    if cafe_level(d) > level_before:
-        msg += f" Your cafe reached level {cafe_level(d)}! Customers now order more at a time."
+        h["family_meals"] += 1
+        life["mental"] = max(0, min(100, life["mental"] + 3 + extra))
+        react = {3: "loves it and gives you a big thank you", 2: "likes it and says thank you",
+                 1: "eats it anyway and smiles at you"}[stars]
+        msg = f"{req['name']} {react}."
+        if req["who"] == "child":
+            kid = next((k for k in d.get("children", []) if k.get("name") == req["name"]), None)
+            if kid is not None:
+                kid["care"] = max(20, min(100, int(kid.get("care", 85)) + 3 + extra))
+                msg += f" Care {kid['care']} of 100."
+        msg += " Cooking for your family makes you happy too."
+    h["dishes"] += len(dishes)
+    h["stars"] += stars
+    h["request"] = None
+    msg = f"{stars} {'star' if stars == 1 else 'stars'}. " + msg
+    if cook_level(d) > level_before:
+        msg += f" You are now a level {cook_level(d)} home cook! People ask for more at once."
     return msg
 
 
-def buy_upgrade(d, uid):
-    """Buy a machine or decoration with cash. Returns (ok, message)."""
-    u = CAFE_UPGRADE_BY_ID.get(uid)
-    c = ensure_cafe(d)
+def buy_kitchen_item(d, uid):
+    """Buy an appliance or a comfort for your kitchen with cash. Returns (ok, message)."""
+    u = HOME_ITEM_BY_ID.get(uid)
+    h = ensure_home_cook(d)
     if u is None:
         return False, "Choose something to buy first."
-    if uid in c["upgrades"]:
-        return False, f"Your cafe already has the {u['name'].lower()}."
+    if uid in h["items"]:
+        return False, f"Your kitchen already has the {u['name'].lower()}."
     if d.get("money", 0) < u["price"]:
         return False, f"The {u['name'].lower()} costs ${u['price']:.2f}. You have ${d.get('money', 0):.2f} cash."
     d["money"] = round(d["money"] - u["price"], 2)
-    c["upgrades"].append(uid)
+    h["items"].append(uid)
     return True, f"You bought the {u['name'].lower()} for ${u['price']:.2f}. {u['about']}"
 
 
-def cafe_summary(d):
-    c = ensure_cafe(d)
-    menu = ", ".join(m["name"].lower() for m in cafe_menu(d))
-    wait = (" Waiting: " + order_words(c["order"])) if c["order"] else " Nobody is waiting. Take the next customer."
-    return (f"{CAFE_NAME}, level {cafe_level(d)}. Served {c['served']} customers, {c['stars']} stars, "
-            f"made ${c['earned']:.2f} with ${c['tips']:.2f} in tips. Tips are {tip_bonus(d)} percent higher "
-            f"from your upgrades. On the menu: {menu}.{wait}")
+def home_cook_summary(d):
+    h = ensure_home_cook(d)
+    people = household(d)
+    fam = ("It is just you at home right now." if len(people) == 1 else
+           "At home: you, " + ", ".join(p["name"] for p in people[1:]) + ".")
+    menu = ", ".join(m["name"].lower() for m in home_dishes(d))
+    wait = (" Waiting: " + request_words(h["request"])) if h["request"] else " Nobody is hungry yet. Check who is hungry."
+    return (f"{fam} Home cook level {cook_level(d)}. You have made {h['dishes']} dishes and earned {h['stars']} stars"
+            f"{', with ' + str(h['family_meals']) + ' meals for your family' if h['family_meals'] else ''}. "
+            f"You can make: {menu}.{wait}")
 
 
 # ---------------------------------------------------------------------------

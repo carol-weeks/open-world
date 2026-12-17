@@ -32,17 +32,21 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.28.2: cook for yourself and your family
+
+- The Kitchen tab (Alt+X) now has Cook for Yourself and Your Family, like working in your own kitchen at home. Inside at home, press Who is hungry: you, your spouse or one of your children (one year and older) asks for something.
+- Press Make it to buy the groceries, cook it with a key press for each step, and press H to bring it to the table. Careful cooking earns stars. Food you make for yourself fills you up and gives you energy; food for your family makes them and you happier, and raises your children's care.
+- Buy appliances (espresso machine, cocoa maker, griddle, blender, baking set, soup pot) for more dishes, and comforts (spice rack, kitchen radio, window herb garden, family dining table) that make every meal happier. Children under 13 never get coffee.
+- This replaces the cafe counter from 2.28.0. Saves keep their appliances and stars, and money spent on cafe decorations is given back. It is our own game, not a copy of any other.
+
 ## New in 2.28.1: no more freezing
 
 - After almost every action the game rebuilt every list in the window, over 1,100 lines, and told the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated (0 lines on a normal refresh, and about 0.1 seconds instead of 0.5), and lists keep your place after you buy something.
 
-## New in 2.28.0: a cafe game, coffee shops, flea markets and antique stores
+## New in 2.28.0: coffee shops, flea markets and antique stores
 
-- Little Kettle Cafe on the Kitchen tab (Alt+X): run your own cafe counter. Take the next customer, make the order with a key press for each step, and hand it over with H. Careful work earns 3 stars and the biggest tips. Your cafe levels up every 10 customers, and customers then order more at once.
-- Spend your cash on cafe machines that add lattes, hot cocoa, breakfast sandwiches, berry smoothies, cinnamon rolls and vegetable soup to the menu, and on decorations that raise your tips.
 - New Coffee Shops tab (Ctrl+J on the computer): six coffee shops in town, each with its own menu of eight drinks and snacks. Each shop has a punch card: the tenth thing there is free. Drinks wake you up, treats make you happier, and food fills you up.
 - New Flea Markets and Antique Stores tab (Ctrl+B on the computer): two flea markets with six vendors each and three antique stores with four dealers each, 26 sellers and 192 things, every one with its own name, found nowhere else in the game. Make an offer once on each thing; some sellers come down, and some keep their prices firm. Antiques are one of a kind: once you buy one, it is sold. Furniture goes to your home, and jewelry and toys are saved as gifts.
-- The cafe game is our own. It is not a copy of any other game.
 
 ## New in 2.27.1: studio-quality sounds
 
