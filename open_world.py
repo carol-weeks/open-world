@@ -492,6 +492,8 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Flea Markets and Antique Stores.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 
+New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
 New in 2.28.0: Little Kettle Cafe on the Kitchen tab (Alt+X). Run your own cafe counter: take the next customer, make their order with a key press for each step, and hand it over with H. Careful work earns more stars and bigger tips. Buy machines that add lattes, cocoa, sandwiches, smoothies, cinnamon rolls and soup to your menu, and decorations that raise your tips. New Coffee Shops tab (Ctrl+J): six coffee shops, each with its own menu, and a punch card at each (the tenth is free). New Flea Markets and Antique Stores tab (Ctrl+B): two flea markets and three antique stores with 26 sellers and 192 things found nowhere else in the game. Make an offer once on each thing. Antiques are one of a kind.
 
 New in 2.27.1: Open World now plays sounds at studio quality: 24-bit, 48,000 Hz, uncompressed. The vape hit and the Vape Shop background were made again at that quality, straight from the original recordings, and the Vape Shop now has a real coffee shop recording behind it.
@@ -3778,9 +3780,12 @@ class CityLifePages:
         self._fill_list(st["lst"], rows, keep_index=keep)
         colors = mall_world.colors_for(s)
         cc = st["color"]
+        choices = ["No color choice" if not colors else "Any color (the store's usual)"] + list(colors)
+        if keep and st.get("color_choices") == choices:
+            return      # 2.28.1: same shop, same colors; keep the color you picked
+        st["color_choices"] = choices
         cc.remove_all()
-        cc.append_text("No color choice" if not colors else "Any color (the store's usual)")
-        for c in colors:
+        for c in choices:
             cc.append_text(c)
         cc.set_active(0)
 
@@ -8442,22 +8447,15 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         self.plane_info.set_text(
             f"Owned: Yes (ready from day 1). Current airfield: {here}. "
             f"Aviation fuel: {p['fuel']:.0f}%. Flights flown: {p['flights']}, Air distance: {p['air_km']:.1f} km.")
-        for c in self.plane_list.get_children():
-            self.plane_list.remove(c)
+        texts = []   # 2.28.1: filled by _fill_list, which only changes what changed
         self._plane_dests = sorted((c for c in CITIES if c != here), key=lambda c: city_distance(here, c))
         for dest in self._plane_dests:
             km = city_distance(here, dest)
             fuel_need = max(4.0, round(km * 2.2, 1))
             cargo_pay = int(km * 150)
             text = f"Fly to {dest} ({km} km) - uses {fuel_need:.0f}% fuel, Air Cargo pay {money(cargo_pay)}"
-            row = Gtk.ListBoxRow()
-            row.add(Gtk.Label(label=text, xalign=0, margin=8, wrap=True))
-            name_widget(row, text)
-            self.plane_list.add(row)
-        self.plane_list.show_all()
-        first = self.plane_list.get_row_at_index(0)
-        if first:
-            self.plane_list.select_row(first)
+            texts.append(text)
+        self._fill_list(self.plane_list, texts)
 
     def start_plane_engine(self):
         if self.snd():
@@ -8960,8 +8958,7 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         h = self.data["home"]
         inv = self.data["inventory"]
         self.store_title.set_text(f"Open World Store  -  {money(self.data['money'])} cash")
-        for c in self.store_list.get_children():
-            self.store_list.remove(c)
+        texts = []   # 2.28.1: filled by _fill_list, which only changes what changed
         for it in STORE_ITEMS:
             owned_txt = ""
             if it["kind"] == "furniture" and it["id"] in h.get("furniture", []):
@@ -8979,15 +8976,8 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
             elif it["kind"] == "drink":
                 owned_txt = f" (You have {inv.get('drinks', 0)})"
             text = f"{it['name']} - {money(it['price'])}{owned_txt}. {it['desc']}"
-            lab = Gtk.Label(label=text, xalign=0, wrap=True, margin=8)
-            row = Gtk.ListBoxRow()
-            row.add(lab)
-            name_widget(row, text)
-            self.store_list.add(row)
-        self.store_list.show_all()
-        first = self.store_list.get_row_at_index(0)
-        if first:
-            self.store_list.select_row(first)
+            texts.append(text)
+        self._fill_list(self.store_list, texts)
 
     def _purchase_phone(self, it):
         ph = self.data["phone"]
@@ -9213,8 +9203,7 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         self.mall_info.set_text(
             f"Area: {area}. Fridge groceries: {inv.get('groceries', 0)} meals. Coffee Pot supply: {inv.get('coffee', 0)} pots. "
             f"Gifts: {inv.get('gifts', 0)}. Mall items owned: {gear_txt}.")
-        for c in self.mall_list.get_children():
-            self.mall_list.remove(c)
+        texts = []   # 2.28.1: filled by _fill_list, which only changes what changed
         for it in MALL_ITEMS:
             own = ""
             if it["kind"] == "mall_gear" and it["id"] in inv.get("mall_items", []):
@@ -9226,14 +9215,8 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
             elif it["kind"] == "mall_gift":
                 own = f" (You have {inv.get('gifts', 0)})"
             text = f"{it['name']} - {money(it['price'])}{own}. {it['desc']}"
-            row = Gtk.ListBoxRow()
-            row.add(Gtk.Label(label=text, xalign=0, wrap=True, margin=8))
-            name_widget(row, text)
-            self.mall_list.add(row)
-        self.mall_list.show_all()
-        first = self.mall_list.get_row_at_index(0)
-        if first:
-            self.mall_list.select_row(first)
+            texts.append(text)
+        self._fill_list(self.mall_list, texts)
 
     def walk_mall_area(self):
         area_idx = (self.data.get("mall_area", 0) + 1) % len(MALL_AREAS)
@@ -9411,33 +9394,19 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         self.train_gym_btn.set_sensitive(not active)
         self.rest_combat_btn.set_label("Forfeit & _Heal" if active else "_Rest & Heal")
 
-        for ch in self.combat_fighters_list.get_children():
-            self.combat_fighters_list.remove(ch)
+        texts = []
         for f in FIGHTERS:
             kind = "Sanctioned" if f["legal"] else "Street"
             txt = f"{f['name']} ({kind}, {f['hp']} HP, {f['atk']} ATK, pays {money(f['reward'])}, +{f['xp']} XP). {f['desc']}"
-            row = Gtk.ListBoxRow()
-            row.add(Gtk.Label(label=txt, xalign=0, wrap=True, margin=6))
-            name_widget(row, txt)
-            self.combat_fighters_list.add(row)
-        self.combat_fighters_list.show_all()
-        first_f = self.combat_fighters_list.get_row_at_index(0)
-        if first_f:
-            self.combat_fighters_list.select_row(first_f)
+            texts.append(txt)
+        self._fill_list(self.combat_fighters_list, texts)
 
-        for ch in self.combat_gear_list.get_children():
-            self.combat_gear_list.remove(ch)
+        texts = []
         for g in COMBAT_GEAR:
             own = " (Owned)" if g["id"] in c.get("gear", []) else ""
             txt = f"{g['name']} - {money(g['price'])}{own}. {g['desc']}"
-            row = Gtk.ListBoxRow()
-            row.add(Gtk.Label(label=txt, xalign=0, wrap=True, margin=6))
-            name_widget(row, txt)
-            self.combat_gear_list.add(row)
-        self.combat_gear_list.show_all()
-        first_g = self.combat_gear_list.get_row_at_index(0)
-        if first_g:
-            self.combat_gear_list.select_row(first_g)
+            texts.append(txt)
+        self._fill_list(self.combat_gear_list, texts)
 
     def start_fight_selected(self):
         row = self.combat_fighters_list.get_selected_row()
@@ -9792,8 +9761,7 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
             for p in online] or ["Nobody online matches your search."])
         if announce:
             self.say(f"{len(roster)} players match \"{query}\", {len(online)} online." if query else "Showing all players.", urgent=False)
-        for c in self.friends_list.get_children():
-            self.friends_list.remove(c)
+        texts = []   # 2.28.1: filled by _fill_list, which only changes what changed
         for p in roster:
             name = p["name"]
             fr = self.data.get("friend_requests", {})
@@ -9802,21 +9770,11 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
                    ("Friend request sent" if name in fr.get("sent", []) else "Online player")))
             on = "online" if life_world.online_status(p, now_ts, me) else "offline"
             text = f"{name} ({rel}, {on}) - in {p['city']}, driving {p['vehicle']}. {p['status']}."
-            lab = Gtk.Label(label=text, xalign=0, wrap=True, margin=8)
-            row = Gtk.ListBoxRow()
-            row.add(lab)
-            name_widget(row, text)
-            self.friends_list.add(row)
-        self.friends_list.show_all()
-        first = self.friends_list.get_row_at_index(0)
-        if first:
-            self.friends_list.select_row(first)
+            texts.append(text)
         joined = everyone
         if query and not roster:
-            row = Gtk.ListBoxRow()
-            row.add(Gtk.Label(label=f"No players match \"{query}\".", xalign=0, margin=8))
-            self.friends_list.add(row)
-            self.friends_list.show_all()
+            texts.append(f"No players match \"{query}\".")
+        self._fill_list(self.friends_list, texts)
         self.joined_title.set_text(f"Everyone who joined Open World ({len(joined)}" + (" matching your search" if query else "") + "):")
         self._fill_list(self.joined_list, [
             f"{p['name']}{' (you)' if p['name'] == me else ''} - "
@@ -10052,21 +10010,13 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
             f"Bail amount: {money(law.get('bail', 0))}. Unpaid tickets: {money(law.get('tickets', 0))}. "
             f"Total arrests: {law.get('arrests', 0)}."
         )
-        for c in self.jail_list.get_children():
-            self.jail_list.remove(c)
         charges = law.get("charges", [])
-        if not charges:
-            r = Gtk.ListBoxRow()
-            r.add(Gtk.Label(label="No active charges on file. Stay out of trouble!", xalign=0, margin=6))
-            self.jail_list.add(r)
-        else:
+        texts = [] if charges else ["No active charges on file. Stay out of trouble!"]
+        if charges:
             for ch in charges:
-                r = Gtk.ListBoxRow()
                 txt = f"{ch['charge']}  -  Fine {money(ch['fine'])}, Sentence {ch['jail']}s"
-                r.add(Gtk.Label(label=txt, xalign=0, margin=6, wrap=True))
-                name_widget(r, txt)
-                self.jail_list.add(r)
-        self.jail_list.show_all()
+                texts.append(txt)
+        self._fill_list(self.jail_list, texts)
 
     def serve_jail_step(self, seconds=10):
         law = self.data["law"]
@@ -10154,21 +10104,13 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
             f"Vehicles stolen: {law.get('stolen', 0)}, Vehicles passed: {law.get('passed', 0)}. "
             f"Marriage license: {lic}. Spouse: {sp}."
         )
-        for c in self.court_list.get_children():
-            self.court_list.remove(c)
         charges = law.get("charges", [])
-        if not charges:
-            r = Gtk.ListBoxRow()
-            r.add(Gtk.Label(label="Court docket clear. No active criminal charges.", xalign=0, margin=6))
-            self.court_list.add(r)
-        else:
+        texts = [] if charges else ["Court docket clear. No active criminal charges."]
+        if charges:
             for ch in charges:
-                r = Gtk.ListBoxRow()
                 txt = f"Docket: {ch['charge']} (Statutory fine {money(ch['fine'])})"
-                r.add(Gtk.Label(label=txt, xalign=0, margin=6, wrap=True))
-                name_widget(r, txt)
-                self.court_list.add(r)
-        self.court_list.show_all()
+                texts.append(txt)
+        self._fill_list(self.court_list, texts)
 
     def plead_guilty(self):
         law = self.data["law"]
@@ -10852,6 +10794,25 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
 
     @staticmethod
     def _fill_list(lst, texts, keep_index=True):
+        """Show texts as the rows of a list.
+
+        2.28.1: refresh_all fills every list in the window after almost every action. Rebuilding
+        all 1,100+ rows each time took half a second and sent thousands of messages to the screen
+        reader, which could freeze the game. Now an unchanged list is left alone, and a list with
+        the same number of rows only gets its changed lines updated in place."""
+        texts = list(texts)
+        rows = lst.get_children()
+        if rows and getattr(lst, "_ow_rows", None) == rows:
+            old_texts = lst._ow_texts
+            if len(old_texts) == len(texts):
+                for row, was, text in zip(rows, old_texts, texts):
+                    if was != text:
+                        row.get_child().set_text(text)
+                        name_widget(row, text)
+                lst._ow_texts = texts
+                if not keep_index and lst.get_selected_row() is not rows[0]:
+                    lst.select_row(rows[0])
+                return
         old = lst.get_selected_row()
         idx = old.get_index() if (old is not None and keep_index) else 0
         for c in lst.get_children():
@@ -10865,6 +10826,8 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         row = lst.get_row_at_index(min(idx, max(0, len(texts) - 1)))
         if row is not None:
             lst.select_row(row)
+        lst._ow_rows = lst.get_children()
+        lst._ow_texts = texts
 
     def _combo(self, box, label, items, tip):
         row = Gtk.Box(spacing=8)
@@ -11459,12 +11422,15 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         days = life_world.journal_days(j) or [day]
         if day not in days:
             days.insert(0, day)
-        current = self.journal_day_combo.get_active()
+        labels = ["Today" if d == day else d for d in days]
+        if labels != getattr(self, "_journal_day_labels", None):   # 2.28.1: refill only when the days change
+            current = self.journal_day_combo.get_active()
+            self._journal_day_labels = labels
+            self.journal_day_combo.remove_all()
+            for t in labels:
+                self.journal_day_combo.append_text(t)
+            self.journal_day_combo.set_active(max(0, min(current, len(days) - 1)))
         self._journal_days = days
-        self.journal_day_combo.remove_all()
-        for d in days:
-            self.journal_day_combo.append_text("Today" if d == day else d)
-        self.journal_day_combo.set_active(max(0, min(current, len(days) - 1)))
         self.refresh_journal_entries()
         kids = self.data.get("children", [])
         spouse = self.data.get("spouse")

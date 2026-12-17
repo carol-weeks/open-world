@@ -32,6 +32,10 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.28.1: no more freezing
+
+- After almost every action the game rebuilt every list in the window, over 1,100 lines, and told the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated (0 lines on a normal refresh, and about 0.1 seconds instead of 0.5), and lists keep your place after you buy something.
+
 ## New in 2.28.0: a cafe game, coffee shops, flea markets and antique stores
 
 - Little Kettle Cafe on the Kitchen tab (Alt+X): run your own cafe counter. Take the next customer, make the order with a key press for each step, and hand it over with H. Careful work earns 3 stars and the biggest tips. Your cafe levels up every 10 customers, and customers then order more at once.
