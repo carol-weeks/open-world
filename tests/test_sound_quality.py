@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""2.15.0: every sound is full quality (44100 Hz, 16-bit PCM, not muffled), and the fast engine mixer matches the old one."""
+"""Every sound is full quality (2.28.3: 24-bit, 48000 Hz, stereo PCM, not muffled), and the fast engine mixer matches the old one."""
 import array
 import os
 import sys
@@ -34,7 +34,20 @@ class SoundQualityTests(unittest.TestCase):
         self.assertEqual(len(s32), len(arr))
         self.assertTrue(any(v & 0xFF00 for v in s32[:20000]), "the low 8 bits of 24-bit sound are kept")
         self.assertEqual([v >> 16 for v in s32[:5000]], list(arr[:5000]))
-        self.assertEqual(ow._raw_format(ow._load_wav(os.path.join(ow.SOUNDS_DIR, "smoke.wav"))), "S16LE")
+        self.assertEqual(ow._raw_format(ow._load_wav(os.path.join(ow.SOUNDS_DIR, "smoke.wav"))), "S32LE")
+
+    def test_every_sound_is_24_bit_48000_stereo(self):
+        # 2.28.3: Carol's rule for every update: every sound is 24-bit, 48000 Hz, stereo, uncompressed.
+        import open_world as ow
+        bad = []
+        for dp, _dn, fn in os.walk(ow.SOUNDS_DIR):
+            for f in fn:
+                if f.endswith(".wav"):
+                    with wave.open(os.path.join(dp, f)) as w:
+                        got = (w.getsampwidth() * 8, w.getframerate(), w.getnchannels(), w.getcomptype())
+                    if got != (24, 48000, 2, "NONE"):
+                        bad.append((f, got))
+        self.assertEqual(bad, [])
 
     def test_numpy_engine_mix_matches_the_loop(self):
         import open_world as ow

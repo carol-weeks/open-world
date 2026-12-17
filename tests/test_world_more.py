@@ -21,7 +21,7 @@ def wav_ok(name, longest=45.0):
     if not os.path.exists(path):
         return False
     with wave.open(path) as w:
-        return w.getsampwidth() == 2 and w.getcomptype() == "NONE" and w.getframerate() == 44100 \
+        return w.getsampwidth() == 3 and w.getcomptype() == "NONE" and w.getframerate() == 48000 \
             and w.getnframes() / w.getframerate() <= longest
 
 

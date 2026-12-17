@@ -35,7 +35,7 @@ class MarketTests(unittest.TestCase):
             kinds.add(k)
             for f in (k, k + "_loop"):
                 with wave.open(os.path.join(ow.SOUNDS_DIR, f + ".wav")) as w:
-                    self.assertEqual((w.getframerate(), w.getsampwidth()), (44100, 2), f)
+                    self.assertEqual((w.getframerate(), w.getsampwidth()), (48000, 3), f)
         self.assertEqual(len(kinds), len(market.EVS))
         for f in ("veh_corvette68_ev", "veh_corvette68_ev_loop", "page_market"):
             self.assertTrue(os.path.exists(os.path.join(ow.SOUNDS_DIR, f + ".wav")), f)

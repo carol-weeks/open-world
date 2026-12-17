@@ -93,8 +93,8 @@ class Christmas(unittest.TestCase):
         for f in files:
             self.assertTrue(os.path.exists(f), f)
             with wave.open(f) as w:
-                self.assertEqual(w.getframerate(), 44100, f)
-                self.assertEqual(w.getsampwidth(), 2, f)
+                self.assertEqual(w.getframerate(), 48000, f)
+                self.assertEqual(w.getsampwidth(), 3, f)
                 self.assertEqual(w.getcomptype(), "NONE", f)
 
 
@@ -142,7 +142,7 @@ class Holidays(unittest.TestCase):
         files += [os.path.join(snd, "music", n + ".wav") for n in holidays.MUSIC_WAV]
         for f in files:
             with wave.open(f) as w:
-                self.assertEqual((w.getframerate(), w.getsampwidth(), w.getcomptype()), (44100, 2, "NONE"), f)
+                self.assertEqual((w.getframerate(), w.getsampwidth(), w.getcomptype()), (48000, 3, "NONE"), f)
         for h in holidays.HOLIDAYS.values():
             for m in h["music"]:
                 base = os.path.join(snd, "music", m)

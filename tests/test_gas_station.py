@@ -61,7 +61,7 @@ class GasStationTests(unittest.TestCase):
         for n in ("page_gas", "gas_beer", "gas_chips", "gas_crunch", "gas_candy", "gas_cigs", "gas_lighter",
                   "gas_scratch", "lotto_win", "taxi_horn", "taxi_door"):
             with wave.open(os.path.join(ow.SOUNDS_DIR, n + ".wav")) as w:
-                self.assertEqual((w.getframerate(), w.getsampwidth()), (44100, 2), n)
+                self.assertEqual((w.getframerate(), w.getsampwidth()), (48000, 3), n)
 
     def test_cab_to_work_counts_as_in_person(self):
         d = ow.new_save()
