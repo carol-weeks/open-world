@@ -61,6 +61,22 @@ def run(win):
         import mall_world
         said = []
         win.say = lambda text, *a, **k: said.append(text)
+        # 2.28.1: refreshing the window must not rebuild list rows that did not change. Rebuilding
+        # 1,100+ rows after every action flooded the screen reader and could freeze the game.
+        made = [0]
+        _row_init = Gtk.ListBoxRow.__init__
+
+        def counting_init(row, *a, **k):
+            made[0] += 1
+            _row_init(row, *a, **k)
+        Gtk.ListBoxRow.__init__ = counting_init
+        win.refresh_all()
+        pump()
+        made[0] = 0
+        win.refresh_all()
+        pump()
+        Gtk.ListBoxRow.__init__ = _row_init
+        check(made[0] == 0, f"a second refresh rebuilt {made[0]} list rows")
         win.notebook.set_current_page(win.notebook.page_num(win.pages["mall"]))
         pump()
         import holidays
