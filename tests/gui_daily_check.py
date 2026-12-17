@@ -209,6 +209,22 @@ def run(win):
             win.lotto_combo.set_active(2)
             n0 = win.data["gas_station"]["tickets"]
             check(win.gas_lotto() and win.data["gas_station"]["tickets"] == n0 + 1, "scratch a ticket: " + status(win))
+            # 2.27.0: the Vape Shop. Buying a vape makes K and the Home button take a vape hit.
+            win.notebook.set_current_page(win.notebook.page_num(win.pages["vape"]))
+            win.data["money"] += 200
+            win.vape_flavor_combo.set_active(1)
+            check(win.data["vape_shop"]["flavor"] == "Mango", "pick a flavor: " + status(win))
+            win.vape_list.select_row(win.vape_list.get_row_at_index(1))
+            check(win.vape_buy() and "replaces smoking" in status(win), "buy a pod vape: " + status(win))
+            smokes = win.data["inventory"]["smokes"]
+            win.do_smoke()
+            check(win.data["vape_shop"]["puffs"] == 19 and win.data["inventory"]["smokes"] == smokes
+                  and "Mango" in status(win), "K vapes now: " + status(win))
+            check(win.smoke_btn.get_label() == "Have a Va_pe", "home button says vape: " + win.smoke_btn.get_label())
+            win.vape_toggle()
+            win.do_smoke()
+            check(win.data["inventory"]["smokes"] == smokes - 1 and win.smoke_btn.get_label() == "Have a Smo_ke",
+                  "back to cigarettes: " + status(win))
         finally:
             ow.GLib.timeout_add = real_timeout
         win.data["daily"]["commute"].update({"place": "home", "stage": "inside"})

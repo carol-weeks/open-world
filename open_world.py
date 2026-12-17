@@ -59,6 +59,7 @@ import greetings  # noqa: E402
 import rides_food  # noqa: E402
 import market  # noqa: E402
 import gas_station  # noqa: E402
+import vape_shop  # noqa: E402
 import types  # noqa: E402
 
 try:
@@ -473,7 +474,7 @@ Your vehicle drives itself from where you are to where you are going. There is n
 H: horn.
 O: get in or out of the cab when stopped (Arrow keys walk around outside).
 G: break into a parked street car outside.  T: hotwire and steal the broken-in car.
-K: have a smoke (when stopped or at home).  B: have a cold drink (when stopped or at home).
+K: have a smoke, or a vape hit once you buy a vape (when stopped or at home).  B: have a cold drink (when stopped or at home).
 1: speed.  2: fuel.  3: distance to where you are going.  4: traffic around you.
 5: time left.  6: the next road sign or stop.  7: damage and money.
 C: check wanted level and handcuffs.  8: list every key.
@@ -484,11 +485,13 @@ Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plan
 Alt+1: Restaurants, Bars and Clubs.  Alt+2 or Alt+P: Airport, Plane, Train and Bus.  Alt+3: Music and Movies.
 
 Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.  Alt+7: Family.  Alt+8: Church.
-Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.  Ctrl+E: Electric Vehicles and Marketplace.  Ctrl+G: Gas Station.
+Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.  Ctrl+E: Electric Vehicles and Marketplace.  Ctrl+G: Gas Station.  Ctrl+V: Vape Shop.
 On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive there, A quick drive (your car always drives itself),
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.27.0: a Vape Shop tab (Ctrl+V). Buy a disposable vape, a pod vape or a box mod, flavor pods and e-juice in 8 flavors. Once you buy a vape it replaces smoking: K, and Have a Vape on the Home tab, take a vape hit with its own sound instead of lighting a cigarette. Switch back to cigarettes on the Vape Shop tab whenever you like.
 
 New in 2.26.0: a Gas Station tab (Ctrl+G). Fill up or charge your car, buy a six-pack or a tall can of beer, potato chips, a candy bar, cigarettes and a lighter, and play scratch-off lotto tickets: Lucky 7s for $2, Cash Blast for $5 and Millionaire Maker for $10, with a top prize of $1,000,000. All with real, uncompressed sounds. On the Home Office tab, Take a cab to work: a Yellow Cab honks at your door and drives you to work, and you walk in for the in-person bonus. The Yellow Cab is also on the Food Delivery, Uber and Lyft tab.
 
@@ -1231,6 +1234,10 @@ class Sound:
         if not self._play_wav("smoke", 0.75):
             self.effect("pink-noise", 100, 350, 0.3)
 
+    def vape(self):
+        if not self._play_wav("vape_hit", 0.75):
+            self.effect("pink-noise", 100, 350, 0.3)
+
     def drink(self):
         if not self._play_wav("drink_open", 0.68):
             self.tone(600, 40, 0, 0.2)
@@ -1602,6 +1609,7 @@ def load_save():
     rides_food.give_home_corvette(data, TRUCKS)
     market.ensure(data)
     gas_station.ensure(data)
+    vape_shop.ensure(data)
     return data
 
 
@@ -7103,6 +7111,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             ("dealership", "Car Dealership", self.build_dealership),
             ("market", "Electric Vehicles and Marketplace (Ctrl+E)", self.build_market),
             ("gas", "Gas Station (Ctrl+G)", self.build_gas),
+            ("vape", "Vape Shop (Ctrl+V)", self.build_vape),
             ("mechanic", "Mechanic (_9)", self.build_mechanic),
             ("delivery", "Food De_livery, Uber & Lyft", self.build_delivery),
             ("home", "H_ome", lambda: self._wrap_home(self.build_home())), ("office", "Home Office (Ctrl+O)", self.build_office),
@@ -7622,6 +7631,74 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         GLib.timeout_add(2600, lambda: (self.say(msg) and False))
         self.say(f"You buy a {t['name']} ticket and start scratching.")
         return True
+
+    # ---- 2.27.0: Vape Shop page --------------------------------------------------
+    def build_vape(self):
+        sc_win, box = self._page_box("vape_title", "vape_info")
+        self.vape_flavor_combo, _ = self._combo(box, "_Flavor:", vape_shop.FLAVORS, "Choose a flavor for your vape and refills")
+        self.vape_flavor_combo.connect("changed", lambda _c: self.vape_flavor())
+        self._heading(box, "Vapes and refills:")
+        self.vape_list = self._list(box, "Vape shop shelf", "Choose something, then press Enter or Buy it", 160, self.vape_buy)
+        self._button_row(box, [("_Buy it", "Buy the chosen vape or refill", self.vape_buy),
+                               ("_Take a vape hit", "Take a hit from your vape (K)", self.do_vape),
+                               ("Switch between vape and _cigarettes", "Choose whether K vapes or smokes", self.vape_toggle)])
+        return sc_win
+
+    def _vape_shelf(self):
+        return [("device", v) for v in vape_shop.DEVICES] + [("refill", r) for r in vape_shop.REFILLS]
+
+    def refresh_vape(self):
+        if not hasattr(self, "vape_list"):
+            return
+        v = vape_shop.ensure(self.data)
+        self.vape_title.set_text(f"Vape Shop  -  {money(self.data['money'])}")
+        self.vape_info.set_text(vape_shop.summary(self.data))
+        self._fill_list(self.vape_list, [f"{it['name']}: ${it['price']:.2f}. {it['about']}" for _k, it in self._vape_shelf()])
+        i = vape_shop.FLAVORS.index(v["flavor"])
+        if self.vape_flavor_combo.get_active() != i:
+            self.vape_flavor_combo.set_active(i)
+
+    def vape_flavor(self):
+        f = vape_shop.FLAVORS[max(0, self.vape_flavor_combo.get_active())]
+        if f == self.data["vape_shop"]["flavor"]:
+            return False
+        ok, msg = vape_shop.set_flavor(self.data, f)
+        self.save()
+        self.vape_info.set_text(vape_shop.summary(self.data))
+        self.say(msg)
+        return ok
+
+    def vape_buy(self):
+        row = self.vape_list.get_selected_row()
+        if row is None:
+            return self.say("Choose something first.")
+        kind, it = self._vape_shelf()[row.get_index()]
+        ok, msg = (vape_shop.buy_device if kind == "device" else vape_shop.buy_refill)(self.data, it["id"])
+        if ok and self.snd():
+            self._play_seq([("register_beep", 0), ("shopping_bag", 400)])
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return ok
+
+    def vape_toggle(self):
+        ok, msg = vape_shop.toggle(self.data)
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return ok
+
+    def do_vape(self):
+        if self.trip and not self.trip.outside and self.trip.speed >= 1.0:
+            return self.say("Stop and step out of the cab before vaping.")
+        ok, msg = vape_shop.hit(self.data)
+        if ok and self.snd():
+            self.sound.vape()
+        self.save()
+        self.refresh_home()
+        self.refresh_vape()
+        self.say(msg)
+        return ok
 
     # ---- 2.25.0: Electric Vehicles and Marketplace page -------------------------
     def build_market(self):
@@ -8275,7 +8352,15 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.home_info.set_text(
             f"Lease: {lease_txt}. Location: {where}. Front door: {lock_txt}, Fingerprint ID: {fp_txt}. "
             f"Full-Size Kitchen: Coffee Pot ({inv.get('coffee', 0)} coffee left) and Full-Size Fridge ({inv.get('groceries', 0)} groceries, {inv.get('drinks', 0)} cold drinks). "
-            f"Furniture: {furn_txt}. Smokes left: {inv.get('smokes', 0)}.{mall_txt}{spouse_txt}")
+            f"Furniture: {furn_txt}. " + (f"Vape: {vape_shop.device_name(self.data)}, {self.data['vape_shop']['puffs']} puffs left."
+                                           if vape_shop.vaping(self.data) else f"Smokes left: {inv.get('smokes', 0)}.")
+            + f"{mall_txt}{spouse_txt}")
+        if vape_shop.vaping(self.data):
+            self.smoke_btn.set_label("Have a Va_pe")
+            self.smoke_btn.set_tooltip_text("Take a vape hit (K)")
+        else:
+            self.smoke_btn.set_label("Have a Smo_ke")
+            self.smoke_btn.set_tooltip_text("Light a cigarette (K)")
         if hasattr(self, "rent_apt_btn"):
             self.rent_apt_btn.set_sensitive(not h.get("apt_rented"))
         self.home_lock_btn.set_label("Scan _Fingerprint to Unlock" if h.get("locked") else "_Lock Door (Fingerprint)")
@@ -8552,6 +8637,8 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
     def do_smoke(self):
         if self.trip and not self.trip.outside and self.trip.speed >= 1.0:
             return self.say("Stop and step out of the cab before smoking.")
+        if vape_shop.vaping(self.data):          # 2.27.0: a vape replaces smoking once you buy one
+            return self.do_vape()
         inv = self.data["inventory"]
         if inv.get("smokes", 0) <= 0:
             return self.say("Out of cigarettes. Buy another pack at the Store (Alt+E).")
@@ -10433,6 +10520,7 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.refresh_delivery()
         self.refresh_market()
         self.refresh_gas()
+        self.refresh_vape()
         self.refresh_home()
         self.refresh_store()
         self.refresh_mall()
@@ -12200,6 +12288,9 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             return True
         if ctrl and k in (Gdk.KEY_g, Gdk.KEY_G):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["gas"]))
+            return True
+        if ctrl and k in (Gdk.KEY_v, Gdk.KEY_V) and not isinstance(self.get_focus(), Gtk.Entry):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["vape"]))   # Ctrl+V still pastes in text boxes
             return True
         if ctrl and k in (Gdk.KEY_e, Gdk.KEY_E):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["market"]))

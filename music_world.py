@@ -58,7 +58,7 @@ TRACKS = {
 # Background music for every tab.
 TAB_MUSIC = {
     "drive": "fireflies_and_stardust", "jobs": "local_forecast", "workday": "daily_beetle",
-    "garage": "funky_chunk", "mechanic": "funky_chunk", "school": "carefree", "delivery": "bossa_antigua", "market": "funky_chunk", "gas": "easy_lemon", "home": "morning",
+    "garage": "funky_chunk", "mechanic": "funky_chunk", "school": "carefree", "delivery": "bossa_antigua", "market": "funky_chunk", "gas": "easy_lemon", "vape": "lobby_time", "home": "morning",
     "office": "wallpaper", "kitchen": "fluffing_a_duck", "gym": "werq", "store": "easy_lemon",
     "mall": "lobby_time", "combat": "hidden_agenda", "friends": "happy_alley", "notifications": "easy_lemon",
     "streak": "happy_alley", "pregnancy": "dreamy_flashback", "children": "monkeys_spinning_monkeys",
@@ -104,7 +104,7 @@ def track_title(slug):
 # ---------------------------------------------------------------------------
 TAB_ARRIVAL_SOUNDS = {
     "drive": "keys_jingle", "jobs": "mail_open", "workday": "card_tap", "garage": "hood_close",
-    "mechanic": "gear", "school": "class_book", "delivery": "notification", "market": "dealer_door", "gas": "shop_door", "home": "door_unlock", "office": "computer_on_3",
+    "mechanic": "gear", "school": "class_book", "delivery": "notification", "market": "dealer_door", "gas": "shop_door", "vape": "shop_bell", "home": "door_unlock", "office": "computer_on_3",
     "kitchen": "fridge_open", "gym": "whoosh_2", "store": "shop_bell", "mall": "shopping_bag",
     "combat": "fight_bell", "friends": "friend_request", "notifications": "notification",
     "streak": "streak_reward", "pregnancy": "chime", "children": "child_giggle", "build": "build_hammer",

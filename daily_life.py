@@ -965,7 +965,8 @@ TAB_SCENES = {
     "blindschool": ["page_college", 0.2],
     "delivery": ["page_delivery", 0.24],
     "market": ["page_market", 0.24],          # 2.25.0: Electric Vehicles and Marketplace
-    "gas": ["page_gas", 0.24],                # 2.26.0: the Gas Station      # 2.24.0: Food Delivery, Uber and Lyft (its own sound since 2.24.1)
+    "gas": ["page_gas", 0.24],                # 2.26.0: the Gas Station
+    "vape": ["page_vape", 0.24],              # 2.27.0: the Vape Shop      # 2.24.0: Food Delivery, Uber and Lyft (its own sound since 2.24.1)
 }
 JOB_CATEGORY_SOUNDS = {"all": "menu_click", "it": "typing_fast", "school": "class_bell", "hospital": "ecg_beep",
                        "doctor": "ecg_beep", "mall": "shop_chime", "food": "silverware", "travel": "pass_whoosh",
