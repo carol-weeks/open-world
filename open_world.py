@@ -491,6 +491,8 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 
+New in 2.27.1: Open World now plays sounds at studio quality: 24-bit, 48,000 Hz, uncompressed. The vape hit and the Vape Shop background were made again at that quality, straight from the original recordings, and the Vape Shop now has a real coffee shop recording behind it.
+
 New in 2.27.0: a Vape Shop tab (Ctrl+V). Buy a disposable vape, a pod vape or a box mod, flavor pods and e-juice in 8 flavors. Once you buy a vape it replaces smoking: K, and Have a Vape on the Home tab, take a vape hit with its own sound instead of lighting a cigarette. Switch back to cigarettes on the Vape Shop tab whenever you like.
 
 New in 2.26.0: a Gas Station tab (Ctrl+G). Fill up or charge your car, buy a six-pack or a tall can of beer, potato chips, a candy bar, cigarettes and a lighter, and play scratch-off lotto tickets: Lucky 7s for $2, Cash Blast for $5 and Millionaire Maker for $10, with a top prize of $1,000,000. All with real, uncompressed sounds. On the Home Office tab, Take a cab to work: a Yellow Cab honks at your door and drives you to work, and you walk in for the in-person bonus. The Yellow Cab is also on the Food Delivery, Uber and Lyft tab.
@@ -674,15 +676,37 @@ SOUNDS_DIR = next((p for p in (
 
 
 def _load_wav(path):
-    """Load a mono or stereo 16-bit PCM WAV as (rate, channels, array('h'), raw_bytes)."""
+    """Load a mono or stereo PCM WAV as (rate, channels, array('h'), raw_bytes).
+
+    2.27.1: 24-bit and 32-bit WAVs at any sample rate load too, at full quality. The array is
+    always 16-bit (for the engine mixer and older code); raw_bytes keeps the full quality:
+    S16LE for 16-bit files, S32LE for 24 and 32-bit files (see _raw_format)."""
     with wave.open(path, "rb") as w:
-        ch = w.getnchannels()
-        if ch not in (1, 2) or w.getsampwidth() != 2:
+        ch, width = w.getnchannels(), w.getsampwidth()
+        if ch not in (1, 2) or width not in (2, 3, 4):
             return None
+        rate = w.getframerate()
         raw = w.readframes(w.getnframes())
+    if width == 2:
         arr = array.array("h")
         arr.frombytes(raw)
-        return w.getframerate(), ch, arr, raw
+        return rate, ch, arr, raw
+    if np is None:
+        return None
+    if width == 3:
+        b = np.frombuffer(raw, dtype=np.uint8).reshape(-1, 3).astype(np.uint32)
+        s32 = ((b[:, 0] << 8) | (b[:, 1] << 16) | (b[:, 2] << 24)).view(np.int32)
+    else:
+        s32 = np.frombuffer(raw, dtype="<i4")
+    arr = array.array("h")
+    arr.frombytes((s32 >> 16).astype("<i2").tobytes())
+    return rate, ch, arr, s32.astype("<i4").tobytes()
+
+
+def _raw_format(sample):
+    """GStreamer format of a loaded sample's raw bytes: S32LE for 24/32-bit files, else S16LE."""
+    _sr, _ch, arr, raw = sample
+    return "S32LE" if len(arr) and len(raw) == 4 * len(arr) else "S16LE"
 
 
 def _bank_frames(sample):
@@ -712,6 +736,7 @@ class Sound:
         self._amb_lock = threading.Lock()
         self._amb_active = False
         self._amb_raw = b""
+        self._amb_fmt = ("S16LE", self.AMB_RATE, 4)   # 2.27.1: a 24-bit loop switches this to S32LE at its own rate
         self._amb_pos = 0
         self._amb_pts = 0
         self._amb_name = None
@@ -783,7 +808,7 @@ class Sound:
             amb_caps = f"audio/x-raw,format=S16LE,channels=2,rate={self.AMB_RATE},layout=interleaved"
             self.amb = Gst.parse_launch(
                 f"appsrc name=src is-live=true format=time block=false caps=\"{amb_caps}\" ! "
-                "volume name=vol volume=0 ! autoaudiosink")
+                "audioconvert ! audioresample ! volume name=vol volume=0 ! autoaudiosink")
             self._el(self.amb, "src").connect("need-data", self._on_amb_need_data)
             for p in (self.eng, self.amb, self.beep, self.fx):
                 p.set_state(Gst.State.PLAYING)
@@ -870,9 +895,10 @@ class Sound:
             raw = self._amb_raw
             pos = self._amb_pos
             pts = self._amb_pts
+            _fmt, rate, bpf = self._amb_fmt
             frames = self.ENG_BLOCK * 2
-            need = frames * 4  # stereo S16LE: 4 bytes per frame
-            dur = Gst.util_uint64_scale_int(frames, Gst.SECOND, self.AMB_RATE)
+            need = frames * bpf  # stereo: 4 bytes per frame for S16LE, 8 for S32LE
+            dur = Gst.util_uint64_scale_int(frames, Gst.SECOND, rate)
             self._amb_pts = pts + dur
             if not active or not raw:
                 data = b"\x00" * need
@@ -939,11 +965,11 @@ class Sound:
         if not self.ok or name not in self._samples:
             return False
         sr, ch, _arr, raw = self._samples[name]
-        caps = f"audio/x-raw,format=S16LE,channels={ch},rate={sr},layout=interleaved"
+        caps = f"audio/x-raw,format={_raw_format(self._samples[name])},channels={ch},rate={sr},layout=interleaved"
         try:
             pipe = Gst.parse_launch(
                 f"appsrc name=src format=time caps=\"{caps}\" ! "
-                "audioconvert ! audiopanorama name=pan method=psychoacoustic ! volume name=vol ! autoaudiosink")
+                "audioconvert ! audioresample ! audiopanorama name=pan method=psychoacoustic ! volume name=vol ! autoaudiosink")
         except GLib.Error:
             return False
         self._el(pipe, "pan").set_property("panorama", max(-1.0, min(1.0, pan)))
@@ -1051,10 +1077,15 @@ class Sound:
         picked = self._pick(name)
         if picked not in self._samples:
             return
-        raw = self._amb_raw_for(picked)
-        if raw is None:
+        loop = self._amb_loop_for(picked)
+        if loop is None:
             return
+        raw, fmt = loop[0], loop[1:]
         with self._amb_lock:
+            if fmt != self._amb_fmt and self.amb is not None:
+                self._amb_fmt = fmt
+                self._el(self.amb, "src").set_property("caps", Gst.Caps.from_string(
+                    f"audio/x-raw,format={fmt[0]},channels=2,rate={fmt[1]},layout=interleaved"))
             self._amb_raw = raw
             self._amb_pos = 0
             self._amb_active = True
@@ -1062,6 +1093,21 @@ class Sound:
             self._amb_vol = volume
         if self.amb is not None:
             self._el(self.amb, "vol").set_property("volume", volume)
+
+    def _amb_loop_for(self, name):
+        """2.27.1: (raw bytes, format, rate, bytes per frame) for a background loop. 16-bit loops
+        play at 44100 Hz as before; 24 and 32-bit loops keep their full quality and own rate."""
+        sample = self._samples[name]
+        if _raw_format(sample) == "S16LE":
+            raw = self._amb_raw_for(name)
+            return None if raw is None else (raw, "S16LE", self.AMB_RATE, 4)
+        cache = self.__dict__.setdefault("_amb_hi_cache", {})
+        if name not in cache:
+            sr, ch, _arr, raw = sample
+            if ch == 1:
+                raw = np.repeat(np.frombuffer(raw, dtype="<i4"), 2).tobytes()
+            cache[name] = (raw, "S32LE", sr, 8)
+        return cache[name]
 
     def _amb_raw_for(self, name):
         """Background loops play at 44100 Hz so full-quality recordings stay clear.

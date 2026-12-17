@@ -52,7 +52,7 @@ class MusicTest(unittest.TestCase):
             path = os.path.join(SOUNDS, name + ".wav")
             self.assertTrue(os.path.exists(path), name)
             with wave.open(path) as w:
-                self.assertEqual(w.getsampwidth(), 2, name)
+                self.assertIn(w.getsampwidth(), (2, 3, 4), name)
                 self.assertEqual(w.getcomptype(), "NONE", name)
                 self.assertLessEqual(w.getnframes() / w.getframerate(), 16.5, name)
         for name in ("child_laugh", "child_giggle", "toy_squeak", "playground_swing", "backpack_zip",

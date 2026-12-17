@@ -88,7 +88,7 @@ class VapeShopTests(unittest.TestCase):
     def test_sounds_tab_and_greetings(self):
         for name in ("vape_hit", "page_vape"):
             with wave.open(os.path.join(ow.SOUNDS_DIR, name + ".wav")) as w:
-                self.assertEqual((w.getnchannels(), w.getsampwidth(), w.getframerate()), (2, 2, 44100))
+                self.assertEqual((w.getnchannels(), w.getsampwidth(), w.getframerate()), (2, 3, 48000))   # 24-bit, 48 kHz
         self.assertEqual(daily_life.TAB_SCENES["vape"][0], "page_vape")
         self.assertIn("vape", music_world.TAB_MUSIC)
         self.assertIn("vape", music_world.TAB_ARRIVAL_SOUNDS)
