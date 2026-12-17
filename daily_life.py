@@ -663,7 +663,8 @@ IT_WFH_STEPS = [
 
 def wfh_task(role):
     it = bool(role) and role.get("category") == "it"
-    return new_task("wfh", role["id"] if role else "", "Work from home shift", IT_WFH_STEPS if it else WFH_STEPS)
+    own = role.get("wfh_steps") if role else None      # 2.29.3: Aqua Sona has its own steps
+    return new_task("wfh", role["id"] if role else "", "Work from home shift", own or (IT_WFH_STEPS if it else WFH_STEPS))
 
 
 APPLY_STEPS = [

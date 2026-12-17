@@ -32,6 +32,13 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.29.3: Aqua Sona, water filtration
+
+- Aqua Sona is now a water filtration company, with three jobs: Remote Water System Technician, Water Filtration Installer and Water Filtration Service Technician.
+- Work from home: on the Home Office tab (Ctrl+O), or Work from home on the Aqua Sona tab. Answer customers' video calls, repair their systems remotely and help them set up new ones.
+- Work in person: Work in person on the Aqua Sona tab (the van takes you to the customer to install a system, change the filters and test the water), or drive to work from the Work Day tab for the in-person bonus.
+- If you had the pool or spa job from 2.29.0, you are now a Water Filtration Service Technician.
+
 ## New in 2.29.2: no more freezes in the stores and shops
 
 - Walking through the stores and shops quickly could freeze the game. Every shop you walked into started a new sound, each with its own connection to the computer's sound system, and they piled up: up to 273 at once in a walk through every store.

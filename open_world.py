@@ -496,6 +496,7 @@ Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Fle
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.29.3: Aqua Sona is now a water filtration company, with three jobs: Remote Water System Technician, Water Filtration Installer and Water Filtration Service Technician. Work from home on the Home Office tab (Ctrl+O), or press Work from home on the Aqua Sona tab: answer customers' video calls, repair their systems remotely and help them set up new ones. Or work in person: press Work in person and the van takes you to the customer to install a system, change the filters and test the water, or drive to work from the Work Day tab for the in-person bonus. If you had a pool or spa job, you are now a Water Filtration Service Technician.
 New in 2.29.2: no more freezes when you walk through the stores and shops. Every shop you walked into started a new sound, each with its own connection to the computer's sound system, and hundreds piled up when you went through many shops quickly. Now at most 12 sounds play at once, the same sound is not started twice in a row, and changing departments no longer rings the shop bell twice.
 New in 2.29.1: jobs at the Vape Shop and the coffee shops. On the Jobs tab (Alt+J), choose Show jobs at Vape Shop and coffee shops: Vape Shop Sales Associate and Vape Shop Manager at The Vape Shop, and a job at every coffee shop: Coffee Shop Shift Leader and Coffee Shop Barista at Maple Ridge Coffee House, Coffee Roaster at Copper Kettle Roastery, Espresso Barista at Lighthouse Espresso Bar, Tea and Coffee Server at Blue Heron Tea and Coffee, Night Shift Barista at Night Owl Coffee and Bakery Cafe Baker at Sugar Pine Bakery Cafe. No degree needed. Pass the interview, then work shifts on the Work Day tab.
 New in 2.29.0: a new tab next to the Home Office, Aqua Sona and Sona Cleaning Services (Ctrl+U). Aqua Sona cleans pools and hot tubs, and Sona Cleaning Services cleans homes and offices. Choose one of five cleaning jobs and press Get hired for a short interview. Then press Work a cleaning shift: the work van picks you up, and you skim, scrub, sweep and vacuum one key press at a time, with real sounds. The cleaning jobs are on the Jobs tab and in the Home Office job search too.
@@ -1696,6 +1697,7 @@ def load_save():
     market.ensure(data)
     gas_station.ensure(data)
     vape_shop.ensure(data)
+    cleaning_jobs.migrate(data)          # 2.29.3: pool jobs became water filtration jobs
     cafe_market.ensure_home_cook(data)   # 2.28.2: the cafe counter became home cooking
     return data
 
@@ -6073,7 +6075,9 @@ class DailyLifePages:
                                         self.cleaning_hire)
         self._button_row(box, [
             ("Get hired", "A short interview, then you work for Aqua Sona or Sona Cleaning Services", self.cleaning_hire),
-            ("Work a cleaning shift", "The work van picks you up, then a key for each cleaning step", self.cleaning_shift),
+            ("Work in person", "The work van takes you to the customer, then a key for each step", self.cleaning_shift),
+            ("Work from home", "Aqua Sona only: repair systems and set up new ones remotely from your home office",
+             self.cleaning_wfh),
         ])
         self._task_area(box, "cleaning", "Cleaning job in progress")
         return sc_win
@@ -6100,7 +6104,7 @@ class DailyLifePages:
             return self.say("Choose a cleaning job in the list first.")
         emp = self.data["employment"]
         if emp.get("hired") and emp.get("role_id") == role["id"]:
-            return self.say(f"You already work as a {role['title']} at {role['employer']}. Press Work a cleaning shift.")
+            return self.say(f"You already work as a {role['title']} at {role['employer']}. Press Work in person.")
         if not self.run_interview(role):
             self.save()
             self.refresh_all()
@@ -6126,10 +6130,19 @@ class DailyLifePages:
                 self.sound.later(300, self.sound.bank_atm if res.get("deposit") else self.sound.cash)
             return res["msg"]
 
-        task = daily_life.new_task("cleaning", role["id"], f"Cleaning shift for {role['employer']}",
-                                   cleaning_jobs.shift_steps(role))
+        title = ("In-person service visit for Aqua Sona" if role["employer"] == cleaning_jobs.AQUA
+                 else f"Cleaning shift for {role['employer']}")
+        task = daily_life.new_task("cleaning", role["id"], title, cleaning_jobs.shift_steps(role))
         self._start_task("cleaning", task, done, intro=f"The {role['employer']} van honks outside.")
         return True
+
+    def cleaning_wfh(self, *_a):
+        """2.29.3: Aqua Sona jobs can be done from home, like on the Home Office tab."""
+        emp = self.data["employment"]
+        if not (cleaning_jobs.is_cleaning_job(self.data) and emp.get("employer") == cleaning_jobs.AQUA):
+            return self.say("Only Aqua Sona jobs can be done from home. Get hired by Aqua Sona first.")
+        self.notebook.set_current_page(self.notebook.page_num(self.pages["office"]))
+        return self.office_wfh()
 
     # ---- clock, top bar, captions and online players ----------------------------
     def refresh_topbar(self):
