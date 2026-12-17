@@ -32,6 +32,11 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.29.2: no more freezes in the stores and shops
+
+- Walking through the stores and shops quickly could freeze the game. Every shop you walked into started a new sound, each with its own connection to the computer's sound system, and they piled up: up to 273 at once in a walk through every store.
+- Now at most 12 sounds play at once (the oldest stops), the same sound is not started again within a tenth of a second, and changing departments no longer rings the shop bell twice. Walking through all 188 mall stores is twice as fast.
+
 ## New in 2.29.1: jobs at the Vape Shop and the coffee shops
 
 - The Jobs tab (Alt+J) has a new group: Vape Shop and coffee shops.

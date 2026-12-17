@@ -496,6 +496,7 @@ Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Fle
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.29.2: no more freezes when you walk through the stores and shops. Every shop you walked into started a new sound, each with its own connection to the computer's sound system, and hundreds piled up when you went through many shops quickly. Now at most 12 sounds play at once, the same sound is not started twice in a row, and changing departments no longer rings the shop bell twice.
 New in 2.29.1: jobs at the Vape Shop and the coffee shops. On the Jobs tab (Alt+J), choose Show jobs at Vape Shop and coffee shops: Vape Shop Sales Associate and Vape Shop Manager at The Vape Shop, and a job at every coffee shop: Coffee Shop Shift Leader and Coffee Shop Barista at Maple Ridge Coffee House, Coffee Roaster at Copper Kettle Roastery, Espresso Barista at Lighthouse Espresso Bar, Tea and Coffee Server at Blue Heron Tea and Coffee, Night Shift Barista at Night Owl Coffee and Bakery Cafe Baker at Sugar Pine Bakery Cafe. No degree needed. Pass the interview, then work shifts on the Work Day tab.
 New in 2.29.0: a new tab next to the Home Office, Aqua Sona and Sona Cleaning Services (Ctrl+U). Aqua Sona cleans pools and hot tubs, and Sona Cleaning Services cleans homes and offices. Choose one of five cleaning jobs and press Get hired for a short interview. Then press Work a cleaning shift: the work van picks you up, and you skim, scrub, sweep and vacuum one key press at a time, with real sounds. The cleaning jobs are on the Jobs tab and in the Home Office job search too.
 New in 2.28.2: Cook for Yourself and Your Family on the Kitchen tab (Alt+X). Inside at home, press Who is hungry: you, your spouse or one of your children asks for something. Press Make it to buy the groceries, cook it with a key press for each step, and press H to bring it to the table. Careful cooking earns stars, fills you up, and makes your family happier. Buy appliances that let you make lattes, cocoa, breakfast sandwiches, smoothies, cinnamon rolls and soup, and comforts like a family dining table that make every meal happier. Babies under one do not ask, and children under 13 never get coffee. This replaces the cafe counter from 2.28.0; if you bought cafe decorations, your money was given back.
@@ -741,6 +742,8 @@ class Sound:
         self.fx_off_id = 0
         self._timers = set()
         self._fx_pipes = set()
+        self._fx_order = []        # 2.29.2: effects in the order they started, oldest first
+        self._fx_started = {}      # 2.29.2: sound name -> when it last started
         self._samples = {}
         self._last_take = {}
         self._scene_pipes = set()
@@ -971,10 +974,35 @@ class Sound:
         self._last_take[name] = random.choice(fresh)
         return self._last_take[name]
 
+    FX_MAX = 12          # 2.29.2: at most this many sound effects at once
+    FX_REPEAT_S = 0.09   # 2.29.2: the same sound is not started again sooner than this
+
+    def _stop_fx(self, pipe):
+        if pipe in self._fx_pipes:
+            self._fx_pipes.discard(pipe)
+            pipe.get_bus().remove_signal_watch()
+            pipe.set_state(Gst.State.NULL)
+
+    def _make_room_for_fx(self):
+        """2.29.2: every effect has its own pipeline and its own connection to the sound server.
+        Walking through the shops started hundreds at once (475 shop bells in one walk through
+        every store), which could stall the game and the screen reader's sound. Stop the oldest."""
+        self._fx_order = [p for p in self._fx_order if p in self._fx_pipes]
+        while len(self._fx_order) >= self.FX_MAX:
+            old = next((p for p in self._fx_order if p not in self._scene_pipes), self._fx_order[0])
+            self._fx_order.remove(old)
+            self._stop_fx(old)
+
     def _play_wav(self, name, volume=0.75, pan=0.0):
+        base = name
         name = self._pick(name)
         if not self.ok or name not in self._samples:
             return False
+        now = time.monotonic()
+        if now - self._fx_started.get(base, -1.0) < self.FX_REPEAT_S:
+            return True          # the same sound just started; holding an arrow key must not pile them up
+        self._fx_started[base] = now
+        self._make_room_for_fx()
         sr, ch, _arr, raw = self._samples[name]
         caps = f"audio/x-raw,format={_raw_format(self._samples[name])},channels={ch},rate={sr},layout=interleaved"
         try:
@@ -997,6 +1025,7 @@ class Sound:
         bus.connect("message::eos", _cleanup)
         bus.connect("message::error", _cleanup)
         self._fx_pipes.add(pipe)
+        self._fx_order.append(pipe)
         pipe.set_state(Gst.State.PLAYING)
         src = self._el(pipe, "src")
         buf = Gst.Buffer.new_wrapped(raw)
@@ -3753,9 +3782,11 @@ class CityLifePages:
         i = st["dept"].get_active()
         depts = mall_world.departments(st["all"])
         st["shown"] = list(st["all"]) if i <= 0 else [s for s in st["all"] if s["kind"] == depts[i - 1]]
+        st["refilling"] = True       # 2.29.2: emptying the chooser is not walking into a shop
         st["combo"].remove_all()
         for s in st["shown"]:
             st["combo"].append_text(mall_world.shop_label(s))
+        st["refilling"] = False
         st["combo"].set_active(0)
         if st["dept"].has_focus() or st["dept"].get_property("popup-shown"):
             if self.snd():
@@ -3767,6 +3798,8 @@ class CityLifePages:
             self.sound.effect_named("hangers" if self._shop_state(key)[1].get("colors") in ("clothes", "shoes") else "chime", 0.5)
 
     def _shop_changed(self, key):
+        if getattr(self, f"_shop_{key}").get("refilling") or getattr(self, f"_shop_{key}")["combo"].get_active() < 0:
+            return
         st, s = self._shop_state(key)
         self._shop_fill(key, keep=False)
         if self.snd():
