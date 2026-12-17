@@ -61,6 +61,7 @@ import market  # noqa: E402
 import gas_station  # noqa: E402
 import vape_shop  # noqa: E402
 import cafe_market  # noqa: E402
+import cleaning_jobs  # noqa: E402
 import types  # noqa: E402
 
 try:
@@ -486,7 +487,7 @@ Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plan
 Alt+1: Restaurants, Bars and Clubs.  Alt+2 or Alt+P: Airport, Plane, Train and Bus.  Alt+3: Music and Movies.
 
 Alt+4: Library.  Alt+5: Marina and Yacht Club.  Alt+6: Arcade.  Alt+7: Family.  Alt+8: Church.
-Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.  Ctrl+E: Electric Vehicles and Marketplace.  Ctrl+G: Gas Station.  Ctrl+V: Vape Shop.
+Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work From Home.  Ctrl+E: Electric Vehicles and Marketplace.  Ctrl+G: Gas Station.  Ctrl+V: Vape Shop.  Ctrl+U: Aqua Sona and Sona Cleaning Services.
 On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive there, A quick drive (your car always drives itself),
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
@@ -494,6 +495,7 @@ Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Fle
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.29.0: a new tab next to the Home Office, Aqua Sona and Sona Cleaning Services (Ctrl+U). Aqua Sona cleans pools and hot tubs, and Sona Cleaning Services cleans homes and offices. Choose one of five cleaning jobs and press Get hired for a short interview. Then press Work a cleaning shift: the work van picks you up, and you skim, scrub, sweep and vacuum one key press at a time, with real sounds. The cleaning jobs are on the Jobs tab and in the Home Office job search too.
 New in 2.28.2: Cook for Yourself and Your Family on the Kitchen tab (Alt+X). Inside at home, press Who is hungry: you, your spouse or one of your children asks for something. Press Make it to buy the groceries, cook it with a key press for each step, and press H to bring it to the table. Careful cooking earns stars, fills you up, and makes your family happier. Buy appliances that let you make lattes, cocoa, breakfast sandwiches, smoothies, cinnamon rolls and soup, and comforts like a family dining table that make every meal happier. Babies under one do not ask, and children under 13 never get coffee. This replaces the cafe counter from 2.28.0; if you bought cafe decorations, your money was given back.
 
 New in 2.28.0: New Coffee Shops tab (Ctrl+J): six coffee shops, each with its own menu, and a punch card at each (the tenth is free). New Flea Markets and Antique Stores tab (Ctrl+B): two flea markets and three antique stores with 26 sellers and 192 things found nowhere else in the game. Make an offer once on each thing. Antiques are one of a kind.
@@ -2354,6 +2356,8 @@ world_more.extend_vehicles(TRUCKS)
 rides_food.extend_vehicles(TRUCKS)
 # 2.25.0: 8 electric vehicles (always after the free cars, so saves keep their numbers).
 market.extend_vehicles(TRUCKS)
+# 2.29.0: Aqua Sona and Sona Cleaning Services, cleaning jobs with their own tab.
+cleaning_jobs.merge_into_game(sys.modules[__name__], city_life)
 mall_world.install(city_life, home_life)
 home_life.install(city_life)
 
@@ -6025,6 +6029,71 @@ class DailyLifePages:
         self.say(getattr(self, "_interview_note", "") + msg)
         return ok
 
+    # ---- 2.29.0: Aqua Sona and Sona Cleaning Services tab (Ctrl+U) ---------------
+    def build_cleaning(self):
+        sc_win, box = self._page_box("cleaning_title", "cleaning_info")
+        self.cleaning_jobs = self._list(box, "Cleaning jobs", "Select a job and press Enter or Get hired", 170,
+                                        self.cleaning_hire)
+        self._button_row(box, [
+            ("Get hired", "A short interview, then you work for Aqua Sona or Sona Cleaning Services", self.cleaning_hire),
+            ("Work a cleaning shift", "The work van picks you up, then a key for each cleaning step", self.cleaning_shift),
+        ])
+        self._task_area(box, "cleaning", "Cleaning job in progress")
+        return sc_win
+
+    def refresh_cleaning(self):
+        if not hasattr(self, "cleaning_jobs"):
+            return
+        self.cleaning_title.set_text(cleaning_jobs.TAB_TITLE)
+        self.cleaning_info.set_text(cleaning_jobs.summary(self.data))
+        emp = self.data["employment"]
+        rows = []
+        for r in cleaning_jobs.ROLES:
+            mine = " Your job now." if emp.get("hired") and emp.get("role_id") == r["id"] else ""
+            rows.append(f"{r['title']} at {r['employer']}, {money(degree_pay(self.data, r['pay']))} per shift. "
+                        f"{r['desc'].split(' $')[0]}{mine}")
+        self._fill_list(self.cleaning_jobs, rows)
+
+    def cleaning_hire(self, *_a):
+        if not self.check_not_handcuffed():
+            return False
+        row = self.cleaning_jobs.get_selected_row()
+        role = cleaning_jobs.ROLES[row.get_index()] if row is not None else None
+        if role is None:
+            return self.say("Choose a cleaning job in the list first.")
+        emp = self.data["employment"]
+        if emp.get("hired") and emp.get("role_id") == role["id"]:
+            return self.say(f"You already work as a {role['title']} at {role['employer']}. Press Work a cleaning shift.")
+        if not self.run_interview(role):
+            self.save()
+            self.refresh_all()
+            return False
+        ok, msg = hire_career_role(self.data, role)
+        if ok and self.snd():
+            self.sound.job_hired()
+        self.save()
+        self.refresh_all()
+        self.say(getattr(self, "_interview_note", "") + msg)
+        return ok
+
+    def cleaning_shift(self, *_a):
+        if not self.check_not_handcuffed():
+            return False
+        if not cleaning_jobs.is_cleaning_job(self.data):
+            return self.say("Get hired by Aqua Sona or Sona Cleaning Services first. Choose a job and press Get hired.")
+        role = find_role(self.data["employment"]["role_id"])
+
+        def done(_t):
+            res = complete_career_shift(self.data)
+            if self.snd() and res.get("ok"):
+                self.sound.later(300, self.sound.bank_atm if res.get("deposit") else self.sound.cash)
+            return res["msg"]
+
+        task = daily_life.new_task("cleaning", role["id"], f"Cleaning shift for {role['employer']}",
+                                   cleaning_jobs.shift_steps(role))
+        self._start_task("cleaning", task, done, intro=f"The {role['employer']} van honks outside.")
+        return True
+
     # ---- clock, top bar, captions and online players ----------------------------
     def refresh_topbar(self):
         if not hasattr(self, "topbar"):
@@ -7403,6 +7472,7 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
             ("mechanic", "Mechanic (_9)", self.build_mechanic),
             ("delivery", "Food De_livery, Uber & Lyft", self.build_delivery),
             ("home", "H_ome", lambda: self._wrap_home(self.build_home())), ("office", "Home Office (Ctrl+O)", self.build_office),
+            ("cleaning", "Aqua Sona and Sona Cleaning Services (Ctrl+U)", self.build_cleaning),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
             ("store", "Stor_e", self.build_store),
             ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
@@ -10725,6 +10795,7 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         self.refresh_gym()
         self.refresh_kitchen()
         self.refresh_office()
+        self.refresh_cleaning()
         self.refresh_journal()
         self.refresh_family()
         self.refresh_children()
@@ -12534,6 +12605,9 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
             return True
         if ctrl and k in (Gdk.KEY_o, Gdk.KEY_O):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["office"]))
+            return True
+        if ctrl and k in (Gdk.KEY_u, Gdk.KEY_U) and not isinstance(self.get_focus(), Gtk.Entry):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["cleaning"]))
             return True
         if ctrl and k in (Gdk.KEY_w, Gdk.KEY_W):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["workday"]))

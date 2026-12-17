@@ -292,6 +292,31 @@ def run(win):
         press(win, "ltrpns")
         check(win.data["employment"]["shifts"] == shifts + 1 and win.data["daily"]["wfh_shifts"] == 1, "WFH shift: " + status(win))
 
+        # 2.29.0: Aqua Sona and Sona Cleaning Services tab (Ctrl+U): get hired, then a cleaning shift.
+        real_keys(win, ["Escape"])
+        ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+        ev.keyval = Gdk.KEY_u
+        ev.state = Gdk.ModifierType.CONTROL_MASK
+        ev.window = win.get_window()
+        win.emit("key-press-event", ev)
+        check(win.notebook.get_current_page() == win.notebook.page_num(win.pages["cleaning"]), "Ctrl+U opens the cleaning tab")
+        check(win.cleaning_title.get_text() == "Aqua Sona and Sona Cleaning Services", win.cleaning_title.get_text())
+        check(len(win.cleaning_jobs.get_children()) == 5, "five cleaning jobs listed")
+        check(not win.cleaning_shift(), "no cleaning shift before you are hired")
+        win.cleaning_jobs.select_row(win.cleaning_jobs.get_row_at_index(0))
+        check(win.cleaning_hire(), "cleaning hire: " + status(win))
+        check(win.data["employment"]["employer"] == "Aqua Sona", "hired by Aqua Sona")
+        shifts = win.data["employment"]["shifts"]
+        check(win.cleaning_shift(), "cleaning shift: " + status(win))
+        check(win.get_focus() is win.task_label_cleaning, "the focus moves to the cleaning step line")
+        real_keys(win, "vsbutd")
+        check(win.data["employment"]["shifts"] == shifts + 1, "cleaning shift paid: " + status(win))
+        win.cleaning_jobs.select_row(win.cleaning_jobs.get_row_at_index(2))
+        check(win.cleaning_hire() and win.data["employment"]["employer"] == "Sona Cleaning Services", "Sona Cleaning hire")
+        check(win.cleaning_shift(), "Sona cleaning shift: " + status(win))
+        real_keys(win, "vktwbsu")
+        check(win.data["employment"]["shifts"] == shifts + 2, "Sona cleaning shift paid: " + status(win))
+
         # Clock, captions and online alerts.
         win.clock_custom.set_active(True)
         win.clock_hour.set_value(7)

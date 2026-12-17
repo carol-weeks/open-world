@@ -32,6 +32,13 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.29.0: Aqua Sona and Sona Cleaning Services
+
+- A new tab next to the Home Office: Aqua Sona and Sona Cleaning Services (Ctrl+U). Aqua Sona cleans pools and hot tubs. Sona Cleaning Services cleans homes and offices.
+- Five cleaning jobs: Pool Cleaning Technician and Hot Tub and Spa Cleaner at Aqua Sona; House Cleaner, Office Cleaner and Cleaning Crew Leader at Sona Cleaning Services. No degree needed.
+- Press Get hired for a short interview about cleaning safely. Then press Work a cleaning shift: the company work van picks you up, and you skim, scrub, sweep and vacuum one key press at a time, with real sounds.
+- The cleaning jobs are also on the Jobs tab, in their own category, and in the online job search on the Home Office tab.
+
 ## New in 2.28.2: cook for yourself and your family
 
 - The Kitchen tab (Alt+X) now has Cook for Yourself and Your Family, like working in your own kitchen at home. Inside at home, press Who is hungry: you, your spouse or one of your children (one year and older) asks for something.

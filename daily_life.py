@@ -967,12 +967,13 @@ TAB_SCENES = {
     "market": ["page_market", 0.24],          # 2.25.0: Electric Vehicles and Marketplace
     "gas": ["page_gas", 0.24],                # 2.26.0: the Gas Station
     "coffee": ["mall_cafe", 0.26], "fleamarket": ["page_town", 0.24],   # 2.28.0
+    "cleaning": ["page_office", 0.24],        # 2.29.0: Aqua Sona and Sona Cleaning Services
     "vape": ["page_vape", 0.24],              # 2.27.0: the Vape Shop      # 2.24.0: Food Delivery, Uber and Lyft (its own sound since 2.24.1)
 }
 JOB_CATEGORY_SOUNDS = {"all": "menu_click", "it": "typing_fast", "school": "class_bell", "hospital": "ecg_beep",
                        "doctor": "ecg_beep", "mall": "shop_chime", "food": "silverware", "travel": "pass_whoosh",
                        "fun": "popcorn", "office": "mouse_click", "trades": "build_hammer", "care": "dog_bark",
-                       "marina": "ship_horn"}
+                       "marina": "ship_horn", "cleaning": "vacuum"}
 DESTINATION_SOUNDS = {"work": "typing_slow", "home": "door_unlock", "gym": "gym_weights", "mall": "shop_chime",
                       "grocery": "store_scan", "mechanic": "ratchet", "church": "church_bell", "park": "grass_step"}
 MEAL_SOUNDS = {"breakfast": "coffee_pour", "lunch": "fridge_open", "dinner": "cook_stove", "snack": "popcorn"}
