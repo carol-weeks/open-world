@@ -60,6 +60,7 @@ import rides_food  # noqa: E402
 import market  # noqa: E402
 import gas_station  # noqa: E402
 import vape_shop  # noqa: E402
+import cafe_market  # noqa: E402
 import types  # noqa: E402
 
 try:
@@ -489,7 +490,9 @@ Alt+9: Mechanic.  Alt+0: Gym.  Alt+X: Kitchen.  Ctrl+O: Home Office and Work Fro
 On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D drive there, A quick drive (your car always drives itself),
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
-Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Flea Markets and Antique Stores.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+
+New in 2.28.0: Little Kettle Cafe on the Kitchen tab (Alt+X). Run your own cafe counter: take the next customer, make their order with a key press for each step, and hand it over with H. Careful work earns more stars and bigger tips. Buy machines that add lattes, cocoa, sandwiches, smoothies, cinnamon rolls and soup to your menu, and decorations that raise your tips. New Coffee Shops tab (Ctrl+J): six coffee shops, each with its own menu, and a punch card at each (the tenth is free). New Flea Markets and Antique Stores tab (Ctrl+B): two flea markets and three antique stores with 26 sellers and 192 things found nowhere else in the game. Make an offer once on each thing. Antiques are one of a kind.
 
 New in 2.27.1: Open World now plays sounds at studio quality: 24-bit, 48,000 Hz, uncompressed. The vape hit and the Vape Shop background were made again at that quality, straight from the original recordings, and the Vape Shop now has a real coffee shop recording behind it.
 
@@ -5778,6 +5781,7 @@ class DailyLifePages:
             ("Hear today's menu", "Say what is on today's menu", lambda: self.say("Today's menu. " + daily_life.menu_text(self.data))),
         ])
         self._task_area(box, "kitchen", "Cooking in progress")
+        self.build_cafe_section(box)    # 2.28.0: Little Kettle Cafe
         return sc_win
 
     def _meal(self):
@@ -7097,7 +7101,222 @@ class MorePages:
         return ok
 
 
-class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
+class CafeMarketPages:
+    """2.28.0: Little Kettle Cafe on the Kitchen tab, the Coffee Shops tab, and the
+    Flea Markets and Antique Stores tab. The rules are in cafe_market.py."""
+
+    # ---- Little Kettle Cafe (inside the Kitchen tab) --------------------------
+    def build_cafe_section(self, box):
+        self._heading(box, f"{cafe_market.CAFE_NAME}: your own cafe counter")
+        self.cafe_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.cafe_info, False, False, 0)
+        self._button_row(box, [
+            ("Take the next _customer", "A customer comes to the counter and orders", self.cafe_next),
+            ("_Make the order", "Make the waiting order with a key press for each step, then H to hand it over",
+             self.cafe_make),
+            ("Hear the order", "Say what the waiting customer ordered", self.cafe_hear),
+        ])
+        self._task_area(box, "cafe", "Cafe order in progress")
+        self.cafe_up_list = self._list(box, "Cafe machines and decorations",
+                                       "Choose a machine or decoration, then press Enter or Buy for my cafe", 150,
+                                       self.cafe_buy)
+        self._button_row(box, [("Buy for my cafe", "Buy the chosen machine or decoration with cash", self.cafe_buy)])
+
+    def refresh_cafe(self):
+        if not hasattr(self, "cafe_info"):
+            return
+        self.cafe_info.set_text(cafe_market.cafe_summary(self.data))
+        have = set(cafe_market.ensure_cafe(self.data)["upgrades"])
+        self._fill_list(self.cafe_up_list, [
+            f"{u['name']}: " + ("you have it." if u["id"] in have else f"{money(u['price'])}.") + f" {u['about']}"
+            for u in cafe_market.CAFE_UPGRADES])
+
+    def cafe_next(self):
+        if self.trip:
+            return self.say("Stop driving first.")
+        ok, msg = cafe_market.next_customer(self.data)
+        if ok and self.snd():
+            self.sound.scene("mall_cafe", 0.2, loop=True)
+            self.sound.effect_named("shop_bell", 0.6)
+        self.save()
+        self.refresh_cafe()
+        self.say(msg + (" Press Make the order." if ok else ""))
+
+    def cafe_hear(self):
+        order = cafe_market.ensure_cafe(self.data)["order"]
+        self.say(cafe_market.order_words(order) if order else "Nobody is waiting. Take the next customer.")
+
+    def cafe_make(self):
+        if self.trip:
+            return self.say("Stop driving first.")
+        task = cafe_market.order_task(self.data)
+        if task is None:
+            return self.say("Nobody is waiting. Take the next customer first.")
+        if self.snd():
+            self.sound.scene("mall_cafe", 0.2, loop=True)
+
+        def done(t):
+            return cafe_market.finish_order(self.data, t["misses"])
+
+        self._start_task("cafe", task, done, intro="Let's make it.")
+        return True
+
+    def cafe_buy(self):
+        row = self.cafe_up_list.get_selected_row()
+        if row is None:
+            return self.say("Choose a machine or decoration first.")
+        ok, msg = cafe_market.buy_upgrade(self.data, cafe_market.CAFE_UPGRADES[row.get_index()]["id"])
+        if ok and self.snd():
+            self.sound.effect_named("register_beep", 0.6)
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+
+    # ---- Coffee Shops tab ------------------------------------------------------
+    def build_coffee(self):
+        sc_win, box = self._page_box("coffee_title", "coffee_info")
+        self.coffee_combo, _ = self._combo(box, "_Coffee shop:", [s["name"] for s in cafe_market.COFFEE_SHOPS],
+                                           "Choose a coffee shop in town")
+        self.coffee_combo.connect("changed", lambda _c: (self.refresh_coffee(), self._section_sound("shop_bell")))
+        self.coffee_list = self._list(box, "Menu", "Choose a drink or snack, then press Enter or Order it", 200,
+                                      self.coffee_buy)
+        self._button_row(box, [
+            ("_Order it", "Buy and enjoy the chosen drink or snack", self.coffee_buy),
+            ("Hear my punch card", "How many more until a free one here",
+             lambda: self.say(cafe_market.punch_words(self.data, self._coffee_shop()))),
+        ])
+        return sc_win
+
+    def _coffee_shop(self):
+        return cafe_market.COFFEE_SHOPS[max(0, self.coffee_combo.get_active())]
+
+    def refresh_coffee(self):
+        if not hasattr(self, "coffee_list"):
+            return
+        shop = self._coffee_shop()
+        self.coffee_title.set_text(f"Coffee Shops  -  {money(self.data['money'])}")
+        self.coffee_info.set_text(f"{shop['name']}. {shop['about']} {cafe_market.punch_words(self.data, shop)}")
+        texts = []
+        for it in shop["items"]:
+            p = cafe_market.coffee_price(self.data, shop, it)
+            texts.append(f"{it['name']}: {'free with your punch card' if p == 0 else money(p)}. {it['desc']}")
+        self._fill_list(self.coffee_list, texts)
+
+    def coffee_buy(self):
+        row = self.coffee_list.get_selected_row()
+        if row is None:
+            return self.say("Choose something from the menu first.")
+        shop = self._coffee_shop()
+        it = shop["items"][row.get_index()]
+        price = cafe_market.coffee_price(self.data, shop, it)
+        if price > 0 and not self._checkout(price, it["name"]):
+            return False
+        msg = cafe_market.enjoy(self.data, shop, it, price)
+        if self.snd():
+            self.sound.effect_named("register_beep" if price else "shop_bell", 0.6)
+            self.sound.effect_named("coffee_pour", 0.6)
+        self.save()
+        self.refresh_all()
+        self.say(msg + (self._paid_note() if price else ""))
+        return True
+
+    # ---- Flea Markets and Antique Stores tab ------------------------------------
+    def build_fleamarket(self):
+        sc_win, box = self._page_box("flea_title", "flea_info")
+        self.flea_market_combo, _ = self._combo(
+            box, "_Market or store:",
+            [f"{m['name']} ({'flea market' if m['kind'] == 'flea' else 'antique store'})" for m in cafe_market.MARKETS],
+            "Choose a flea market or an antique store")
+        self.flea_vendor_combo, _ = self._combo(box, "_Seller:", [], "Choose a vendor or dealer")
+        self.flea_market_combo.connect("changed", lambda _c: self._flea_market_changed())
+        self.flea_vendor_combo.connect("changed", lambda _c: (self.refresh_fleamarket(), self._section_sound("shop_bell_2")))
+        self.flea_list = self._list(box, "Things for sale", "Choose something, then press Enter or Buy it", 220,
+                                    self.flea_buy)
+        self._button_row(box, [
+            ("_Buy it", "Buy the chosen thing", self.flea_buy),
+            ("Make an _offer", "Haggle for a lower price, once for each thing", self.flea_haggle),
+            ("Hear about this seller", "Say what this seller sells and if they haggle", self.flea_hear_seller),
+        ])
+        self._fill_vendors()
+        return sc_win
+
+    def _flea_market(self):
+        return cafe_market.MARKETS[max(0, self.flea_market_combo.get_active())]
+
+    def _flea_vendor(self):
+        m = self._flea_market()
+        return m["vendors"][min(len(m["vendors"]) - 1, max(0, self.flea_vendor_combo.get_active()))]
+
+    def _fill_vendors(self):
+        self._flea_filling = True
+        self.flea_vendor_combo.remove_all()
+        for v in self._flea_market()["vendors"]:
+            self.flea_vendor_combo.append_text(v["name"])
+        self.flea_vendor_combo.set_active(0)
+        self._flea_filling = False
+
+    def _flea_market_changed(self):
+        self._fill_vendors()
+        m = self._flea_market()
+        if self.snd():
+            self.sound.scene(m["scene"], 0.24, loop=True)
+            self._section_sound("shop_door")
+        self.refresh_fleamarket()
+
+    def refresh_fleamarket(self):
+        if not hasattr(self, "flea_list") or getattr(self, "_flea_filling", False):
+            return
+        m, v = self._flea_market(), self._flea_vendor()
+        self.flea_title.set_text(f"Flea Markets and Antique Stores  -  {money(self.data['money'])}")
+        self.flea_info.set_text(cafe_market.market_summary(self.data, m) + f" Seller: {v['name']}. {v['about']}")
+        self._fill_list(self.flea_list, [cafe_market.item_words(self.data, m, v, it) for it in v["items"]])
+
+    def _flea_item(self):
+        row = self.flea_list.get_selected_row()
+        if row is None:
+            self.say("Choose something first.")
+            return None
+        return self._flea_vendor()["items"][row.get_index()]
+
+    def flea_buy(self):
+        it = self._flea_item()
+        if it is None:
+            return False
+        m, v = self._flea_market(), self._flea_vendor()
+        if cafe_market.is_sold(self.data, m, v, it):
+            return self.say(f"The {it['name']} is already sold. Antiques are one of a kind.")
+        price = cafe_market.market_price(self.data, m, v, it)
+        if not self._checkout(price, it["name"]):
+            return False
+        msg = cafe_market.bought(self.data, m, v, it, price)
+        if self.snd():
+            self.sound.effect_named("cash", 0.6)
+            self.sound.effect_named("shopping_bag", 0.6)
+        self.save()
+        self.refresh_all()
+        self.say(msg + self._paid_note())
+        return True
+
+    def flea_haggle(self):
+        it = self._flea_item()
+        if it is None:
+            return False
+        ok, msg = cafe_market.haggle(self.data, self._flea_market(), self._flea_vendor(), it)
+        if ok and self.snd():
+            self.sound.effect_named("cash", 0.4)
+        self.save()
+        self.refresh_fleamarket()
+        self.say(msg)
+        return ok
+
+    def flea_hear_seller(self):
+        v = self._flea_vendor()
+        deal = (f"They will come down {v['haggle']} percent if you make an offer." if v["haggle"]
+                else "Prices are firm here.")
+        self.say(f"{v['name']}. {v['about']} {deal}")
+
+
+class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_default_size(980, 760)
@@ -7158,6 +7377,8 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             ("market", "Electric Vehicles and Marketplace (Ctrl+E)", self.build_market),
             ("gas", "Gas Station (Ctrl+G)", self.build_gas),
             ("vape", "Vape Shop (Ctrl+V)", self.build_vape),
+            ("coffee", "Coffee Shops (Ctrl+J)", self.build_coffee),
+            ("fleamarket", "Flea Markets and Antique Stores (Ctrl+B)", self.build_fleamarket),
             ("mechanic", "Mechanic (_9)", self.build_mechanic),
             ("delivery", "Food De_livery, Uber & Lyft", self.build_delivery),
             ("home", "H_ome", lambda: self._wrap_home(self.build_home())), ("office", "Home Office (Ctrl+O)", self.build_office),
@@ -10567,6 +10788,9 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
         self.refresh_market()
         self.refresh_gas()
         self.refresh_vape()
+        self.refresh_coffee()
+        self.refresh_fleamarket()
+        self.refresh_cafe()
         self.refresh_home()
         self.refresh_store()
         self.refresh_mall()
@@ -12337,6 +12561,12 @@ class TruckWindow(MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, Fun
             return True
         if ctrl and k in (Gdk.KEY_v, Gdk.KEY_V) and not isinstance(self.get_focus(), Gtk.Entry):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["vape"]))   # Ctrl+V still pastes in text boxes
+            return True
+        if ctrl and k in (Gdk.KEY_j, Gdk.KEY_J):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["coffee"]))
+            return True
+        if ctrl and k in (Gdk.KEY_b, Gdk.KEY_B):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["fleamarket"]))
             return True
         if ctrl and k in (Gdk.KEY_e, Gdk.KEY_E):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["market"]))

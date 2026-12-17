@@ -32,6 +32,14 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.28.0: a cafe game, coffee shops, flea markets and antique stores
+
+- Little Kettle Cafe on the Kitchen tab (Alt+X): run your own cafe counter. Take the next customer, make the order with a key press for each step, and hand it over with H. Careful work earns 3 stars and the biggest tips. Your cafe levels up every 10 customers, and customers then order more at once.
+- Spend your cash on cafe machines that add lattes, hot cocoa, breakfast sandwiches, berry smoothies, cinnamon rolls and vegetable soup to the menu, and on decorations that raise your tips.
+- New Coffee Shops tab (Ctrl+J on the computer): six coffee shops in town, each with its own menu of eight drinks and snacks. Each shop has a punch card: the tenth thing there is free. Drinks wake you up, treats make you happier, and food fills you up.
+- New Flea Markets and Antique Stores tab (Ctrl+B on the computer): two flea markets with six vendors each and three antique stores with four dealers each, 26 sellers and 192 things, every one with its own name, found nowhere else in the game. Make an offer once on each thing; some sellers come down, and some keep their prices firm. Antiques are one of a kind: once you buy one, it is sold. Furniture goes to your home, and jewelry and toys are saved as gifts.
+- The cafe game is our own. It is not a copy of any other game.
+
 ## New in 2.27.1: studio-quality sounds
 
 - Open World now plays sounds at studio quality: 24-bit, 48,000 Hz, uncompressed. The vape hit and the Vape Shop background were made again at that quality, straight from the original recordings, and the Vape Shop now has a real coffee shop recording behind it.

@@ -227,6 +227,54 @@ def run(win):
                   "back to cigarettes: " + status(win))
         finally:
             ow.GLib.timeout_add = real_timeout
+
+        # 2.28.0: Little Kettle Cafe on the Kitchen tab, played with real key presses.
+        import cafe_market as cm
+        import random as _r
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["kitchen"]))
+        cm.next_customer(win.data, _r.Random(7))
+        win.data["cafe"]["order"] = None
+        win.cafe_next()
+        check(win.data["cafe"]["order"] and "would like" in status(win), "cafe customer: " + status(win))
+        cash = win.data["money"]
+        check(win.cafe_make() and win.task_page == "cafe", "cafe order starts: " + status(win))
+        keys = [s["key"] for s in win.task["steps"]]
+        real_keys(win, ["Return" if k == "enter" else k for k in keys])
+        check(win.data["cafe"]["served"] == 1 and win.data["money"] > cash and win.data["cafe"]["stars"] == 3
+              and win.task is None, f"cafe order served: keys={keys} " + status(win))
+        win.cafe_up_list.select_row(win.cafe_up_list.get_row_at_index(0))
+        win.cafe_buy()
+        check("espresso" in win.data["cafe"]["upgrades"] and "latte" in win.cafe_info.get_text(),
+              "cafe espresso machine: " + status(win))
+
+        # 2.28.0: Coffee Shops tab (Ctrl+J).
+        ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+        ev.keyval, ev.state = Gdk.KEY_j, Gdk.ModifierType.CONTROL_MASK
+        win.on_key(None, ev)
+        check(win.notebook.get_current_page() == win.notebook.page_num(win.pages["coffee"]), "Ctrl+J opens Coffee Shops")
+        win.coffee_combo.set_active(4)
+        win.coffee_list.select_row(win.coffee_list.get_row_at_index(0))
+        cash = win.data["money"]
+        check(win.coffee_buy() and "Night Owl Midnight Blend" in status(win) and win.data["money"] < cash,
+              "order coffee: " + status(win))
+
+        # 2.28.0: Flea Markets and Antique Stores tab (Ctrl+B).
+        ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+        ev.keyval, ev.state = Gdk.KEY_b, Gdk.ModifierType.CONTROL_MASK
+        win.on_key(None, ev)
+        check(win.notebook.get_current_page() == win.notebook.page_num(win.pages["fleamarket"]), "Ctrl+B opens the markets")
+        win.flea_market_combo.set_active(2)
+        check(win.flea_vendor_combo.get_active_text() == "The Clockmaker's Room", "antique dealers listed")
+        win.flea_vendor_combo.set_active(1)
+        win.flea_list.select_row(win.flea_list.get_row_at_index(0))
+        check(win.flea_haggle() and "agrees" in status(win), "make an offer: " + status(win))
+        check(win.flea_buy() and "delivered to your home" in status(win), "buy an antique: " + status(win))
+        win.flea_list.select_row(win.flea_list.get_row_at_index(0))
+        check("sold" in win.flea_list.get_row_at_index(0).get_child().get_text(), "antique shows sold")
+        win.flea_buy()
+        check("already sold" in status(win), "cannot buy a sold antique twice: " + status(win))
+        win.flea_market_combo.set_active(0)
+        check(win.flea_vendor_combo.get_active_text() == "Rosie's Record Crate", "flea vendors listed")
         win.data["daily"]["commute"].update({"place": "home", "stage": "inside"})
         win.data["home"]["inside"] = True
         check(win.data["employment"]["role_id"] == "it_help_desk", "hired for IT")
