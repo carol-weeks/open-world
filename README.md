@@ -32,6 +32,10 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.29.4: work at the Vape Shop
+
+- The Vape Shop tab has its own work section: get hired as a Sales Associate or Manager, then press Work a shift and do it step by step (unlock, check IDs, help customers, ring up sales, restock, count the register).
+
 ## New in 2.29.3: Aqua Sona, water filtration
 
 - Aqua Sona is now a water filtration company, with three jobs: Remote Water System Technician, Water Filtration Installer and Water Filtration Service Technician.

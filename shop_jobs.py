@@ -77,3 +77,50 @@ def merge_into_game(game, city_life):
     if not any(c[0] == CATEGORY[0] for c in city_life.JOB_CATEGORIES):
         city_life.JOB_CATEGORIES.append(CATEGORY)
     city_life.INTERVIEW.setdefault("vape", INTERVIEW)
+
+
+# ---- 2.29.4: a Work section on the Vape Shop tab itself ------------------------------------
+# Josh found no way to work from the Vape Shop tab: its jobs were only on the Jobs tab. Now the
+# tab lists the Vape Shop jobs with Get hired and Work a shift, step by step like a cleaning shift.
+
+VAPE_ROLES = [r for r in ROLES if r["employer"] == VAPE_SHOP]
+VAPE_ROLE_IDS = {r["id"] for r in VAPE_ROLES}
+
+
+def _step(key, prompt, sound, done):
+    return {"key": key, "prompt": prompt, "sound": sound, "done": done}
+
+
+VAPE_STEPS = [
+    _step("k", "Unlock the Vape Shop door.", "keys_jingle", "The shop is open."),
+    _step("b", "Greet a customer at the door.", "shop_bell", "A customer wants a new vape."),
+    _step("i", "Check the customer's ID.", "mouse_click", "They are over 21. Good."),
+    _step("f", "Help them pick a vape and a flavor.", "shop_chime", "They choose a pod vape and Mango pods."),
+    _step("r", "Ring up the sale at the register.", "register_beep", "Paid. You bag it for them."),
+    _step("s", "Restock the e-juice wall.", "shopping_bag", "The shelves are full."),
+    _step("c", "Count the register and close up.", "cash", "Done. Your shift is over."),
+]
+
+
+def is_vape_job(d):
+    emp = d.get("employment", {})
+    return bool(emp.get("hired")) and emp.get("role_id") in VAPE_ROLE_IDS
+
+
+def work_summary(d):
+    """The line above the Vape Shop's job list."""
+    emp = d.get("employment", {})
+    if is_vape_job(d):
+        return (f"You work as a {emp['role_title']} at The Vape Shop. Press Work a shift. "
+                f"Shifts worked: {emp.get('shifts', 0)}.")
+    return ("Work at The Vape Shop: choose a job and press Get hired for a short interview. "
+            "Getting hired here replaces the job you have now.")
+
+
+def role_rows(d):
+    emp = d.get("employment", {})
+    rows = []
+    for r in VAPE_ROLES:
+        mine = " (your job)" if emp.get("hired") and emp.get("role_id") == r["id"] else ""
+        rows.append(f"{r['title']}: ${r['pay']:,} per shift. {r['desc'].split(' $')[0]}{mine}")
+    return rows

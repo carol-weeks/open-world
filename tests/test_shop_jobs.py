@@ -51,3 +51,27 @@ class ShopJobTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VapeShopWorkTests(unittest.TestCase):
+    """2.29.4: the Vape Shop tab has its own Work section."""
+
+    def test_vape_roles_and_steps(self):
+        self.assertEqual([r["id"] for r in sj.VAPE_ROLES], ["vape_associate", "vape_manager"])
+        keys = [s["key"] for s in sj.VAPE_STEPS]
+        self.assertEqual(len(keys), len(set(keys)))
+        for s in sj.VAPE_STEPS:
+            self.assertTrue(os.path.exists(os.path.join(ROOT, "sounds", s["sound"] + ".wav")), s["sound"])
+
+    def test_hire_and_shift_from_the_vape_tab(self):
+        d = ow.new_save()
+        self.assertFalse(sj.is_vape_job(d))
+        self.assertIn("Get hired", sj.work_summary(d))
+        ok, msg = ow.hire_career_role(d, sj.VAPE_ROLES[0])
+        self.assertTrue(ok, msg)
+        self.assertTrue(sj.is_vape_job(d))
+        self.assertIn("(your job)", sj.role_rows(d)[0])
+        self.assertNotIn("(your job)", sj.role_rows(d)[1])
+        res = ow.complete_career_shift(d)
+        self.assertTrue(res["ok"], res)
+        self.assertIn("Shifts worked: 1", sj.work_summary(d))

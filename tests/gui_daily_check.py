@@ -324,6 +324,19 @@ def run(win):
         real_keys(win, "vktwbsu")
         check(win.data["employment"]["shifts"] == shifts + 2, "Sona cleaning shift paid: " + status(win))
 
+        # 2.29.4: work at the Vape Shop right on its own tab.
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["vape"]))
+        check(len(win.vape_jobs.get_children()) == 2, "two Vape Shop jobs listed on the Vape Shop tab")
+        check(not win.vape_shift(), "no Vape Shop shift before you are hired")
+        win.vape_jobs.select_row(win.vape_jobs.get_row_at_index(0))
+        check(win.vape_hire() and win.data["employment"]["employer"] == "The Vape Shop", "Vape Shop hire: " + status(win))
+        check("(your job)" in win.vape_jobs._ow_texts[0], "your job is marked")
+        shifts = win.data["employment"]["shifts"]
+        check(win.vape_shift(), "Vape Shop shift: " + status(win))
+        check(win.get_focus() is win.task_label_vape, "the focus moves to the Vape Shop step line")
+        real_keys(win, "kbifrsc")
+        check(win.data["employment"]["shifts"] == shifts + 1, "Vape Shop shift paid: " + status(win))
+
         # Clock, captions and online alerts.
         win.clock_custom.set_active(True)
         win.clock_hour.set_value(7)

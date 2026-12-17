@@ -496,6 +496,7 @@ Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Fle
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.29.4: the Vape Shop tab has its own work section, Work at the Vape Shop. Get hired as a Vape Shop Sales Associate or Vape Shop Manager after a short interview, then press Work a shift: unlock the door, check IDs, help customers pick a vape and a flavor, ring up the sale, restock and count the register, one key press at a time with real sounds.
 New in 2.29.3: Aqua Sona is now a water filtration company, with three jobs: Remote Water System Technician, Water Filtration Installer and Water Filtration Service Technician. Work from home on the Home Office tab (Ctrl+O), or press Work from home on the Aqua Sona tab: answer customers' video calls, repair their systems remotely and help them set up new ones. Or work in person: press Work in person and the van takes you to the customer to install a system, change the filters and test the water, or drive to work from the Work Day tab for the in-person bonus. If you had a pool or spa job, you are now a Water Filtration Service Technician.
 New in 2.29.2: no more freezes when you walk through the stores and shops. Every shop you walked into started a new sound, each with its own connection to the computer's sound system, and hundreds piled up when you went through many shops quickly. Now at most 12 sounds play at once, the same sound is not started twice in a row, and changing departments no longer rings the shop bell twice.
 New in 2.29.1: jobs at the Vape Shop and the coffee shops. On the Jobs tab (Alt+J), choose Show jobs at Vape Shop and coffee shops: Vape Shop Sales Associate and Vape Shop Manager at The Vape Shop, and a job at every coffee shop: Coffee Shop Shift Leader and Coffee Shop Barista at Maple Ridge Coffee House, Coffee Roaster at Copper Kettle Roastery, Espresso Barista at Lighthouse Espresso Bar, Tea and Coffee Server at Blue Heron Tea and Coffee, Night Shift Barista at Night Owl Coffee and Bakery Cafe Baker at Sugar Pine Bakery Cafe. No degree needed. Pass the interview, then work shifts on the Work Day tab.
@@ -8050,6 +8051,17 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         self._button_row(box, [("_Buy it", "Buy the chosen vape or refill", self.vape_buy),
                                ("_Take a vape hit", "Take a hit from your vape (K)", self.do_vape),
                                ("Switch between vape and _cigarettes", "Choose whether K vapes or smokes", self.vape_toggle)])
+        # 2.29.4: work at the Vape Shop right from its own tab
+        self._heading(box, "Work at the Vape Shop:")
+        self.vape_work_info = Gtk.Label(label="", xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.vape_work_info, False, False, 2)
+        self.vape_jobs = self._list(box, "Vape Shop jobs", "Select a job and press Enter or Get hired", 80,
+                                    self.vape_hire)
+        self._button_row(box, [
+            ("Get hired", "A short interview, then you work at The Vape Shop", self.vape_hire),
+            ("Work a shift", "Open the shop and work a shift, one key press at a time", self.vape_shift),
+        ])
+        self._task_area(box, "vape", "Vape Shop shift in progress")
         return sc_win
 
     def _vape_shelf(self):
@@ -8065,6 +8077,47 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         i = vape_shop.FLAVORS.index(v["flavor"])
         if self.vape_flavor_combo.get_active() != i:
             self.vape_flavor_combo.set_active(i)
+        self.vape_work_info.set_text(shop_jobs.work_summary(self.data))
+        self._fill_list(self.vape_jobs, shop_jobs.role_rows(self.data))
+
+    def vape_hire(self, *_a):
+        if not self.check_not_handcuffed():
+            return False
+        row = self.vape_jobs.get_selected_row()
+        role = shop_jobs.VAPE_ROLES[row.get_index()] if row is not None else None
+        if role is None:
+            return self.say("Choose a Vape Shop job in the list first.")
+        emp = self.data["employment"]
+        if emp.get("hired") and emp.get("role_id") == role["id"]:
+            return self.say(f"You already work as a {role['title']} at The Vape Shop. Press Work a shift.")
+        if not self.run_interview(role):
+            self.save()
+            self.refresh_all()
+            return False
+        ok, msg = hire_career_role(self.data, role)
+        if ok and self.snd():
+            self.sound.job_hired()
+        self.save()
+        self.refresh_all()
+        self.say(getattr(self, "_interview_note", "") + msg)
+        return ok
+
+    def vape_shift(self, *_a):
+        if not self.check_not_handcuffed():
+            return False
+        if not shop_jobs.is_vape_job(self.data):
+            return self.say("Get hired at The Vape Shop first. Choose a job and press Get hired.")
+
+        def done(_t):
+            res = complete_career_shift(self.data)
+            if self.snd() and res.get("ok"):
+                self.sound.later(300, self.sound.bank_atm if res.get("deposit") else self.sound.cash)
+            return res["msg"]
+
+        role = find_role(self.data["employment"]["role_id"])
+        task = daily_life.new_task("vape", role["id"], f"{role['title']} shift at The Vape Shop", shop_jobs.VAPE_STEPS)
+        self._start_task("vape", task, done, intro="You walk in to start your shift.")
+        return True
 
     def vape_flavor(self):
         f = vape_shop.FLAVORS[max(0, self.vape_flavor_combo.get_active())]
