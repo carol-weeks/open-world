@@ -32,6 +32,13 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.29.1: jobs at the Vape Shop and the coffee shops
+
+- The Jobs tab (Alt+J) has a new group: Vape Shop and coffee shops.
+- The Vape Shop: Vape Shop Sales Associate and Vape Shop Manager. The interview asks about checking IDs and helping customers.
+- A job at every coffee shop: Coffee Shop Shift Leader and Coffee Shop Barista (Maple Ridge Coffee House), Coffee Roaster (Copper Kettle Roastery), Espresso Barista (Lighthouse Espresso Bar), Tea and Coffee Server (Blue Heron Tea and Coffee), Night Shift Barista (Night Owl Coffee) and Bakery Cafe Baker (Sugar Pine Bakery Cafe).
+- No degree needed. Pass the interview, then work your shifts on the Work Day tab.
+
 ## New in 2.29.0: Aqua Sona and Sona Cleaning Services
 
 - A new tab next to the Home Office: Aqua Sona and Sona Cleaning Services (Ctrl+U). Aqua Sona cleans pools and hot tubs. Sona Cleaning Services cleans homes and offices.

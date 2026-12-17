@@ -973,7 +973,7 @@ TAB_SCENES = {
 JOB_CATEGORY_SOUNDS = {"all": "menu_click", "it": "typing_fast", "school": "class_bell", "hospital": "ecg_beep",
                        "doctor": "ecg_beep", "mall": "shop_chime", "food": "silverware", "travel": "pass_whoosh",
                        "fun": "popcorn", "office": "mouse_click", "trades": "build_hammer", "care": "dog_bark",
-                       "marina": "ship_horn", "cleaning": "vacuum"}
+                       "marina": "ship_horn", "cleaning": "vacuum", "coffee_vape": "coffee_pour"}
 DESTINATION_SOUNDS = {"work": "typing_slow", "home": "door_unlock", "gym": "gym_weights", "mall": "shop_chime",
                       "grocery": "store_scan", "mechanic": "ratchet", "church": "church_bell", "park": "grass_step"}
 MEAL_SOUNDS = {"breakfast": "coffee_pour", "lunch": "fridge_open", "dinner": "cook_stove", "snack": "popcorn"}
