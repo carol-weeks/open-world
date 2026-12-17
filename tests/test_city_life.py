@@ -220,7 +220,7 @@ class CityLifeTests(unittest.TestCase):
         self.assertEqual(len(sounds), len(set(sounds)))
         for s in sounds:
             with wave.open(os.path.join(ow.SOUNDS_DIR, s + ".wav")) as w:
-                self.assertEqual(w.getframerate(), 44100, s)
+                self.assertEqual(w.getframerate(), 48000, s)
 
     def test_old_saves_get_city_life(self):
         import json

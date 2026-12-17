@@ -32,8 +32,8 @@ class MusicTest(unittest.TestCase):
             self.assertTrue(os.path.exists(path), path)
             with wave.open(path) as w:
                 self.assertEqual((w.getframerate(), w.getsampwidth(), w.getnchannels(), w.getcomptype()),
-                                 (44100, 2, 2, "NONE"), slug)
-                self.assertLessEqual(w.getnframes() / 44100, 181, slug)
+                                 (48000, 3, 2, "NONE"), slug)
+                self.assertLessEqual(w.getnframes() / 48000, 181, slug)
 
     def test_every_concert_plays_its_own_style(self):
         for c in city_life.CONCERTS:
@@ -58,7 +58,7 @@ class MusicTest(unittest.TestCase):
         for name in ("child_laugh", "child_giggle", "toy_squeak", "playground_swing", "backpack_zip",
                      "music_box", "shift_bell", "child_bath", "child_feed"):
             with wave.open(os.path.join(SOUNDS, name + ".wav")) as w:
-                self.assertEqual(w.getframerate(), 44100, name)
+                self.assertEqual(w.getframerate(), 48000, name)
 
     def test_combo_sound_index(self):
         self.assertEqual(mw.combo_sound("animal_combo", 2), "farm_cow")

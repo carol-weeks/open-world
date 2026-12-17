@@ -44,7 +44,7 @@ class RidesFoodTests(unittest.TestCase):
             self.assertTrue(kind.startswith("veh_"), car)
             for f in (kind, kind + "_loop"):      # its own recording, uncompressed
                 with wave.open(os.path.join(open_world.SOUNDS_DIR, f + ".wav")) as w:
-                    self.assertEqual((w.getframerate(), w.getsampwidth()), (44100, 2), f)
+                    self.assertEqual((w.getframerate(), w.getsampwidth()), (48000, 3), f)
         self.assertEqual(len({open_world.vehicle_sound_kind(names.index(c)) for c in rides_food.GIVEN_CARS}), 5)
 
     def test_home_corvette_with_engine_and_electric_option(self):

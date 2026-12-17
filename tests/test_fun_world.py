@@ -82,7 +82,7 @@ class FunWorldTests(unittest.TestCase):
         for n in ("marina", "boat_engine", "ship_horn", "waves", "splash", "spa", "arcade", "arcade_coin", "arcade_hit",
                   "arcade_miss", "arcade_win", "arcade_prize", "arcade_start"):
             with wave.open(os.path.join(ow.SOUNDS_DIR, n + ".wav")) as w:
-                self.assertEqual(w.getframerate(), 44100, n)
+                self.assertEqual(w.getframerate(), 48000, n)
 
 
 if __name__ == "__main__":

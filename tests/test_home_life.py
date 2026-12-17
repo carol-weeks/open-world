@@ -34,7 +34,7 @@ class PlacesTest(unittest.TestCase):
         names = {n for p in hl.PLACES for n in p[2:]} | {"shopping_bag", "get_dressed", "hangers"}
         for n in names:
             with wave.open(os.path.join(ROOT, "sounds", n + ".wav")) as w:
-                self.assertEqual(w.getsampwidth(), 2, n)
+                self.assertEqual(w.getsampwidth(), 3, n)
                 self.assertEqual(w.getcomptype(), "NONE", n)
 
 

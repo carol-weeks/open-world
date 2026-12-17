@@ -17,14 +17,14 @@ import open_world as ow  # noqa: E402
 
 def brightness(name):
     """Share of the sound above 4000 Hz around its loudest moment. Muffled sounds have almost none."""
-    with wave.open(os.path.join(ow.SOUNDS_DIR, name + ".wav")) as w:
-        a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float)
-        if w.getnchannels() == 2:
-            a = a.reshape(-1, 2).mean(axis=1)
+    rate, ch, arr, _raw = ow._load_wav(os.path.join(ow.SOUNDS_DIR, name + ".wav"))   # any bit depth
+    a = np.array(arr, dtype=float)
+    if ch == 2:
+        a = a.reshape(-1, 2).mean(axis=1)
     i = int(np.abs(a).argmax())
     seg = a[max(0, i - 2000): i + 12000]
     sp = np.abs(np.fft.rfft(seg * np.hanning(len(seg))))
-    fr = np.fft.rfftfreq(len(seg), 1 / 44100)
+    fr = np.fft.rfftfreq(len(seg), 1 / rate)
     return sp[fr > 4000].sum() / sp.sum()
 
 
@@ -39,7 +39,7 @@ class FightSoundTests(unittest.TestCase):
         for n in ("punch", "punch_6", "kick_3", "heavy_hit_2", "ko_hit", "fight_bell", "arena_cheer", "page_combat",
                   "brass_punch", "brass_on"):
             with wave.open(os.path.join(ow.SOUNDS_DIR, n + ".wav")) as w:
-                self.assertEqual((w.getframerate(), w.getsampwidth()), (44100, 2), n)
+                self.assertEqual((w.getframerate(), w.getsampwidth()), (48000, 3), n)
 
     def test_brass_knuckles(self):
         g = next(x for x in ow.COMBAT_GEAR if x["id"] == "brass_knuckles")

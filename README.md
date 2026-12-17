@@ -32,6 +32,11 @@ Made for **blind and sighted players**:
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.28.3: every sound is 24-bit, 48,000 Hz, stereo
+
+- All 605 sounds and songs are now 24-bit, 48,000 Hz, stereo, uncompressed WAV (made with sox's very high quality resampler; mono sounds are played on both sides). A test checks every file.
+- The sounds were 16-bit 44,100 Hz before, so this changes the format; it does not add detail the recordings never had.
+
 ## New in 2.28.2: cook for yourself and your family
 
 - The Kitchen tab (Alt+X) now has Cook for Yourself and Your Family, like working in your own kitchen at home. Inside at home, press Who is hungry: you, your spouse or one of your children (one year and older) asks for something.
