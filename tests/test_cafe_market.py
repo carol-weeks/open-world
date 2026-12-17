@@ -22,79 +22,118 @@ def all_market_items():
     return [(m, v, it) for m in cm.MARKETS for v in m["vendors"] for it in v["items"]]
 
 
-class CafeGameTests(unittest.TestCase):
+class HomeCookingTests(unittest.TestCase):
+    """2.28.2: cooking at home for yourself and your family (no cafe, no customers)."""
+
     def new(self, money=1000):
         d = ow.new_save()
         d["money"] = money
         return d
 
     def play(self, d, misses=0):
-        t = cm.order_task(d)
+        t = cm.request_task(d)
         for _ in range(misses):
             daily_life.task_press(t, "?")
         for s in list(t["steps"]):
             self.assertIn(daily_life.task_press(t, s["key"])[0], ("ok", "done"))
-        return cm.finish_order(d, t["misses"])
+        return cm.finish_request(d, t["misses"])
 
-    def test_starting_menu_and_order(self):
+    def test_alone_you_cook_for_yourself(self):
         d = self.new()
-        self.assertEqual([m["id"] for m in cm.cafe_menu(d)], ["drip", "tea", "toast", "muffin"])
-        ok, msg = cm.next_customer(d, random.Random(1))
+        self.assertEqual([p["who"] for p in cm.household(d)], ["you"])
+        self.assertEqual([m["id"] for m in cm.home_dishes(d)], ["drip", "tea", "toast", "muffin"])
+        ok, msg = cm.next_request(d, random.Random(1))
         self.assertTrue(ok)
-        self.assertIn("would like", msg)
-        ok, again = cm.next_customer(d, random.Random(2))
-        self.assertFalse(ok)
-        self.assertIn("still waiting", again)
-        t = cm.order_task(d)
+        self.assertIn("making yourself", msg)
+        self.assertIn("Groceries", msg)
+        self.assertFalse(cm.next_request(d, random.Random(2))[0])
+        t = cm.request_task(d)
         self.assertEqual(t["steps"][-1]["key"], "h")
+        self.assertIn("table", t["steps"][-1]["prompt"])
 
-    def test_perfect_order_pays_profit_and_tip(self):
+    def test_cooking_for_yourself_fills_you_up_and_pays_nothing(self):
         d = self.new(100)
-        cm.next_customer(d, random.Random(3))
-        total = cm.order_total(d["cafe"]["order"])
+        daily_life.ensure(d)["hunger"] = 20
+        d["home_cook"] = {"request": {"who": "you", "name": "You", "items": ["toast"]}}
+        cm.ensure_home_cook(d)
         msg = self.play(d)
         self.assertIn("3 stars", msg)
-        tip = round(total * 0.20, 2)
-        self.assertAlmostEqual(d["money"], round(100 + total - round(total * cm.SUPPLY_SHARE, 2) + tip, 2))
-        self.assertIsNone(d["cafe"]["order"])
-        self.assertEqual(d["cafe"]["served"], 1)
+        self.assertEqual(daily_life.ensure(d)["hunger"], 30)
+        self.assertEqual(d["money"], 100)          # groceries are paid by the window before cooking
+        self.assertEqual(d["home_cook"]["dishes"], 1)
+        self.assertIsNone(d["home_cook"]["request"])
+        self.assertNotIn("tip", msg.lower())
 
-    def test_mistakes_lower_the_tip(self):
-        d = self.new(0)
-        cm.next_customer(d, random.Random(4))
-        msg = self.play(d, misses=3)
-        self.assertIn("1 star", msg)
-        self.assertIn("tip $0.00", msg)
+    def test_family_asks_too(self):
+        d = self.new()
+        d["spouse"] = "Josh"
+        d["children"] = [{"name": "Lily", "days": 150, "care": 70}, {"name": "Baby Sam", "days": 10, "care": 80},
+                         {"name": "Tom", "days": 450, "care": 70}]
+        names = [p["name"] for p in cm.household(d)]
+        self.assertEqual(names, ["You", "Josh", "Lily", "Tom"])     # babies under one do not ask
+        cm.buy_kitchen_item(d, "espresso")
+        for seed in range(60):
+            d["home_cook"]["request"] = None
+            cm.next_request(d, random.Random(seed))
+            req = d["home_cook"]["request"]
+            if req["name"] == "Lily":
+                self.assertFalse({"drip", "latte"} & set(req["items"]), "no coffee for a 5 year old")
+        d["home_cook"]["request"] = {"who": "child", "name": "Lily", "items": ["cocoa"]}
+        msg = self.play(d)
+        self.assertIn("Lily loves it", msg)
+        self.assertEqual(d["children"][0]["care"], 75)
+        self.assertEqual(d["home_cook"]["family_meals"], 1)
+        self.assertIn("Josh comes into the kitchen", cm.request_words({"who": "spouse", "name": "Josh", "items": ["tea"]}))
 
-    def test_upgrades_unlock_menu_and_tips(self):
+    def test_mistakes_lower_the_stars(self):
+        d = self.new()
+        d["home_cook"] = {"request": {"who": "you", "name": "You", "items": ["tea"]}}
+        self.assertIn("1 star", self.play(d, misses=3))
+
+    def test_appliances_and_comforts(self):
         d = self.new(1000)
-        ok, _ = cm.buy_upgrade(d, "espresso")
-        self.assertTrue(ok)
-        self.assertIn("latte", [m["id"] for m in cm.cafe_menu(d)])
-        self.assertFalse(cm.buy_upgrade(d, "espresso")[0])
-        cm.buy_upgrade(d, "lights")
-        self.assertEqual(cm.tip_bonus(d), 10)
+        self.assertTrue(cm.buy_kitchen_item(d, "espresso")[0])
+        self.assertIn("latte", [m["id"] for m in cm.home_dishes(d)])
+        self.assertNotIn("latte", [m["id"] for m in cm.home_dishes(d, grown_up=False)])
+        self.assertFalse(cm.buy_kitchen_item(d, "espresso")[0])
+        cm.buy_kitchen_item(d, "table")
+        self.assertEqual(cm.joy(d), 2)
         poor = self.new(5)
-        self.assertFalse(cm.buy_upgrade(poor, "griddle")[0])
+        self.assertFalse(cm.buy_kitchen_item(poor, "griddle")[0])
         self.assertEqual(poor["money"], 5)
 
-    def test_level_up_after_ten(self):
-        d = self.new(0)
-        rng = random.Random(5)
+    def test_level_up_after_ten_dishes(self):
+        d = self.new()
         for _ in range(10):
-            cm.next_customer(d, rng)
+            d["home_cook"] = d.get("home_cook", {})
+            d["home_cook"]["request"] = {"who": "you", "name": "You", "items": ["tea"]}
             msg = self.play(d)
-        self.assertIn("level 2", msg)
-        self.assertEqual(cm.cafe_level(d), 2)
+        self.assertIn("level 2 home cook", msg)
 
-    def test_every_menu_step_has_a_real_sound(self):
-        for m in cm.CAFE_MENU:
+    def test_old_cafe_saves_move_over(self):
+        d = self.new(10)
+        d["cafe"] = {"served": 12, "stars": 30, "upgrades": ["espresso", "lights", "tip_jar"],
+                     "order": {"customer": "x", "items": ["drip"]}}
+        h = cm.ensure_home_cook(d)
+        self.assertNotIn("cafe", d)
+        self.assertEqual((h["dishes"], h["stars"], h["items"], h["request"]), (12, 30, ["espresso"], None))
+        self.assertEqual(d["money"], 105)          # 80 + 15 for the cafe decorations
+        cm.ensure_home_cook(d)
+        self.assertEqual(d["money"], 105)          # only once
+
+    def test_every_step_has_a_real_sound(self):
+        for m in cm.HOME_DISHES:
             for s in m["steps"]:
                 self.assertTrue(os.path.exists(os.path.join(ROOT, "sounds", s["sound"] + ".wav")), s["sound"])
-            keys = [s["key"] for s in m["steps"]]
-            self.assertTrue(all(len(k) == 1 and k.isalpha() for k in keys), m["id"])
-        for u in cm.CAFE_UPGRADES:
-            self.assertTrue(u["id"] in {m["needs"] for m in cm.CAFE_MENU} or u["tip"] > 0, u["id"])
+                self.assertTrue(len(s["key"]) == 1 and s["key"].isalpha() and s["key"] != "h", m["id"])
+        for u in cm.HOME_KITCHEN_ITEMS:
+            self.assertTrue(u["id"] in {m["needs"] for m in cm.HOME_DISHES} or u["joy"] > 0, u["id"])
+
+    def test_no_cafe_words_left(self):
+        words = " ".join([cm.HOME_COOK_NAME] + [m["name"] for m in cm.HOME_DISHES] +
+                         [u["name"] + u["about"] for u in cm.HOME_KITCHEN_ITEMS]).lower()
+        for w in ("cafe", "customer", "tip", "counter", "sale"):
+            self.assertNotIn(w, words)
 
 
 class CoffeeShopTests(unittest.TestCase):

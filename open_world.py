@@ -494,7 +494,9 @@ Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Fle
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
-New in 2.28.0: Little Kettle Cafe on the Kitchen tab (Alt+X). Run your own cafe counter: take the next customer, make their order with a key press for each step, and hand it over with H. Careful work earns more stars and bigger tips. Buy machines that add lattes, cocoa, sandwiches, smoothies, cinnamon rolls and soup to your menu, and decorations that raise your tips. New Coffee Shops tab (Ctrl+J): six coffee shops, each with its own menu, and a punch card at each (the tenth is free). New Flea Markets and Antique Stores tab (Ctrl+B): two flea markets and three antique stores with 26 sellers and 192 things found nowhere else in the game. Make an offer once on each thing. Antiques are one of a kind.
+New in 2.28.2: Cook for Yourself and Your Family on the Kitchen tab (Alt+X). Inside at home, press Who is hungry: you, your spouse or one of your children asks for something. Press Make it to buy the groceries, cook it with a key press for each step, and press H to bring it to the table. Careful cooking earns stars, fills you up, and makes your family happier. Buy appliances that let you make lattes, cocoa, breakfast sandwiches, smoothies, cinnamon rolls and soup, and comforts like a family dining table that make every meal happier. Babies under one do not ask, and children under 13 never get coffee. This replaces the cafe counter from 2.28.0; if you bought cafe decorations, your money was given back.
+
+New in 2.28.0: New Coffee Shops tab (Ctrl+J): six coffee shops, each with its own menu, and a punch card at each (the tenth is free). New Flea Markets and Antique Stores tab (Ctrl+B): two flea markets and three antique stores with 26 sellers and 192 things found nowhere else in the game. Make an offer once on each thing. Antiques are one of a kind.
 
 New in 2.27.1: Open World now plays sounds at studio quality: 24-bit, 48,000 Hz, uncompressed. The vape hit and the Vape Shop background were made again at that quality, straight from the original recordings, and the Vape Shop now has a real coffee shop recording behind it.
 
@@ -1661,6 +1663,7 @@ def load_save():
     market.ensure(data)
     gas_station.ensure(data)
     vape_shop.ensure(data)
+    cafe_market.ensure_home_cook(data)   # 2.28.2: the cafe counter became home cooking
     return data
 
 
@@ -5786,7 +5789,7 @@ class DailyLifePages:
             ("Hear today's menu", "Say what is on today's menu", lambda: self.say("Today's menu. " + daily_life.menu_text(self.data))),
         ])
         self._task_area(box, "kitchen", "Cooking in progress")
-        self.build_cafe_section(box)    # 2.28.0: Little Kettle Cafe
+        self.build_cafe_section(box)    # 2.28.2: Cook for Yourself and Your Family
         return sc_win
 
     def _meal(self):
@@ -7107,70 +7110,83 @@ class MorePages:
 
 
 class CafeMarketPages:
-    """2.28.0: Little Kettle Cafe on the Kitchen tab, the Coffee Shops tab, and the
+    """2.28.0: home cooking on the Kitchen tab (2.28.2), the Coffee Shops tab, and the
     Flea Markets and Antique Stores tab. The rules are in cafe_market.py."""
 
-    # ---- Little Kettle Cafe (inside the Kitchen tab) --------------------------
+    # ---- Cook for Yourself and Your Family (inside the Kitchen tab) -------------------
+    # 2.28.2: home cooking, not a cafe. You must be inside at home, like the rest of the Kitchen.
     def build_cafe_section(self, box):
-        self._heading(box, f"{cafe_market.CAFE_NAME}: your own cafe counter")
+        self._heading(box, cafe_market.HOME_COOK_NAME)
         self.cafe_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.cafe_info, False, False, 0)
         self._button_row(box, [
-            ("Take the next _customer", "A customer comes to the counter and orders", self.cafe_next),
-            ("_Make the order", "Make the waiting order with a key press for each step, then H to hand it over",
+            ("Who is hungry?", "Find out who at home is hungry and what they would like", self.cafe_next),
+            ("Make it", "Buy the groceries, cook it with a key press for each step, then H to bring it to the table",
              self.cafe_make),
-            ("Hear the order", "Say what the waiting customer ordered", self.cafe_hear),
+            ("Hear what they asked for", "Say what is waiting to be cooked", self.cafe_hear),
         ])
-        self._task_area(box, "cafe", "Cafe order in progress")
-        self.cafe_up_list = self._list(box, "Cafe machines and decorations",
-                                       "Choose a machine or decoration, then press Enter or Buy for my cafe", 150,
+        self._task_area(box, "cafe", "Home cooking in progress")
+        self.cafe_up_list = self._list(box, "Kitchen appliances and comforts",
+                                       "Choose an appliance or comfort, then press Enter or Buy for my kitchen", 150,
                                        self.cafe_buy)
-        self._button_row(box, [("Buy for my cafe", "Buy the chosen machine or decoration with cash", self.cafe_buy)])
+        self._button_row(box, [("Buy for my kitchen", "Buy the chosen appliance or comfort with cash", self.cafe_buy)])
 
     def refresh_cafe(self):
         if not hasattr(self, "cafe_info"):
             return
-        self.cafe_info.set_text(cafe_market.cafe_summary(self.data))
-        have = set(cafe_market.ensure_cafe(self.data)["upgrades"])
+        self.cafe_info.set_text(cafe_market.home_cook_summary(self.data))
+        have = set(cafe_market.ensure_home_cook(self.data)["items"])
         self._fill_list(self.cafe_up_list, [
             f"{u['name']}: " + ("you have it." if u["id"] in have else f"{money(u['price'])}.") + f" {u['about']}"
-            for u in cafe_market.CAFE_UPGRADES])
+            for u in cafe_market.HOME_KITCHEN_ITEMS])
+
+    def _at_home_inside(self):
+        c = self._daily()["commute"]
+        return c["place"] == "home" and c["stage"] == "inside"
 
     def cafe_next(self):
         if self.trip:
             return self.say("Stop driving first.")
-        ok, msg = cafe_market.next_customer(self.data)
+        if not self._at_home_inside():
+            return self.say("You need to be inside at home to cook. Drive home and walk inside on the Drive tab.")
+        ok, msg = cafe_market.next_request(self.data)
         if ok and self.snd():
-            self.sound.scene("mall_cafe", 0.2, loop=True)
-            self.sound.effect_named("shop_bell", 0.6)
+            self.sound.scene("room_kitchen", 0.2, loop=True)
+            self.sound.effect_named("fridge_open", 0.5)
         self.save()
         self.refresh_cafe()
-        self.say(msg + (" Press Make the order." if ok else ""))
+        self.say(msg + (" Press Make it." if ok else ""))
 
     def cafe_hear(self):
-        order = cafe_market.ensure_cafe(self.data)["order"]
-        self.say(cafe_market.order_words(order) if order else "Nobody is waiting. Take the next customer.")
+        req = cafe_market.ensure_home_cook(self.data)["request"]
+        self.say(cafe_market.request_words(req) if req else "Nobody is hungry yet. Press Who is hungry.")
 
     def cafe_make(self):
         if self.trip:
             return self.say("Stop driving first.")
-        task = cafe_market.order_task(self.data)
+        if not self._at_home_inside():
+            return self.say("You need to be inside at home to cook. Drive home and walk inside on the Drive tab.")
+        req = cafe_market.ensure_home_cook(self.data)["request"]
+        task = cafe_market.request_task(self.data)
         if task is None:
-            return self.say("Nobody is waiting. Take the next customer first.")
+            return self.say("Nobody is hungry yet. Press Who is hungry first.")
+        if not self._checkout(cafe_market.request_cost(req), "Groceries"):
+            return False
         if self.snd():
-            self.sound.scene("mall_cafe", 0.2, loop=True)
+            self.sound.scene("room_kitchen", 0.2, loop=True)
 
         def done(t):
-            return cafe_market.finish_order(self.data, t["misses"])
+            return cafe_market.finish_request(self.data, t["misses"]) + self._paid_note()
 
-        self._start_task("cafe", task, done, intro="Let's make it.")
+        who = "yourself" if req["who"] == "you" else req["name"]
+        self._start_task("cafe", task, done, intro=f"Let's cook for {who}.")
         return True
 
     def cafe_buy(self):
         row = self.cafe_up_list.get_selected_row()
         if row is None:
-            return self.say("Choose a machine or decoration first.")
-        ok, msg = cafe_market.buy_upgrade(self.data, cafe_market.CAFE_UPGRADES[row.get_index()]["id"])
+            return self.say("Choose an appliance or comfort first.")
+        ok, msg = cafe_market.buy_kitchen_item(self.data, cafe_market.HOME_KITCHEN_ITEMS[row.get_index()]["id"])
         if ok and self.snd():
             self.sound.effect_named("register_beep", 0.6)
         self.save()

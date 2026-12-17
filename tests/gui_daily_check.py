@@ -228,24 +228,33 @@ def run(win):
         finally:
             ow.GLib.timeout_add = real_timeout
 
-        # 2.28.0: Little Kettle Cafe on the Kitchen tab, played with real key presses.
-        import cafe_market as cm
-        import random as _r
+        # 2.28.2: Cook for Yourself and Your Family on the Kitchen tab, played with real key presses.
         win.notebook.set_current_page(win.notebook.page_num(win.pages["kitchen"]))
-        cm.next_customer(win.data, _r.Random(7))
-        win.data["cafe"]["order"] = None
+        commute = win.data["daily"]["commute"]
+        saved_place = (commute["place"], commute["stage"])
+        commute.update({"place": "work", "stage": "inside"})
         win.cafe_next()
-        check(win.data["cafe"]["order"] and "would like" in status(win), "cafe customer: " + status(win))
+        check("inside at home" in status(win) and not win.data["home_cook"]["request"], "home cooking needs home: " + status(win))
+        commute.update({"place": "home", "stage": "inside"})
+        win.data["spouse"] = "Josh"
+        win.cafe_next()
+        req = win.data["home_cook"]["request"]
+        check(req and ("making yourself" in status(win) or "Josh comes into the kitchen" in status(win)),
+              "someone is hungry: " + status(win))
         cash = win.data["money"]
-        check(win.cafe_make() and win.task_page == "cafe", "cafe order starts: " + status(win))
+        check(win.cafe_make() and win.task_page == "cafe" and win.data["money"] < cash, "cooking starts and groceries paid: " + status(win))
         keys = [s["key"] for s in win.task["steps"]]
-        real_keys(win, ["Return" if k == "enter" else k for k in keys])
-        check(win.data["cafe"]["served"] == 1 and win.data["money"] > cash and win.data["cafe"]["stars"] == 3
-              and win.task is None, f"cafe order served: keys={keys} " + status(win))
+        real_keys(win, keys)
+        check(win.data["home_cook"]["dishes"] >= 1 and win.data["home_cook"]["stars"] == 3 and win.task is None
+              and win.data["money"] < cash, f"food on the table: keys={keys} " + status(win))
         win.cafe_up_list.select_row(win.cafe_up_list.get_row_at_index(0))
         win.cafe_buy()
-        check("espresso" in win.data["cafe"]["upgrades"] and "latte" in win.cafe_info.get_text(),
-              "cafe espresso machine: " + status(win))
+        check("espresso" in win.data["home_cook"]["items"] and "latte" in win.cafe_info.get_text(),
+              "espresso machine at home: " + status(win))
+        check("cafe" not in win.cafe_info.get_text().lower() and "Josh" in win.cafe_info.get_text(),
+              "kitchen talks about home and family: " + win.cafe_info.get_text())
+        win.data["spouse"] = None
+        commute["place"], commute["stage"] = saved_place
 
         # 2.28.0: Coffee Shops tab (Ctrl+J).
         ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
