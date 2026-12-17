@@ -40,6 +40,16 @@ GREETINGS = {
   "Pods, juice and big fluffy clouds. Please do not set off the smoke alarm, it has feelings too.",
   "Cool Mint, Blue Razz, Cotton Candy. Smells like a candy store in here, but nobody is allowed to eat the merchandise."
  ],
+ "coffee": [
+  "Welcome to coffee row! Six shops, one of you, and a punch card for every one.",
+  "Latte, cold brew or tea? Pick one. Your heart rate will pick the next one.",
+  "Smells like fresh beans in here. Find a comfy chair before the students take them all."
+ ],
+ "fleamarket": [
+  "Welcome to the flea market! One person's old toaster is another person's treasure.",
+  "Make an offer! The worst they can say is no, and then you buy it anyway.",
+  "Antiques are one of a kind. So are you, but you are not for sale."
+ ],
  "mechanic": [
   "Welcome to the mechanic. That noise your car makes? We've heard worse.",
   "Pop the hood and say ahh.",
@@ -231,4 +241,4 @@ GREETINGS = {
   "Welcome to help. Even the best drivers read the manual sometimes."
  ]
 }
-RECORDED = {"drive": [False, False, False], "jobs": [False, False, False], "workday": [False, False, False], "garage": [False, False, False], "dealership": [False, False, False], "market": [False, False, False], "gas": [False, False, False], "vape": [False, False, False], "mechanic": [False, False, False], "delivery": [False, False, False], "home": [False, False, False], "office": [False, False, False], "kitchen": [False, False, False], "gym": [False, False, False], "store": [False, False, False], "mall": [False, False, False], "combat": [False, False, False], "friends": [False, False, False], "notifications": [False, False, False], "streak": [False, False, False], "pregnancy": [False, False, False], "build": [False, False, False], "pets": [False, False, False], "classes": [False, False, False], "journal": [False, False, False], "lifepulse": [False, False, False], "family": [False, False, False], "children": [False, False, False], "daycare": [False, False, False], "playground": [False, False, False], "church": [False, False, False], "town": [False, False, False], "blindschool": [False, False, False], "restaurants": [False, False, False], "travel": [False, False, False], "fun": [False, False, False], "library": [False, False, False], "marina": [False, False, False], "arcade": [False, False, False], "jail": [False, False, False], "court": [False, False, False], "bank": [False, False, False], "map": [False, False, False], "stats": [False, False, False], "settings": [False, False, False], "help": [False, False, False]}
+RECORDED = {"drive": [False, False, False], "jobs": [False, False, False], "workday": [False, False, False], "garage": [False, False, False], "dealership": [False, False, False], "market": [False, False, False], "gas": [False, False, False], "vape": [False, False, False], "coffee": [False, False, False], "fleamarket": [False, False, False], "mechanic": [False, False, False], "delivery": [False, False, False], "home": [False, False, False], "office": [False, False, False], "kitchen": [False, False, False], "gym": [False, False, False], "store": [False, False, False], "mall": [False, False, False], "combat": [False, False, False], "friends": [False, False, False], "notifications": [False, False, False], "streak": [False, False, False], "pregnancy": [False, False, False], "build": [False, False, False], "pets": [False, False, False], "classes": [False, False, False], "journal": [False, False, False], "lifepulse": [False, False, False], "family": [False, False, False], "children": [False, False, False], "daycare": [False, False, False], "playground": [False, False, False], "church": [False, False, False], "town": [False, False, False], "blindschool": [False, False, False], "restaurants": [False, False, False], "travel": [False, False, False], "fun": [False, False, False], "library": [False, False, False], "marina": [False, False, False], "arcade": [False, False, False], "jail": [False, False, False], "court": [False, False, False], "bank": [False, False, False], "map": [False, False, False], "stats": [False, False, False], "settings": [False, False, False], "help": [False, False, False]}
