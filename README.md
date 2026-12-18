@@ -22,6 +22,12 @@ Made for **blind and sighted players**:
 - Number keys 1–7 tell you your speed, fuel, distance, traffic, time, the next sign, and damage and money.
 - Auto brake assist, large text and high contrast options.
 
+## Install on any Linux
+
+    curl -fsSL https://raw.githubusercontent.com/jhdrummer3/open-world/main/scripts/build-linux.sh | bash
+
+Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS) it builds with Nix. Elsewhere it needs python3 with GTK 3, GStreamer and numpy, and tells you the install command if they are missing. Your saved game is kept.
+
 ## Features
 
 - 14 towns (including Ocean Bay, Snowpeak, Willow Farm, and Desert Springs). Drive your own car to work, the gym, the mall and more.
