@@ -32,6 +32,7 @@ import time
 import urllib.parse
 import urllib.request
 import wave
+import weakref
 
 import gi
 try:
@@ -496,6 +497,8 @@ Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Fle
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.29.5: no more crashes in the mall. Every sound effect used to stay in memory after it finished, keeping two open files. After about 500 sounds, such as a walk past the shop bells, the game ran out of open files and crashed. Finished sounds are now freed.
+
 New in 2.29.4: the Vape Shop tab has its own work section, Work at the Vape Shop. Get hired as a Vape Shop Sales Associate or Vape Shop Manager after a short interview, then press Work a shift: unlock the door, check IDs, help customers pick a vape and a flavor, ring up the sale, restock and count the register, one key press at a time with real sounds.
 New in 2.29.3: Aqua Sona is now a water filtration company, with three jobs: Remote Water System Technician, Water Filtration Installer and Water Filtration Service Technician. Work from home on the Home Office tab (Ctrl+O), or press Work from home on the Aqua Sona tab: answer customers' video calls, repair their systems remotely and help them set up new ones. Or work in person: press Work in person and the van takes you to the customer to install a system, change the filters and test the water, or drive to work from the Work Day tab for the in-person bonus. If you had a pool or spa job, you are now a Water Filtration Service Technician.
 New in 2.29.2: no more freezes when you walk through the stores and shops. Every shop you walked into started a new sound, each with its own connection to the computer's sound system, and hundreds piled up when you went through many shops quickly. Now at most 12 sounds play at once, the same sound is not started twice in a row, and changing departments no longer rings the shop bell twice.
@@ -746,6 +749,7 @@ class Sound:
         self._fx_pipes = set()
         self._fx_order = []        # 2.29.2: effects in the order they started, oldest first
         self._fx_started = {}      # 2.29.2: sound name -> when it last started
+        self._fx_hids = {}         # 2.29.5: pipeline -> its bus handler ids, so it can be freed
         self._samples = {}
         self._last_take = {}
         self._scene_pipes = set()
@@ -980,10 +984,21 @@ class Sound:
     FX_REPEAT_S = 0.09   # 2.29.2: the same sound is not started again sooner than this
 
     def _stop_fx(self, pipe):
-        if pipe in self._fx_pipes:
-            self._fx_pipes.discard(pipe)
-            pipe.get_bus().remove_signal_watch()
-            pipe.set_state(Gst.State.NULL)
+        """2.29.5: stop an effect AND let it be freed. Its bus handlers held the pipeline, so a
+        finished effect was never freed and kept two open files. After about 500 effects (a walk
+        through the mall's shop bells) the game ran out of open files and crashed."""
+        if pipe not in self._fx_pipes:
+            return False
+        self._fx_pipes.discard(pipe)
+        self._scene_pipes.discard(pipe)
+        if pipe in self._fx_order:
+            self._fx_order.remove(pipe)
+        bus = pipe.get_bus()
+        for hid in self._fx_hids.pop(pipe, ()):
+            bus.disconnect(hid)
+        bus.remove_signal_watch()
+        pipe.set_state(Gst.State.NULL)
+        return False
 
     def _make_room_for_fx(self):
         """2.29.2: every effect has its own pipeline and its own connection to the sound server.
@@ -1017,15 +1032,15 @@ class Sound:
         self._el(pipe, "vol").set_property("volume", volume)
         bus = pipe.get_bus()
         bus.add_signal_watch()
+        ref = weakref.ref(pipe)
 
         def _cleanup(*_args):
-            if pipe in self._fx_pipes:
-                self._fx_pipes.discard(pipe)
-                bus.remove_signal_watch()
-                pipe.set_state(Gst.State.NULL)
+            p = ref()
+            if p is not None:
+                GLib.idle_add(self._stop_fx, p)   # not from inside the bus's own signal
 
-        bus.connect("message::eos", _cleanup)
-        bus.connect("message::error", _cleanup)
+        self._fx_hids[pipe] = (bus.connect("message::eos", _cleanup),
+                               bus.connect("message::error", _cleanup))
         self._fx_pipes.add(pipe)
         self._fx_order.append(pipe)
         pipe.set_state(Gst.State.PLAYING)
@@ -1094,10 +1109,8 @@ class Sound:
                 self._amb_vol = 0.0
             if self.amb is not None:
                 self._el(self.amb, "vol").set_property("volume", 0.0)
-        for p in self._scene_pipes & self._fx_pipes:
-            self._fx_pipes.discard(p)
-            p.get_bus().remove_signal_watch()
-            p.set_state(Gst.State.NULL)
+        for p in list(self._scene_pipes & self._fx_pipes):
+            self._stop_fx(p)
         self._scene_pipes = set()
 
     def scene(self, name, volume=0.38, loop=True):
@@ -1511,8 +1524,7 @@ class Sound:
             if p is not None:
                 self._el(p, "vol").set_property("volume", 0.0)
         for p in list(self._fx_pipes):
-            self._fx_pipes.discard(p)
-            p.set_state(Gst.State.NULL)
+            self._stop_fx(p)
 
     def shutdown(self):
         self.silence()
@@ -12666,8 +12678,9 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         pipe.set_property("volume", 0.9)
         bus = pipe.get_bus()
         bus.add_signal_watch()
-        bus.connect("message::eos", lambda *_a: GLib.idle_add(self.stop_greeting, pipe))
-        bus.connect("message::error", lambda *_a: GLib.idle_add(self.stop_greeting, pipe))
+        ref = weakref.ref(pipe)     # 2.29.5: holding the pipeline here kept it from ever being freed
+        done = lambda *_a: GLib.idle_add(self.stop_greeting, ref()) if ref() is not None else None
+        self._greet_hids = (bus.connect("message::eos", done), bus.connect("message::error", done))
         self.greet_pipe = pipe
         pipe.set_state(Gst.State.PLAYING)
         return True
@@ -12676,7 +12689,11 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         pipe = self.greet_pipe
         if pipe is not None and (only is None or only is pipe):
             self.greet_pipe = None
-            pipe.get_bus().remove_signal_watch()
+            bus = pipe.get_bus()
+            for hid in getattr(self, "_greet_hids", ()):
+                bus.disconnect(hid)
+            self._greet_hids = ()
+            bus.remove_signal_watch()
             pipe.set_state(Gst.State.NULL)
         return False
 
