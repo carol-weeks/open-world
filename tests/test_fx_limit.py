@@ -46,6 +46,32 @@ class FxLimitTests(unittest.TestCase):
         self.snd._play_wav("shop_bell")
         self.assertEqual(len(self.snd._fx_pipes), n + 1)
 
+    def test_finished_effects_are_freed(self):
+        """2.29.5: a finished effect used to keep its pipeline and two open files forever, and
+        after about 500 shop bells the game ran out of open files and crashed in the mall."""
+        def fds():
+            return len(os.listdir("/proc/self/fd"))
+        ctx = ow.GLib.MainContext.default()
+
+        def settle(seconds):
+            end = time.monotonic() + seconds
+            while time.monotonic() < end:
+                while ctx.iteration(False):
+                    pass
+                time.sleep(0.01)
+
+        self.snd._play_wav("shop_bell")
+        settle(3)
+        start = fds()
+        for _ in range(150):
+            self.snd._fx_started.clear()
+            self.snd._play_wav("shop_bell", 0.0)
+            settle(0.02)
+        settle(4)
+        self.assertEqual(len(self.snd._fx_pipes), 0)
+        self.assertEqual(self.snd._fx_hids, {})
+        self.assertLessEqual(fds(), start + 4)
+
 
 if __name__ == "__main__":
     unittest.main()
