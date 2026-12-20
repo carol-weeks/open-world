@@ -17,7 +17,10 @@ sys.path.insert(0, ROOT)
 assert os.environ["HOME"].startswith("/tmp/"), "refusing to run with the real home folder"
 import open_world as ow  # noqa: E402
 import city_life as cl  # noqa: E402
+import ow_apps  # noqa: E402
 import ow_net  # noqa: E402
+import threading  # noqa: E402
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 import ow_server  # noqa: E402
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
@@ -35,6 +38,40 @@ class LocalHost(ow_server.Host):
     """The test server only listens on this computer."""
     def __init__(self, data_dir, port, name):
         super().__init__(data_dir, port, name, host="127.0.0.1")
+
+    def share_program(self, prog, host="127.0.0.1"):
+        return super().share_program(prog, host="127.0.0.1")
+
+
+# 2.31.0: two pretend apps in the private ~/Projects, one in another folder, and a pretend
+# program with its own server (standing in for Always Talking With Sona).
+def make_app(folder, title):
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, "index.html"), "w") as f:
+        f.write(f"<!doctype html><html><head><title>{title}</title></head><body></body></html>")
+
+
+make_app(os.path.expanduser("~/Projects/cafe/www"), "Pretend Cafe")
+make_app(os.path.expanduser("~/Projects/bible/mobile/www"), "Pretend Bible")
+EXTRA = os.path.expanduser("~/elsewhere/quiz")
+make_app(EXTRA, "Pretend Quiz")
+
+
+class Echo(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Length", "4")
+        self.end_headers()
+        self.wfile.write(b"echo")
+
+    def log_message(self, *a):
+        pass
+
+
+prog_srv = ThreadingHTTPServer(("127.0.0.1", 0), Echo)
+threading.Thread(target=prog_srv.serve_forever, daemon=True).start()
+ow_apps.PROGRAMS[:] = [{"id": "echo", "name": "Pretend Talk", "local": prog_srv.server_address[1],
+                        "share": 0, "command": "no-such-program", "about": "A pretend program."}]
 
 
 ow.Speaker = Quiet
@@ -95,6 +132,16 @@ def run(win):
         check("not running" in win.server_host_label.get_text(), win.server_host_label.get_text())
         check("Tester's Open World Server" == win.server_name_entry.get_text(), win.server_name_entry.get_text())
 
+        # 0. Apps to host (2.31.0).
+        rows = [r.get_child() for r in win.server_apps_list.get_children()]
+        check([c.get_label() for c in rows] == ["Pretend Bible", "Pretend Cafe"], [c.get_label() for c in rows])
+        check(all(c.get_active() for c in rows), "new apps are checked")
+        check(win.server_apps_info.get_text().startswith("2 of 2"), win.server_apps_info.get_text())
+        progs = win.server_progs_box.get_children()
+        check(len(progs) == 1 and progs[0].get_label().startswith("Share Pretend Talk too"), "program check box")
+        share = free_port()
+        ow_apps.PROGRAMS[0]["share"] = share
+
         # 1. Host.
         port = free_port()
         win.server_port_spin.set_value(port)
@@ -104,6 +151,27 @@ def run(win):
         check(win.server_link.url == url, win.server_link.url)
         check("is running" in win.server_host_label.get_text(), win.server_host_label.get_text())
         check(win.data["server"]["host"] and win.data["server"]["port"] == port, "hosting saved")
+        page = urllib.request.urlopen(url + "/").read().decode()
+        for name in ("Pretend Cafe", "Pretend Bible", "Pretend Talk"):
+            check(name in page, f"{name} on the server page")
+        check(urllib.request.urlopen(f"http://127.0.0.1:{share}/").read() == b"echo", "program shared")
+        check("hosts 2 apps and games, and shares Pretend Talk" in win.server_host_label.get_text(),
+              win.server_host_label.get_text())
+        rows[1].set_active(False)          # uncheck Pretend Cafe
+        page = urllib.request.urlopen(url + "/").read().decode()
+        check("Pretend Cafe" not in page and "Pretend Bible" in page, "unchecked app left the page")
+        check("no longer on your server" in said[-1], said[-1])
+        win.server_apps_all(False)
+        check(len(win.server_host.httpd.apps.list()) == 0, "no apps hosted")
+        win.server_apps_all(True)
+        check(len(win.server_host.httpd.apps.list()) == 2, "all apps hosted")
+        check(win.server_add_folder_path(EXTRA), "add folder: " + said[-1])
+        check(len(win.server_host.httpd.apps.list()) == 3 and win.data["server"]["app_folders"], "added folder hosted")
+        check("Pretend Quiz" in urllib.request.urlopen(url + "/apps/pretend-quiz/").read().decode(), "quiz served")
+        win.server_progs_box.get_children()[0].set_active(False)
+        check(not win.server_host.httpd.programs, "program unshared")
+        win.server_progs_box.get_children()[0].set_active(True)
+        check(win.server_host.httpd.programs, "program shared again")
         win.say_server_address()
         check("port " + str(port) in said[-1], said[-1])
 
@@ -177,7 +245,7 @@ def run(win):
         unnamed = []
 
         def walk(w):
-            if isinstance(w, (Gtk.Button, Gtk.Entry, Gtk.SpinButton, Gtk.ListBox)):
+            if isinstance(w, (Gtk.Button, Gtk.Entry, Gtk.SpinButton, Gtk.ListBox, Gtk.CheckButton)):
                 acc = w.get_accessible()
                 if not (acc and acc.get_name()):
                     unnamed.append(type(w).__name__)

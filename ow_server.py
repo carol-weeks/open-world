@@ -12,6 +12,10 @@ Everyone on the server then sees who is online, can text each other and can
 send real friend requests. The server also has a web page, made for screen
 readers and for sighted people, that shows who is online and how to join.
 
+Since 2.31.0 the server can also host other apps and games: the web version
+of any app (a folder with an index.html) at /apps/NAME/, and programs with
+their own server, like Always Talking With Sona (see ow_apps.py).
+
 Only the standard Python library is used, and no GTK, so this also runs on a
 server with no screen.
 
@@ -31,7 +35,9 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-VERSION = "2.30.0"
+import ow_apps
+
+VERSION = "2.31.0"
 DEFAULT_PORT = 8475
 ONLINE_SECONDS = 60          # seen in the last minute = online (the game checks in every 10 s)
 MAX_NAME = 24
@@ -231,6 +237,7 @@ button { font: inherit; padding: .5rem 1rem; border: 2px solid var(--line); bord
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--box); padding: .5rem; z-index: 2; }
 .meta { font-size: 1.05rem; }
+.apps li { font-size: 1.35rem; }
 """
 
 PAGE_JS = """
@@ -271,9 +278,21 @@ PAGE_JS = """
 """
 
 
-def render_page(server_name, players, addresses):
+def render_page(server_name, players, addresses, apps=(), programs=(), hostname="127.0.0.1"):
     e = html.escape
     online = [p for p in players if p["online"]]
+    app_items = "".join(
+        f'<li><a href="/apps/{e(a["id"])}/">{e(a["name"])}</a></li>' for a in apps)
+    host = hostname if ":" not in hostname else f"[{hostname}]"
+    prog_items = "".join(
+        f'<li><a href="http://{e(host)}:{p["share"]}/">{e(p["name"])}</a>. {e(p.get("about", ""))}</li>'
+        for p in programs)
+    hosted = ""
+    if app_items or prog_items:
+        hosted = (f'<section aria-labelledby="h-apps"><h2 id="h-apps">Apps and games on this server: '
+                  f'{len(apps) + len(programs)}</h2>'
+                  '<p>Open one to use it in this web browser. Each app keeps its own saved progress.</p>'
+                  + (f'<ul class="apps">{prog_items}{app_items}</ul>') + '</section>')
 
     def line(p):
         state = '<span class="on">online</span>' if p["online"] else ", offline"
@@ -285,11 +304,12 @@ def render_page(server_name, players, addresses):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(server_name)} - Open World Server</title>
 <style>{PAGE_CSS}</style></head>
-<body><a class="skip" href="#main">Skip to the players online</a>
+<body><a class="skip" href="#main">Skip to the main part</a>
 <main id="main">
 <h1>{e(server_name)}</h1>
 <p>An Open World server, version {VERSION}. Open World is a driving and life game made for blind and
 sighted players. Everyone on this server sees who is online, can text each other and can be friends.</p>
+{hosted}
 
 <section aria-labelledby="h-online">
 <h2 id="h-online">Players online now: <span id="online-count">{len(online)}</span></h2>
@@ -370,9 +390,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?", 1)[0]
         st = self.server.store
+        if path.startswith("/apps/"):
+            return self.send_app(path)
         if path == "/":
             port = self.server.server_address[1]
-            self.send(200, render_page(self.server.name, st.players(), self.server.addresses or lan_addresses(port)),
+            hostname = (self.headers.get("Host") or "127.0.0.1").rsplit(":", 1)[0].strip("[]") or "127.0.0.1"
+            self.send(200, render_page(self.server.name, st.players(), self.server.addresses or lan_addresses(port),
+                                       self.server.apps.list(), list(self.server.programs), hostname),
                       "text/html; charset=utf-8")
         elif path == "/page.js":
             self.send(200, PAGE_JS, "text/javascript; charset=utf-8")
@@ -382,8 +406,85 @@ class Handler(BaseHTTPRequestHandler):
                             "online": sum(p["online"] for p in ps), "players": len(ps)})
         elif path == "/api/players":
             self.send(200, {"players": st.players()})
+        elif path == "/api/apps":
+            self.send(200, {"apps": [{"id": a["id"], "name": a["name"], "path": f"/apps/{a['id']}/"}
+                                     for a in self.server.apps.list()],
+                            "programs": [{"name": p["name"], "port": p["share"]} for p in self.server.programs]})
         else:
             self.send(404, {"error": "Not found."})
+
+    def send_app(self, path):
+        """A file of a hosted web app, with ranges (for long sounds and music on phones)."""
+        parts = path.split("/", 3)                 # "", "apps", id, rest
+        app_id = parts[2] if len(parts) > 2 else ""
+        if len(parts) == 3:
+            self.send_response(301)
+            self.send_header("Location", f"/apps/{app_id}/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        rest = parts[3]
+        if rest == "__hub_storage.js":
+            if not self.server.apps.resolve(app_id, "")[0]:
+                return self.send(404, {"error": "Not found."})
+            return self.send(200, ow_apps.STORAGE_JS % json.dumps("app:" + app_id + ":"),
+                             "text/javascript; charset=utf-8")
+        app, file = self.server.apps.resolve(app_id, rest)
+        if not file:
+            return self.send(404, "<!doctype html><title>Not found</title><h1>Not found</h1>"
+                                  '<p><a href="/">Back to the server\'s home page</a></p>', "text/html; charset=utf-8")
+        ctype = ow_apps.content_type(file)
+        if file.endswith((".html", ".htm")):
+            with open(file, "rb") as f:
+                body = ow_apps.with_storage_script(f.read())
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            if self.command != "HEAD":
+                self.wfile.write(body)
+            return
+        size = os.path.getsize(file)
+        start, end = 0, size - 1
+        rng = self.headers.get("Range", "")
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", rng.strip())
+        status = 200
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                start = int(m.group(1))
+                end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+            else:
+                start = max(0, size - int(m.group(2)))
+            if start > end or start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            status = 206
+        self.send_response(status)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Cache-Control", "no-cache")
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        with open(file, "rb") as f:
+            f.seek(start)
+            left = end - start + 1
+            try:
+                while left > 0:
+                    chunk = f.read(min(65536, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
     def _limited(self):
         now = time.time()
@@ -445,6 +546,8 @@ class Server(ThreadingHTTPServer):
         self.addresses = addresses
         self.hits = {}
         self.rate_lock = threading.Lock()
+        self.apps = ow_apps.Apps()      # 2.31.0: other apps and games this server hosts
+        self.programs = []              # programs with their own server, shared on their own port
 
 
 class Host:
@@ -457,10 +560,40 @@ class Host:
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
 
+        self.forwarders = {}
+
     def addresses(self):
         return lan_addresses(self.port)
 
+    def set_apps(self, apps):
+        """apps: [{"folder", "name"}] to host at /apps/NAME/."""
+        self.httpd.apps.set(apps)
+        return self.httpd.apps.list()
+
+    def share_program(self, prog, host="0.0.0.0"):
+        """Start a program with its own server (if needed) and let other computers reach it.
+        Returns (ok, message)."""
+        if prog["id"] in self.forwarders:
+            return True, f"{prog['name']} is already shared."
+        ok, msg = ow_apps.start_program(prog)
+        if not ok:
+            return False, msg
+        try:
+            self.forwarders[prog["id"]] = ow_apps.Forwarder(prog["share"], prog["local"], host)
+        except OSError as e:
+            return False, f"{prog['name']} could not be shared on port {prog['share']}. ({e.strerror or e})"
+        self.httpd.programs = [p for p in self.httpd.programs if p["id"] != prog["id"]] + [prog]
+        return True, f"{prog['name']} is shared on port {prog['share']}."
+
+    def unshare_program(self, prog_id):
+        fw = self.forwarders.pop(prog_id, None)
+        if fw:
+            fw.stop()
+        self.httpd.programs = [p for p in self.httpd.programs if p["id"] != prog_id]
+
     def stop(self):
+        for pid in list(self.forwarders):
+            self.unshare_program(pid)
         self.httpd.shutdown()
         self.httpd.server_close()
 
@@ -475,9 +608,17 @@ def main(argv=None):
                     help="folder for the server's players and messages")
     ap.add_argument("--address", action="append",
                     help="the address players should type, like http://ow.example.com:8475 (can repeat)")
+    ap.add_argument("--app", action="append", default=[], metavar="FOLDER",
+                    help="host the web app in FOLDER (it has an index.html) at /apps/NAME/ (can repeat)")
+    ap.add_argument("--apps-in", action="append", default=[], metavar="FOLDER",
+                    help="host every web app found in FOLDER, like ~/Projects (can repeat)")
     ap.add_argument("--quiet", action="store_true", help="do not log each request")
     a = ap.parse_args(argv)
     httpd = Server((a.host, a.port), Store(a.data), a.name, a.quiet, a.address)
+    apps = ow_apps.find_apps(a.apps_in) + [{"folder": f, "name": ow_apps.title_of(f)} for f in a.app]
+    httpd.apps.set(apps)
+    for app in httpd.apps.list():
+        print(f"Hosting {app['name']} at /apps/{app['id']}/", flush=True)
     port = httpd.server_address[1]
     print(f"Open World Server {VERSION} \"{httpd.name}\" is running.", flush=True)
     for addr in a.address or lan_addresses(port):
