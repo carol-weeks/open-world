@@ -38,6 +38,20 @@ Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.30.0: play together on a server
+
+- A server is built into the game. On the new **Server** tab (Ctrl+H), press **Start hosting**. The game says the address others type to join, and can copy it.
+- Others type that address in **Server address to join** and press **Join**.
+- Everyone on the server sees who is online on the Friends tab and hears when someone comes online. Texts on the Bank and Phone tab go to the other person's computer. Friend requests go to the real person, who accepts or declines them.
+- The server has a web page made for screen readers and for sighted people: players online, everyone who joined, and how to join. It updates by itself without moving your place, and says who came online.
+- It can also run on a computer with no screen, for people anywhere on the internet:
+
+      open-world-server --port 8475 --name "Maple Ridge Server"
+
+  Add `--address http://your.server.name:8475` so the web page shows the right address.
+- Your game, money and things stay on your own computer. The server only keeps your player name, city, vehicle, what you are doing, your texts and friend requests. Each name can be used by one person on a server.
+- The host's firewall must let the port (8475) in.
+
 ## New in 2.29.5: no more crashes in the mall
 
 - Every sound effect used to stay in memory after it finished, keeping two open files. After about 500 sounds (a walk past the mall's shop bells) the game ran out of open files and crashed. Finished sounds are now freed.

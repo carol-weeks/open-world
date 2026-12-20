@@ -104,6 +104,11 @@
     "Friend zone! The good kind.",
     "Welcome to Friends. Remember, a friend in need is a friend who wants a ride."
   ],
+  "server": [
+    "Welcome to the server room! The computers hum, the players gather, and nobody touches the big red button.",
+    "Host a server or join one. The more the merrier, and the merrier the louder.",
+    "Play together! Your friends are only an address away. Please type it carefully."
+  ],
   "notifications": [
     "Ding! You've got news. Some of it might even be good.",
     "Welcome to your notifications. Brace yourself, the phone has been busy.",
