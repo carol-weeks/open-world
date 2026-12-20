@@ -64,6 +64,8 @@ import vape_shop  # noqa: E402
 import cafe_market  # noqa: E402
 import cleaning_jobs  # noqa: E402
 import shop_jobs  # noqa: E402
+import ow_net  # noqa: E402
+import ow_server  # noqa: E402
 import types  # noqa: E402
 
 try:
@@ -494,8 +496,11 @@ On the Drive tab: W walk out or in, I get in, N engine on or off, O get out, D d
 K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Flea Markets and Antique Stores.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
+Ctrl+H: Server, play together with people on other computers.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.30.0: play together on a server. On the new Server tab (Ctrl+H), press Start hosting to run an Open World server on your computer, and the game tells you the address. Others type that address in "Server address to join" and press Join. Everyone on the server sees who is online on the Friends tab, hears when someone comes online, can text each other on the Bank and Phone tab, and friend requests go to the real person, who answers them. The server also has a web page for blind and sighted people, with who is online and how to join. It can run on its own, with no game window: open-world-server.
 
 New in 2.29.5: no more crashes in the mall. Every sound effect used to stay in memory after it finished, keeping two open files. After about 500 sounds, such as a walk past the shop bells, the game ran out of open files and crashed. Finished sounds are now freed.
 
@@ -1773,7 +1778,19 @@ def load_players(driver_name, city, truck_name):
             os.replace(PLAYERS_FILE + ".tmp", PLAYERS_FILE)
         except OSError:
             pass
-    return [p for p in by_name.values() if p["name"] != driver_name]
+    return _with_server_players([p for p in by_name.values() if p["name"] != driver_name], driver_name)
+
+
+# 2.30.0: players on the Open World server you joined (Server tab, Ctrl+H). Filled by ServerPages.
+SERVER_PLAYERS = []
+
+
+def _with_server_players(players, me=""):
+    """Add the players on your server; a server player replaces a player of the same name here."""
+    if not SERVER_PLAYERS:
+        return players
+    names = {p["name"] for p in SERVER_PLAYERS}
+    return [p for p in players if p["name"] not in names] + [dict(p) for p in SERVER_PLAYERS if p["name"] != me]
 
 
 def everyone_joined(driver_name=""):
@@ -1785,6 +1802,7 @@ def everyone_joined(driver_name=""):
         roster = []
     names = {p["name"] for p in roster}
     roster += [p for p in DEFAULT_PLAYERS if p["name"] not in names]
+    roster = _with_server_players(roster) if SERVER_PLAYERS else roster
     return sorted(roster, key=lambda p: (p.get("joined") or "0000", p["name"]))
 
 
@@ -4307,6 +4325,8 @@ class CityLifePages:
         ok, msg, reply = city_life.send_text(MESSAGES_FILE, self.data.get("driver", ""), to, self.text_entry.get_text(), regulars)
         if not ok:
             return self.say(msg)
+        if self.is_server_player(to):
+            self.server_text(to, self.text_entry.get_text())    # 2.30.0: it goes to their computer too
         self.text_entry.set_text("")
         ph = self.data["phone"]
         ph.setdefault("messages", []).insert(0, f"You to {to}: {msg}")
@@ -4319,7 +4339,8 @@ class CityLifePages:
                 self.sound.later(1500, lambda: self.sound.effect_named("phone_text", 0.7))
         self.save()
         self.refresh_bank_phone()
-        self.say(msg + (f" {to} texted back: {reply}" if reply else f" {to} will see it the next time they play."))
+        self.say(msg + (f" {to} texted back: {reply}" if reply else (f" It is on its way to {to}." if self.is_server_player(to)
+                                                                  else f" {to} will see it the next time they play.")))
         return True
 
     def read_player_texts(self):
@@ -7469,7 +7490,401 @@ class CafeMarketPages:
         self.say(f"{v['name']}. {v['about']} {deal}")
 
 
-class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
+# --------------------------------------------------------------------------
+# 2.30.0 Server: host an Open World server inside the game, or join one, so
+# players on different computers see each other online, text each other and
+# send real friend requests. The server itself is ow_server.py (no GTK); the
+# network calls are in ow_net.py and never make the window wait.
+# --------------------------------------------------------------------------
+SERVER_SYNC_SECONDS = 10
+
+
+class ServerPages:
+    """The Server tab (Ctrl+H). Mixed into TruckWindow."""
+
+    def _srv(self):
+        s = self.data.setdefault("server", {})
+        s.setdefault("url", "")
+        s.setdefault("key", ow_net.new_key())
+        s.setdefault("host", False)
+        s.setdefault("port", ow_server.DEFAULT_PORT)
+        s.setdefault("host_name", "")
+        s.setdefault("since", {})
+        s.setdefault("names", [])
+        s.setdefault("last_address", "")
+        return s
+
+    def is_server_player(self, name):
+        if not getattr(self, "server_link", None):
+            return False
+        return name in {p["name"] for p in SERVER_PLAYERS} or name in self._srv()["names"]
+
+    # ---- the page -----------------------------------------------------------
+    def build_server(self):
+        self.server_link = None
+        self.server_host = None
+        self._server_timer = 0
+        self._server_lost = False
+        sc_win, box = self._page_box("server_title", "server_info")
+        self.server_title.set_text("Server: Play Together")
+        self.server_info.set_text(
+            "Play Open World with people on other computers. One person hosts a server, and everyone "
+            "else joins it with its address. On a server you see who is online, you can text each other "
+            "on the Bank and Phone tab, and friend requests go to the real person, who answers them. "
+            "The server also has a web page that shows who is online and how to join.")
+
+        self._heading(box, "Host a server on this computer")
+        row = Gtk.Box(spacing=8)
+        lab = Gtk.Label.new_with_mnemonic("Server _name:")
+        self.server_name_entry = Gtk.Entry(max_length=60, hexpand=True)
+        lab.set_mnemonic_widget(self.server_name_entry)
+        name_widget(self.server_name_entry, "Server name", "The name other players see")
+        row.pack_start(lab, False, False, 0)
+        row.pack_start(self.server_name_entry, True, True, 0)
+        box.pack_start(row, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        lab = Gtk.Label.new_with_mnemonic("Port _number:")
+        self.server_port_spin = Gtk.SpinButton.new_with_range(1024, 65535, 1)
+        lab.set_mnemonic_widget(self.server_port_spin)
+        name_widget(self.server_port_spin, "Port number", f"Usually {ow_server.DEFAULT_PORT}. Change it only if "
+                                                         "another program uses that port")
+        row.pack_start(lab, False, False, 0)
+        row.pack_start(self.server_port_spin, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        self.server_host_buttons = self._button_row(box, [
+            ("Start hosting", "Start your own Open World server, so others can join you", self.start_hosting),
+            ("Stop hosting", "Stop your server. Everyone on it is disconnected", self.stop_hosting),
+            ("Say the address", "Hear the address others type to join your server", self.say_server_address),
+            ("Copy the address", "Copy your server's address, to paste it in an email or a text", self.copy_server_address),
+            ("Open the web page", "Open your server's web page in your web browser", self.open_server_page),
+        ])
+        self.server_host_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.server_host_label.set_can_focus(True)
+        name_widget(self.server_host_label, "Your server")
+        box.pack_start(self.server_host_label, False, False, 0)
+
+        self._heading(box, "Join a server")
+        row = Gtk.Box(spacing=8)
+        lab = Gtk.Label.new_with_mnemonic("Server _address to join:")
+        self.server_addr_entry = Gtk.Entry(hexpand=True, activates_default=False)
+        self.server_addr_entry.set_placeholder_text("for example 192.168.1.20:8475")
+        lab.set_mnemonic_widget(self.server_addr_entry)
+        name_widget(self.server_addr_entry, "Server address to join",
+                    "Type the address the host gave you, then press Enter or Join")
+        self.server_addr_entry.connect("activate", lambda _e: self.join_server())
+        row.pack_start(lab, False, False, 0)
+        row.pack_start(self.server_addr_entry, True, True, 0)
+        box.pack_start(row, False, False, 0)
+        self._button_row(box, [
+            ("Join", "Join the server at this address", self.join_server),
+            ("Leave the server", "Leave the server and play on your own again", self.leave_server),
+            ("Who is online?", "Hear who is online on the server", self.say_server_players),
+        ])
+        self.server_join_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.server_join_label.set_can_focus(True)
+        name_widget(self.server_join_label, "Server connection")
+        box.pack_start(self.server_join_label, False, False, 0)
+        self.server_list_title = self._heading(box, "Players on the server:")
+        self.server_list = self._list(box, "Players on the server", "Everyone who has joined this server, "
+                                      "online players first. Use the Friends tab to send a friend request.", 180,
+                                      self.say_server_players)
+        self._heading(box, "Good to know")
+        tips = Gtk.Label(xalign=0, wrap=True, selectable=True, label=(
+            "Players on the same Wi-Fi or network can join with the address shown above. Their computer's "
+            "firewall must let the game out, and the host's firewall must let the port in. To play with "
+            "people anywhere on the internet, the server must run on a computer the internet can reach, "
+            "for example with: open-world-server --port 8475 --name \"My Server\". "
+            "Each player name can be used by only one person on a server. Your game, money and things stay "
+            "on your own computer; the server only knows your name, city, vehicle, what you are doing, "
+            "your texts and your friend requests."))
+        box.pack_start(tips, False, False, 0)
+        self.refresh_server()
+        return sc_win
+
+    def refresh_server(self):
+        if not hasattr(self, "server_host_label"):
+            return
+        s = self._srv()
+        if not self.server_name_entry.get_text():
+            self.server_name_entry.set_text(s["host_name"] or f"{self.data.get('driver') or 'My'}'s Open World Server")
+        if not self.server_host:
+            self.server_port_spin.set_value(s["port"])
+        if not self.server_addr_entry.get_text() and s.get("last_address"):
+            self.server_addr_entry.set_text(s["last_address"])
+        if self.server_host:
+            addrs = self.server_host.addresses()
+            self.server_host_label.set_text(
+                f"Your server \"{self.server_host.httpd.name}\" is running. Others join with this address: "
+                + " or ".join(addrs) + ". You are on it too.")
+        else:
+            self.server_host_label.set_text("Your server is not running. Press Start hosting to start it.")
+        if self.server_link:
+            on = [p for p in SERVER_PLAYERS if p.get("online")]
+            state = (" The connection was lost; the game keeps trying." if self._server_lost else "")
+            self.server_join_label.set_text(
+                f"You are on the server at {self.server_link.url}. {len(on)} of {len(SERVER_PLAYERS)} "
+                f"players online.{state}")
+        else:
+            self.server_join_label.set_text("You are not on a server. You play on your own.")
+        me = self.data.get("driver", "")
+        self.server_list_title.set_text(f"Players on the server ({len(SERVER_PLAYERS)}):")
+        self._fill_list(self.server_list, [
+            f"{p['name']}{' (you)' if p['name'] == me else ''}, "
+            + ("online" if p.get("online") else "offline") + f", in {p['city']}, driving {p['vehicle']}. {p['status']}"
+            for p in SERVER_PLAYERS] or ["Nobody yet. Join or host a server."])
+
+    # ---- hosting ------------------------------------------------------------
+    def start_hosting(self, quiet=False):
+        if self.server_host:
+            return self.say("Your server is already running. " + self._address_words())
+        s = self._srv()
+        name = " ".join(self.server_name_entry.get_text().split()) or "Open World Server"
+        port = int(self.server_port_spin.get_value())
+        try:
+            self.server_host = ow_server.Host(os.path.join(DATA_DIR, "server"), port, name)
+        except OSError as e:
+            s["host"] = False
+            self.save()
+            return self.say(f"The server could not start on port {port}. Another program may be using it; "
+                            f"choose another port number. ({e.strerror or e})")
+        s.update(host=True, port=port, host_name=name)
+        self.save()
+        if self.snd():
+            self.sound.effect_named("notification", 0.6)
+        self.notify(f"Your server \"{name}\" is running.", None)
+        self.say(f"Your server is running. {self._address_words()} Joining it now.")
+        self.join_server(f"http://127.0.0.1:{self.server_host.port}", quiet=quiet)
+        self.refresh_server()
+
+    def stop_hosting(self):
+        if not self.server_host:
+            return self.say("Your server is not running.")
+        if self.server_link and self.server_link.url.startswith("http://127.0.0.1:"):
+            self.leave_server(quiet=True)
+        self.server_host.stop()
+        self.server_host = None
+        self._srv()["host"] = False
+        self.save()
+        self.refresh_server()
+        self.say("Your server is stopped. Players on it can no longer reach it.")
+
+    def _address_words(self):
+        if not self.server_host:
+            return "Your server is not running."
+        addrs = self.server_host.addresses()
+        return "Others join with " + " or ".join(ow_net.spoken_address(a) for a in addrs) + "."
+
+    def say_server_address(self):
+        if not self.server_host:
+            return self.say("Your server is not running. Press Start hosting first.")
+        self.say(self._address_words() + " On their Server tab, they type it in Server address to join, "
+                 "then press Join.")
+
+    def copy_server_address(self):
+        if not self.server_host:
+            return self.say("Your server is not running. Press Start hosting first.")
+        addr = self.server_host.addresses()[0]
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(addr, -1)
+        self.say(f"Copied {addr}. You can paste it with Ctrl+V.")
+
+    def open_server_page(self):
+        url = (self.server_host and f"http://127.0.0.1:{self.server_host.port}/") or \
+              (self.server_link and self.server_link.url + "/")
+        if not url:
+            return self.say("Host or join a server first.")
+        try:
+            Gtk.show_uri_on_window(self, url, Gdk.CURRENT_TIME)
+            self.say("Opening the server's web page in your web browser.")
+        except GLib.Error as e:
+            self.say(f"The web browser could not open. The page is at {url}. ({e.message})")
+
+    # ---- joining ------------------------------------------------------------
+    def _me_now(self):
+        if self.trip:
+            doing = f"Driving to {self.trip.job.get('to', 'a new town')}"
+        elif self.data["law"].get("in_jail"):
+            doing = "In jail"
+        elif self.data["home"].get("inside"):
+            doing = "At home"
+        else:
+            doing = f"Out and about in {self.data.get('city', 'town')}"
+        return {"city": self.data.get("city", "Maple Ridge"), "vehicle": self.truck_def()[0], "status": doing}
+
+    def join_server(self, address=None, quiet=False):
+        me = self.data.get("driver", "")
+        if not me:
+            return self.say("Choose your player name first.")
+        typed = address or self.server_addr_entry.get_text()
+        url = ow_net.normalize(typed)
+        if not url:
+            return self.say("Type the server's address first, for example 192.168.1.20:8475.")
+        if self.server_link:
+            self.leave_server(quiet=True)
+        s = self._srv()
+        link = ow_net.Link(url, me, s["key"], GLib.idle_add)
+        if not quiet:
+            self.say(f"Joining the server at {url}...")
+
+        def done(res, err):
+            if err:
+                self.say(f"Could not join. {err}")
+                self.refresh_server()
+                return False
+            self.server_link = link
+            self._server_lost = False
+            s["url"] = url
+            if not address:
+                s["last_address"] = typed.strip()
+            self.save()
+            if self.snd():
+                self.sound.effect_named("friend_accept", 0.6)
+            self.notify(f"You joined the server \"{res.get('name', url)}\".", None)
+            if not quiet:
+                self.say(f"You joined \"{res.get('name', url)}\". Players on it now see you online, "
+                         "and you can text them and be friends.")
+            if self._server_timer:
+                GLib.source_remove(self._server_timer)
+            self._server_timer = GLib.timeout_add_seconds(SERVER_SYNC_SECONDS, self.server_sync)
+            self.server_sync()
+            self.refresh_server()
+            return False
+        link.call("/api/hello", dict(self._me_now()), done)
+
+    def leave_server(self, quiet=False):
+        if not self.server_link:
+            if not quiet:
+                self.say("You are not on a server.")
+            return
+        link, self.server_link = self.server_link, None
+        link.call("/api/bye", {})
+        if self._server_timer:
+            GLib.source_remove(self._server_timer)
+            self._server_timer = 0
+        SERVER_PLAYERS.clear()
+        s = self._srv()
+        s["url"] = ""
+        s["names"] = []
+        self.save()
+        self.refresh_server()
+        if hasattr(self, "friends_list"):
+            self.refresh_friends()
+        if not quiet:
+            self.say("You left the server. You play on your own again.")
+
+    def server_resume(self):
+        """When the game starts: start your server again, or join the server you were on."""
+        s = self._srv()
+        if s["host"]:
+            self.start_hosting(quiet=True)
+        elif s["url"]:
+            self.join_server(s["url"], quiet=True)
+        return False
+
+    def server_shutdown(self):
+        if getattr(self, "server_link", None):
+            self.server_link.call_now("/api/bye", {})
+            self.server_link = None
+        if getattr(self, "server_host", None):
+            self.server_host.stop()
+            self.server_host = None
+
+    # ---- checking in every 10 seconds --------------------------------------
+    def server_sync(self):
+        link = self.server_link
+        if not link:
+            self._server_timer = 0
+            return False
+        s = self._srv()
+        body = dict(self._me_now(), since=s["since"].get(link.url, 0))
+        link.sync(body, lambda res, err: self._server_synced(link, res, err))
+        return True
+
+    def _server_synced(self, link, res, err):
+        if link is not self.server_link:
+            return False
+        if err:
+            if not self._server_lost:
+                self._server_lost = True
+                self.say(f"Lost the connection to the server. The game keeps trying. {err}", urgent=False)
+                self.refresh_server()
+            return False
+        if self._server_lost:
+            self._server_lost = False
+            self.say("Connected to the server again.", urgent=False)
+        now = time.time()
+        SERVER_PLAYERS[:] = [{"name": p["name"], "city": p.get("city") or "Open World",
+                              "vehicle": p.get("vehicle") or "a car", "status": p.get("status") or "",
+                              "joined": p.get("joined") or today_str(), "online": bool(p.get("online")),
+                              "last_seen": now - float(p.get("seconds_ago", 0)), "server": True}
+                             for p in res.get("players", []) if isinstance(p, dict) and p.get("name")]
+        s = self._srv()
+        s["names"] = [p["name"] for p in SERVER_PLAYERS]
+        s["since"][link.url] = max(int(res.get("latest", 0)), s["since"].get(link.url, 0))
+        me = self.data.get("driver", "")
+        texts = [t for t in res.get("texts", []) if t.get("to") == me and t.get("from")]
+        if texts:
+            msgs = city_life.load_messages(MESSAGES_FILE)
+            msgs += [{"from": t["from"], "to": me, "text": str(t.get("text", ""))[:ow_server.MAX_TEXT],
+                      "time": t.get("time") or now, "read": False} for t in texts]
+            city_life.save_messages(MESSAGES_FILE, msgs)
+            last = texts[-1]
+            if not self.trip:
+                self.say(f"New text from {last['from']}: {last['text']}", urgent=False)
+            self.check_player_texts()
+        for ev in res.get("friends", []):
+            self._server_friend_news(ev.get("from", ""), ev.get("action", ""))
+        self.save()
+        self.refresh_server()
+        self.check_online_players()
+        if hasattr(self, "friends_list"):
+            self.refresh_friends()
+        return False
+
+    def _server_friend_news(self, name, action):
+        if not name:
+            return
+        fr = self.data["friend_requests"]
+        friends = self.data["friends"]
+        if action == "request":
+            if name in fr["sent"]:          # you both asked: you are friends
+                self.accept_sent_request(name)
+                self.server_friend(name, "accept")
+            elif name not in friends and name not in fr["received"]:
+                fr["received"].append(name)
+                self.notify(f"{name} sent you a friend request. Accept it on the Friends tab (Alt+F).",
+                            "friend_request")
+        elif action == "accept":
+            if name in fr["sent"]:
+                self.accept_sent_request(name)
+            elif name not in friends:
+                friends.append(name)
+                self.notify(f"You and {name} are now friends.", "friend_accept")
+        elif action == "decline":
+            if name in fr["sent"]:
+                fr["sent"].remove(name)
+                self.notify(f"{name} said no to your friend request.", None)
+
+    def server_text(self, to, text):
+        if self.server_link:
+            self.server_link.call("/api/text", {"to": to, "text": text},
+                                  lambda _r, err: err and self.say(f"Your text to {to} was not delivered. {err}"))
+
+    def server_friend(self, name, action):
+        if self.server_link:
+            self.server_link.call("/api/friend", {"to": name, "action": action},
+                                  lambda _r, err: err and self.say(f"The server did not get that. {err}"))
+
+    def say_server_players(self):
+        if not self.server_link:
+            return self.say("You are not on a server. Join or host one on this tab.")
+        me = self.data.get("driver", "")
+        on = [p["name"] + (" (you)" if p["name"] == me else "") for p in SERVER_PLAYERS if p.get("online")]
+        off = len(SERVER_PLAYERS) - len(on)
+        self.say((f"Online on the server: {', '.join(on)}." if on else "Nobody is online on the server.")
+                 + (f" {off} more {'player is' if off == 1 else 'players are'} offline." if off else ""))
+
+
+class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, DailyLifePages, FunPages, CityLifePages, Gtk.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title=APP_NAME)
         self.set_default_size(980, 760)
@@ -7540,6 +7955,7 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
             ("store", "Stor_e", self.build_store),
             ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
             ("friends", "_Friends", self.build_friends),
+            ("server", "Server: Play Together (Ctrl+H)", self.build_server),
             ("notifications", "_Notifications", self.build_notifications),
             ("streak", "Daily Strea_k", self.build_streak),
             ("pregnancy", "Pregnanc_y", self.build_pregnancy),
@@ -7584,6 +8000,7 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
             self.new_jobs()
         self.refresh_all()
         GLib.idle_add(self.first_run)
+        GLib.idle_add(self.server_resume)
 
     # ---- general helpers -------------------------------------------------
     def apply_style(self):
@@ -11206,6 +11623,8 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
                 continue
             self.data["seen_players"].append(p["name"])
             self.notify(f"{p['name']} joined Open World in {p['city']}!", "notification")
+            if self.is_server_player(p["name"]):
+                continue        # 2.30.0: a real player on your server sends their own friend requests
             if p["name"] not in self.data["friends"] and p["name"] not in fr["received"]:
                 fr["received"].append(p["name"])
                 self.notify(f"{p['name']} sent you a friend request. Accept it on the Friends tab (Alt+F).",
@@ -11214,7 +11633,8 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
     def finish_pending_requests(self):
         """Requests you sent before closing the game were answered while you were away."""
         for name in list(self.data["friend_requests"].get("sent", [])):
-            self.accept_sent_request(name, quiet=True)
+            if not self.is_server_player(name):     # 2.30.0: real players answer for themselves
+                self.accept_sent_request(name, quiet=True)
 
     def send_friend_request(self):
         p = self._selected_player()
@@ -11233,6 +11653,8 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         self.save()
         self.refresh_friends()
         self.say(f"Friend request sent to {name}. You will get a notification when they answer.")
+        if self.is_server_player(name):
+            return self.server_friend(name, "request")
         GLib.timeout_add(4000 + random.randint(0, 3000), lambda: self.accept_sent_request(name) and False)
 
     def accept_sent_request(self, name, quiet=False):
@@ -11260,6 +11682,8 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         fr["received"].remove(p["name"])
         if p["name"] not in self.data["friends"]:
             self.data["friends"].append(p["name"])
+        if self.is_server_player(p["name"]):
+            self.server_friend(p["name"], "accept")
         if self.snd():
             self.sound.effect_named("friend_accept", 0.7)
         add_notification(self.data, f"You accepted {p['name']}'s friend request.")
@@ -11274,6 +11698,8 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         if p is None or p["name"] not in fr["received"]:
             return self.say("Select a player who sent you a friend request first.")
         fr["received"].remove(p["name"])
+        if self.is_server_player(p["name"]):
+            self.server_friend(p["name"], "decline")
         self.save()
         self.refresh_friends()
         self.say(f"You declined {p['name']}'s friend request.")
@@ -12763,6 +13189,9 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         if ctrl and k in (Gdk.KEY_p, Gdk.KEY_P):
             self.open_home_sub(2)
             return True
+        if ctrl and k in (Gdk.KEY_h, Gdk.KEY_H):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["server"]))
+            return True
         if ctrl and k in (Gdk.KEY_f, Gdk.KEY_F):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["friends"]))
             self.player_search.grab_focus()
@@ -13354,6 +13783,7 @@ class TruckWindow(CafeMarketPages, MorePages, HomeLifePages, FamilyWorkPages, Da
         self.say(" ".join(lines))
 
     def on_destroy(self, *_):
+        self.server_shutdown()
         if hasattr(self, "music"):
             self.music.stop()
         if hasattr(self, "greeter"):
