@@ -3,7 +3,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "open-world";
-  version = "2.30.0";
+  version = "2.31.0";
   format = "other";
   src = ./.;
 
@@ -43,6 +43,7 @@ pkgs.python3Packages.buildPythonApplication {
     install -Dm644 cleaning_jobs.py $out/share/open-world/cleaning_jobs.py
     install -Dm644 shop_jobs.py $out/share/open-world/shop_jobs.py
     install -Dm644 ow_net.py $out/share/open-world/ow_net.py
+    install -Dm644 ow_apps.py $out/share/open-world/ow_apps.py
     install -Dm755 ow_server.py $out/bin/open-world-server
     install -Dm644 ow_server.py $out/share/open-world/ow_server.py
     install -Dm755 open_world.py $out/bin/open-world

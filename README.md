@@ -38,6 +38,14 @@ Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.31.0: host your other apps and games too
+
+- The Server tab has a list called **Apps and games to host**. It shows every app on this computer with a web version (a `www`, `web` or `mobile/www` folder with an `index.html` in `~/Projects`), named from its page title. Check the ones to host; Space checks or unchecks. **Add a folder** hosts any other web app.
+- While the server runs, the checked apps are listed on its web page under "Apps and games on this server", each at `/apps/NAME/`. Sounds and music can be streamed in parts, so they play on phones too.
+- Every app keeps its own saved progress: the server gives each app's saved data its own name, so two apps that both save "settings" do not mix.
+- **Always Talking With Sona** has its own server, so it is shared on port 8471. Open World starts it if it is not running, and passes other computers through to it.
+- Without the game: `open-world-server --apps-in ~/Projects` hosts every web app it finds there, and `--app FOLDER` hosts one folder.
+
 ## New in 2.30.0: play together on a server
 
 - A server is built into the game. On the new **Server** tab (Ctrl+H), press **Start hosting**. The game says the address others type to join, and can copy it.

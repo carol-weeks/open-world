@@ -64,6 +64,7 @@ import vape_shop  # noqa: E402
 import cafe_market  # noqa: E402
 import cleaning_jobs  # noqa: E402
 import shop_jobs  # noqa: E402
+import ow_apps  # noqa: E402
 import ow_net  # noqa: E402
 import ow_server  # noqa: E402
 import types  # noqa: E402
@@ -499,6 +500,8 @@ Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Fle
 Ctrl+H: Server, play together with people on other computers.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.31.0: your server hosts your other apps and games too. On the Server tab, the list "Apps and games to host" shows every app on this computer that has a web version, such as Sona Cafe, Sona Finance and the Time For Gold Bible. Check the ones you want (Space checks or unchecks). While your server runs, they are on its web page, and anyone who opens the server's address in a web browser can use them. Each app keeps its own saved progress. Add a folder hosts any other web app. Always Talking With Sona can be shared too, on port 8471.
 
 New in 2.30.0: play together on a server. On the new Server tab (Ctrl+H), press Start hosting to run an Open World server on your computer, and the game tells you the address. Others type that address in "Server address to join" and press Join. Everyone on the server sees who is online on the Friends tab, hears when someone comes online, can text each other on the Bank and Phone tab, and friend requests go to the real person, who answers them. The server also has a web page for blind and sighted people, with who is online and how to join. It can run on its own, with no game window: open-world-server.
 
@@ -7512,6 +7515,9 @@ class ServerPages:
         s.setdefault("since", {})
         s.setdefault("names", [])
         s.setdefault("last_address", "")
+        s.setdefault("apps", {})            # 2.31.0: folder -> host it (True/False); new apps are hosted
+        s.setdefault("app_folders", [])     # folders added with "Add a folder"
+        s.setdefault("programs", {})        # program id -> share it
         return s
 
     def is_server_player(self, name):
@@ -7562,6 +7568,8 @@ class ServerPages:
         self.server_host_label.set_can_focus(True)
         name_widget(self.server_host_label, "Your server")
         box.pack_start(self.server_host_label, False, False, 0)
+
+        self._build_server_apps(box)
 
         self._heading(box, "Join a server")
         row = Gtk.Box(spacing=8)
@@ -7615,7 +7623,7 @@ class ServerPages:
             addrs = self.server_host.addresses()
             self.server_host_label.set_text(
                 f"Your server \"{self.server_host.httpd.name}\" is running. Others join with this address: "
-                + " or ".join(addrs) + ". You are on it too.")
+                + " or ".join(addrs) + ". You are on it too. " + self._hosting_words())
         else:
             self.server_host_label.set_text("Your server is not running. Press Start hosting to start it.")
         if self.server_link:
@@ -7652,7 +7660,8 @@ class ServerPages:
         if self.snd():
             self.sound.effect_named("notification", 0.6)
         self.notify(f"Your server \"{name}\" is running.", None)
-        self.say(f"Your server is running. {self._address_words()} Joining it now.")
+        self.apply_server_apps(quiet=True)
+        self.say(f"Your server is running. {self._hosting_words()} {self._address_words()} Joining it now.")
         self.join_server(f"http://127.0.0.1:{self.server_host.port}", quiet=quiet)
         self.refresh_server()
 
@@ -7873,6 +7882,167 @@ class ServerPages:
         if self.server_link:
             self.server_link.call("/api/friend", {"to": name, "action": action},
                                   lambda _r, err: err and self.say(f"The server did not get that. {err}"))
+
+    # ---- 2.31.0: other apps and games on your server ---------------------------
+    APP_ROOTS = ("~/Projects", "~/sona-education")
+
+    def _build_server_apps(self, box):
+        self._heading(box, "Apps and games to host")
+        self.server_apps_info = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.server_apps_info, False, False, 0)
+        self.server_apps_list = Gtk.ListBox()
+        self.server_apps_list.set_selection_mode(Gtk.SelectionMode.NONE)
+        name_widget(self.server_apps_list, "Apps and games to host",
+                    "Checked apps are on your server's web page while your server runs. Press Space to check or uncheck")
+        sc = Gtk.ScrolledWindow()
+        sc.set_min_content_height(220)
+        sc.add(self.server_apps_list)
+        box.pack_start(sc, False, True, 0)
+        self._button_row(box, [
+            ("Host all of them", "Check every app and game in the list", lambda: self.server_apps_all(True)),
+            ("Host none of them", "Uncheck every app and game in the list", lambda: self.server_apps_all(False)),
+            ("Add a folder", "Host another web app: choose a folder that has an index.html", self.server_add_folder),
+            ("Look for apps again", "Look again for apps with a web version on this computer", self.fill_server_apps),
+        ])
+        self.server_progs_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        box.pack_start(self.server_progs_box, False, False, 0)
+        self.fill_server_apps()
+
+    def found_server_apps(self):
+        s = self._srv()
+        roots = list(self.APP_ROOTS) + list(s["app_folders"])
+        return ow_apps.find_apps(roots)
+
+    def fill_server_apps(self):
+        s = self._srv()
+        self._server_found = self.found_server_apps()
+        for c in self.server_apps_list.get_children():
+            self.server_apps_list.remove(c)
+        for a in self._server_found:
+            chk = Gtk.CheckButton(label=a["name"])
+            chk.set_active(s["apps"].get(a["folder"], True))
+            name_widget(chk, a["name"], f"Host {a['name']}. Its folder is {a['folder']}")
+            chk.connect("toggled", lambda c, f=a["folder"], n=a["name"]: self._server_app_toggled(f, n, c.get_active()))
+            row = Gtk.ListBoxRow()
+            row.add(chk)
+            self.server_apps_list.add(row)
+        if not self._server_found:
+            row = Gtk.ListBoxRow()
+            row.add(Gtk.Label(label="No apps with a web version were found. Use Add a folder.", xalign=0))
+            self.server_apps_list.add(row)
+        self.server_apps_list.show_all()
+        for c in self.server_progs_box.get_children():
+            self.server_progs_box.remove(c)
+        self._server_progs = []
+        for prog in ow_apps.PROGRAMS:
+            if not (ow_apps.find_program(prog["command"], prog.get("also", ())) or ow_apps.answers(prog["local"])):
+                continue
+            self._server_progs.append(prog)
+            chk = Gtk.CheckButton(label=f"Share {prog['name']} too (on port {prog['share']})")
+            chk.set_active(s["programs"].get(prog["id"], True))
+            name_widget(chk, f"Share {prog['name']} too", prog["about"] + f" Other computers use port {prog['share']}.")
+            chk.connect("toggled", lambda c, p=prog: self._server_prog_toggled(p, c.get_active()))
+            self.server_progs_box.pack_start(chk, False, False, 0)
+        self.server_progs_box.show_all()
+        self._server_apps_words()
+        if getattr(self, "server_host", None):
+            self.apply_server_apps(quiet=True)
+        return len(self._server_found)
+
+    def _chosen_server_apps(self):
+        s = self._srv()
+        return [a for a in getattr(self, "_server_found", []) if s["apps"].get(a["folder"], True)]
+
+    def _server_apps_words(self):
+        chosen = len(self._chosen_server_apps())
+        self.server_apps_info.set_text(
+            f"{chosen} of {len(self._server_found)} apps and games are checked. While your server runs, they are "
+            "on its web page, where anyone who opens the server's address in a web browser can use them. "
+            "Each app keeps its own saved progress in that web browser.")
+
+    def _server_app_toggled(self, folder, name, on):
+        self._srv()["apps"][folder] = on
+        self.save()
+        self._server_apps_words()
+        if self.server_host:
+            self.apply_server_apps(quiet=True)
+        self.say(f"{name} {'will be' if on else 'will not be'} hosted." if not self.server_host else
+                 f"{name} is {'now' if on else 'no longer'} on your server.", urgent=False)
+
+    def _server_prog_toggled(self, prog, on):
+        self._srv()["programs"][prog["id"]] = on
+        self.save()
+        if not self.server_host:
+            return self.say(f"{prog['name']} {'will be' if on else 'will not be'} shared when your server runs.")
+        if on:
+            ok, msg = self.server_host.share_program(prog)
+        else:
+            self.server_host.unshare_program(prog["id"])
+            ok, msg = True, f"{prog['name']} is no longer shared."
+        self.refresh_server()
+        self.say(msg)
+
+    def server_apps_all(self, on):
+        s = self._srv()
+        for a in self._server_found:
+            s["apps"][a["folder"]] = on
+        self.save()
+        self.fill_server_apps()
+        self.say(f"{'Every' if on else 'No'} app and game is checked. {len(self._chosen_server_apps())} will be hosted.")
+
+    def server_add_folder(self):
+        dlg = Gtk.FileChooserDialog(title="Choose an app's web folder", transient_for=self,
+                                    action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dlg.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dlg.add_button("_Choose", Gtk.ResponseType.OK)
+        self.say("Choose the folder of an app's web version. It has a file called index.html.")
+        folder = dlg.get_filename() if dlg.run() == Gtk.ResponseType.OK else None
+        dlg.destroy()
+        if folder:
+            self.server_add_folder_path(folder)
+
+    def server_add_folder_path(self, folder):
+        found = ow_apps.find_apps([folder])
+        if not found:
+            return self.say("That folder has no index.html, and no app folders inside it.")
+        s = self._srv()
+        real = os.path.realpath(folder)
+        if real not in s["app_folders"]:
+            s["app_folders"].append(real)
+        for a in found:
+            s["apps"][a["folder"]] = True
+        self.save()
+        self.fill_server_apps()
+        self.say("Added " + ", ".join(a["name"] for a in found) + ".")
+        return True
+
+    def apply_server_apps(self, quiet=False):
+        """Give the running server the checked apps, and share the checked programs."""
+        if not self.server_host:
+            return
+        hosted = self.server_host.set_apps(self._chosen_server_apps())
+        s = self._srv()
+        msgs = []
+        for prog in getattr(self, "_server_progs", []):
+            if s["programs"].get(prog["id"], True):
+                ok, msg = self.server_host.share_program(prog)
+                if not ok:
+                    msgs.append(msg)
+            else:
+                self.server_host.unshare_program(prog["id"])
+        self.refresh_server()
+        if msgs:
+            self.say(" ".join(msgs), urgent=False)
+        elif not quiet:
+            self.say(f"Your server hosts {len(hosted)} apps and games.")
+
+    def _hosting_words(self):
+        if not self.server_host:
+            return ""
+        n = len(self.server_host.httpd.apps.list())
+        progs = [p["name"] for p in self.server_host.httpd.programs]
+        return (f"It hosts {n} {'app or game' if n == 1 else 'apps and games'}"
+                + (f", and shares {', '.join(progs)}" if progs else "") + ". Open the web page to see them.")
 
     def say_server_players(self):
         if not self.server_link:
