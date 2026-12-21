@@ -37,7 +37,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import ow_apps
 
-VERSION = "2.31.0"
+VERSION = "2.32.0"
 DEFAULT_PORT = 8475
 ONLINE_SECONDS = 60          # seen in the last minute = online (the game checks in every 10 s)
 MAX_NAME = 24
@@ -486,12 +486,21 @@ class Handler(BaseHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
+    def client_ip(self):
+        """Behind a web server (--behind-proxy), the player's address is in X-Forwarded-For."""
+        if self.server.behind_proxy and self.client_address[0] in ("127.0.0.1", "::1"):
+            fwd = (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip()
+            if fwd:
+                return fwd
+        return self.client_address[0]
+
     def _limited(self):
         now = time.time()
+        ip = self.client_ip()
         with self.server.rate_lock:
-            hits = [t for t in self.server.hits.get(self.client_address[0], []) if now - t < 60]
+            hits = [t for t in self.server.hits.get(ip, []) if now - t < 60]
             hits.append(now)
-            self.server.hits[self.client_address[0]] = hits
+            self.server.hits[ip] = hits
             if len(self.server.hits) > 10000:
                 self.server.hits.clear()
         return len(hits) > POSTS_PER_MINUTE
@@ -546,6 +555,7 @@ class Server(ThreadingHTTPServer):
         self.addresses = addresses
         self.hits = {}
         self.rate_lock = threading.Lock()
+        self.behind_proxy = False       # 2.32.0: set by --behind-proxy
         self.apps = ow_apps.Apps()      # 2.31.0: other apps and games this server hosts
         self.programs = []              # programs with their own server, shared on their own port
 
@@ -612,9 +622,12 @@ def main(argv=None):
                     help="host the web app in FOLDER (it has an index.html) at /apps/NAME/ (can repeat)")
     ap.add_argument("--apps-in", action="append", default=[], metavar="FOLDER",
                     help="host every web app found in FOLDER, like ~/Projects (can repeat)")
+    ap.add_argument("--behind-proxy", action="store_true",
+                    help="a web server on this computer passes players on (for HTTPS); trust its X-Forwarded-For")
     ap.add_argument("--quiet", action="store_true", help="do not log each request")
     a = ap.parse_args(argv)
     httpd = Server((a.host, a.port), Store(a.data), a.name, a.quiet, a.address)
+    httpd.behind_proxy = a.behind_proxy
     apps = ow_apps.find_apps(a.apps_in) + [{"folder": f, "name": ow_apps.title_of(f)} for f in a.app]
     httpd.apps.set(apps)
     for app in httpd.apps.list():

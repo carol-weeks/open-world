@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
+import urllib.error
 import urllib.request
 from html.parser import HTMLParser
 
@@ -154,6 +155,29 @@ class ServerTest(unittest.TestCase):
             with self.assertRaises(ConnectionError) as e:
                 self.amy._call("/api/sync", {})
             self.assertIn("Too many", str(e.exception))
+        finally:
+            ow_server.POSTS_PER_MINUTE = old
+
+
+    def test_behind_proxy_counts_each_player(self):
+        self.hello(self.amy)
+        self.host.httpd.hits.clear()
+        self.host.httpd.behind_proxy = True
+        old = ow_server.POSTS_PER_MINUTE
+        ow_server.POSTS_PER_MINUTE = 2
+
+        def post(ip):
+            req = urllib.request.Request(self.url + "/api/info", headers={"X-Forwarded-For": ip})
+            req.method = "POST"
+            try:
+                urllib.request.urlopen(req).close()
+                return 404
+            except urllib.error.HTTPError as e:
+                e.close()
+                return e.code
+        try:
+            self.assertEqual([post("10.0.0.1") for _ in range(3)], [404, 404, 429])
+            self.assertEqual(post("10.0.0.2"), 404)            # another player is not slowed down
         finally:
             ow_server.POSTS_PER_MINUTE = old
 
