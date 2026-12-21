@@ -501,6 +501,8 @@ Ctrl+H: Server, play together with people on other computers.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.32.1: the central server is its own program, Open World Central Server. Whoever has it can host the central server; ask them for its address.
+
 New in 2.32.0: you choose how to play with others. At the top of the Server tab (Ctrl+H), "How do you want to play?" has four choices: Play on my own, Host a server on my computer, Connect to the central Open World server, or Join a friend's server. Use Tab to reach them and the arrow keys to choose. The game remembers your choice and plays that way every time it starts. If the central or friend's server cannot be reached, the game tries again every minute. The central server's address goes in "Central server address".
 
 New in 2.31.0: your server hosts your other apps and games too. On the Server tab, the list "Apps and games to host" shows every app on this computer that has a web version, such as Sona Cafe, Sona Finance and the Time For Gold Bible. Check the ones you want (Space checks or unchecks). While your server runs, they are on its web page, and anyone who opens the server's address in a web browser can use them. Each app keeps its own saved progress. Add a folder hosts any other web app. Always Talking With Sona can be shared too, on port 8471.
@@ -7851,7 +7853,8 @@ class ServerPages:
         self.central_entry.set_placeholder_text("for example https://openworld.example.com")
         lab.set_mnemonic_widget(self.central_entry)
         name_widget(self.central_entry, "Central server address",
-                    "The address of the central Open World server. Ask the person who runs it. Press Enter to connect")
+                    "The address of the central Open World server. Ask the person who runs Open World Central Server. "
+                    "Press Enter to connect")
         self.central_entry.connect("activate", lambda _e: self.use_central_address())
         row.pack_start(lab, False, False, 0)
         row.pack_start(self.central_entry, True, True, 0)
@@ -7907,7 +7910,7 @@ class ServerPages:
             if not url:
                 self.central_entry.grab_focus()
                 self.say("No central server address is set yet. Type it in Central server address and press "
-                         "Enter. Ask the person who runs the central server for it.")
+                         "Enter. Ask the person who runs Open World Central Server for it.")
             elif not (self.server_link and self.server_link.url == url):
                 self.join_server(url)
         elif mode == "friend":
