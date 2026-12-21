@@ -3,7 +3,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "open-world";
-  version = "2.32.0";
+  version = "2.32.1";
   format = "other";
   src = ./.;
 
