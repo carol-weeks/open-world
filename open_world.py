@@ -501,6 +501,8 @@ Ctrl+H: Server, play together with people on other computers.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.32.0: you choose how to play with others. At the top of the Server tab (Ctrl+H), "How do you want to play?" has four choices: Play on my own, Host a server on my computer, Connect to the central Open World server, or Join a friend's server. Use Tab to reach them and the arrow keys to choose. The game remembers your choice and plays that way every time it starts. If the central or friend's server cannot be reached, the game tries again every minute. The central server's address goes in "Central server address".
+
 New in 2.31.0: your server hosts your other apps and games too. On the Server tab, the list "Apps and games to host" shows every app on this computer that has a web version, such as Sona Cafe, Sona Finance and the Time For Gold Bible. Check the ones you want (Space checks or unchecks). While your server runs, they are on its web page, and anyone who opens the server's address in a web browser can use them. Each app keeps its own saved progress. Add a folder hosts any other web app. Always Talking With Sona can be shared too, on port 8471.
 
 New in 2.30.0: play together on a server. On the new Server tab (Ctrl+H), press Start hosting to run an Open World server on your computer, and the game tells you the address. Others type that address in "Server address to join" and press Join. Everyone on the server sees who is online on the Friends tab, hears when someone comes online, can text each other on the Bank and Phone tab, and friend requests go to the real person, who answers them. The server also has a web page for blind and sighted people, with who is online and how to join. It can run on its own, with no game window: open-world-server.
@@ -7500,6 +7502,7 @@ class CafeMarketPages:
 # network calls are in ow_net.py and never make the window wait.
 # --------------------------------------------------------------------------
 SERVER_SYNC_SECONDS = 10
+SERVER_RETRY_SECONDS = 60       # 2.32.0: try the central or friend's server again after this
 
 
 class ServerPages:
@@ -7518,6 +7521,9 @@ class ServerPages:
         s.setdefault("apps", {})            # 2.31.0: folder -> host it (True/False); new apps are hosted
         s.setdefault("app_folders", [])     # folders added with "Add a folder"
         s.setdefault("programs", {})        # program id -> share it
+        # 2.32.0: how you want to play: alone, host (your computer), central or friend.
+        s.setdefault("mode", "host" if s["host"] else ("friend" if s["url"] else "alone"))
+        s.setdefault("central", "")         # the central server's address, if you typed one
         return s
 
     def is_server_player(self, name):
@@ -7534,14 +7540,16 @@ class ServerPages:
         sc_win, box = self._page_box("server_title", "server_info")
         self.server_title.set_text("Server: Play Together")
         self.server_info.set_text(
-            "Play Open World with people on other computers. One person hosts a server, and everyone "
-            "else joins it with its address. On a server you see who is online, you can text each other "
-            "on the Bank and Phone tab, and friend requests go to the real person, who answers them. "
-            "The server also has a web page that shows who is online and how to join.")
+            "Play Open World with people on other computers. You choose how: host a server on your own "
+            "computer, or connect to the central Open World server, or join a friend's server. On a server "
+            "you see who is online, you can text each other on the Bank and Phone tab, and friend requests "
+            "go to the real person, who answers them. The server also has a web page that shows who is "
+            "online, how to join, and the apps and games it hosts.")
+        self._build_play_mode(box)
 
         self._heading(box, "Host a server on this computer")
         row = Gtk.Box(spacing=8)
-        lab = Gtk.Label.new_with_mnemonic("Server _name:")
+        lab = Gtk.Label.new_with_mnemonic("Server name:")
         self.server_name_entry = Gtk.Entry(max_length=60, hexpand=True)
         lab.set_mnemonic_widget(self.server_name_entry)
         name_widget(self.server_name_entry, "Server name", "The name other players see")
@@ -7549,7 +7557,7 @@ class ServerPages:
         row.pack_start(self.server_name_entry, True, True, 0)
         box.pack_start(row, False, False, 0)
         row = Gtk.Box(spacing=8)
-        lab = Gtk.Label.new_with_mnemonic("Port _number:")
+        lab = Gtk.Label.new_with_mnemonic("Port number:")
         self.server_port_spin = Gtk.SpinButton.new_with_range(1024, 65535, 1)
         lab.set_mnemonic_widget(self.server_port_spin)
         name_widget(self.server_port_spin, "Port number", f"Usually {ow_server.DEFAULT_PORT}. Change it only if "
@@ -7573,7 +7581,7 @@ class ServerPages:
 
         self._heading(box, "Join a server")
         row = Gtk.Box(spacing=8)
-        lab = Gtk.Label.new_with_mnemonic("Server _address to join:")
+        lab = Gtk.Label.new_with_mnemonic("Server address to join:")
         self.server_addr_entry = Gtk.Entry(hexpand=True, activates_default=False)
         self.server_addr_entry.set_placeholder_text("for example 192.168.1.20:8475")
         lab.set_mnemonic_widget(self.server_addr_entry)
@@ -7613,6 +7621,7 @@ class ServerPages:
         if not hasattr(self, "server_host_label"):
             return
         s = self._srv()
+        self.server_mode_label.set_text(self._mode_words())
         if not self.server_name_entry.get_text():
             self.server_name_entry.set_text(s["host_name"] or f"{self.data.get('driver') or 'My'}'s Open World Server")
         if not self.server_host:
@@ -7643,6 +7652,7 @@ class ServerPages:
 
     # ---- hosting ------------------------------------------------------------
     def start_hosting(self, quiet=False):
+        self._set_mode("host")
         if self.server_host:
             return self.say("Your server is already running. " + self._address_words())
         s = self._srv()
@@ -7673,6 +7683,8 @@ class ServerPages:
         self.server_host.stop()
         self.server_host = None
         self._srv()["host"] = False
+        if self._srv()["mode"] == "host":
+            self._set_mode("alone")
         self.save()
         self.refresh_server()
         self.say("Your server is stopped. Players on it can no longer reach it.")
@@ -7720,6 +7732,8 @@ class ServerPages:
         return {"city": self.data.get("city", "Maple Ridge"), "vehicle": self.truck_def()[0], "status": doing}
 
     def join_server(self, address=None, quiet=False):
+        if address is None:
+            self._set_mode("friend")         # the Join button: a friend's server
         me = self.data.get("driver", "")
         if not me:
             return self.say("Choose your player name first.")
@@ -7734,10 +7748,15 @@ class ServerPages:
         if not quiet:
             self.say(f"Joining the server at {url}...")
 
+        mode = self._srv()["mode"]
+
         def done(res, err):
             if err:
-                self.say(f"Could not join. {err}")
+                self.say(f"Could not join. {err}" + (" The game tries again every minute."
+                                                     if mode in ("central", "friend") else ""))
                 self.refresh_server()
+                if mode in ("central", "friend"):
+                    GLib.timeout_add_seconds(SERVER_RETRY_SECONDS, self._server_retry, mode, url)
                 return False
             self.server_link = link
             self._server_lost = False
@@ -7778,16 +7797,147 @@ class ServerPages:
         if hasattr(self, "friends_list"):
             self.refresh_friends()
         if not quiet:
+            self._set_mode("alone")
             self.say("You left the server. You play on your own again.")
 
     def server_resume(self):
-        """When the game starts: start your server again, or join the server you were on."""
+        """When the game starts, play the way you chose: host, the central server or a friend's."""
         s = self._srv()
-        if s["host"]:
+        if s["mode"] == "host":
             self.start_hosting(quiet=True)
-        elif s["url"]:
-            self.join_server(s["url"], quiet=True)
+        elif s["mode"] == "central":
+            if self.central_address():
+                self.join_server(self.central_address(), quiet=True)
+        elif s["mode"] == "friend" and (s["url"] or s["last_address"]):
+            self.join_server(s["url"] or s["last_address"], quiet=True)
         return False
+
+    def _server_retry(self, mode, url):
+        if self.server_link is None and self._srv()["mode"] == mode and self.data.get("driver"):
+            self.join_server(url, quiet=True)
+        return False
+
+    # ---- 2.32.0: how do you want to play? -----------------------------------
+    PLAY_MODES = [
+        ("alone", "Play on my own", "No server. Only the players made by the game."),
+        ("host", "Host a server on my computer", "Your computer is the server. Others join with its address."),
+        ("central", "Connect to the central Open World server",
+         "Play with everyone on the central server, without hosting anything yourself."),
+        ("friend", "Join a friend's server", "Type the address your friend gives you."),
+    ]
+
+    def central_address(self):
+        return ow_net.normalize(self._srv()["central"] or ow_net.CENTRAL_SERVER)
+
+    def _build_play_mode(self, box):
+        self._heading(box, "How do you want to play?")
+        self._mode_quiet = True
+        self.server_mode_radios = {}
+        group = None
+        for mode, label, tip in self.PLAY_MODES:
+            r = Gtk.RadioButton.new_with_mnemonic_from_widget(group, label)
+            group = group or r
+            name_widget(r, label.replace("_", ""), tip)
+            r.connect("toggled", lambda b, m=mode: b.get_active() and not self._mode_quiet and self.set_play_mode(m))
+            self.server_mode_radios[mode] = r
+            box.pack_start(r, False, False, 0)
+        self._mode_quiet = True
+        self.server_mode_radios[self._srv()["mode"]].set_active(True)
+        self._mode_quiet = False
+        row = Gtk.Box(spacing=8)
+        lab = Gtk.Label.new_with_mnemonic("Central server address:")
+        self.central_entry = Gtk.Entry(hexpand=True)
+        self.central_entry.set_text(self._srv()["central"] or ow_net.CENTRAL_SERVER)
+        self.central_entry.set_placeholder_text("for example https://openworld.example.com")
+        lab.set_mnemonic_widget(self.central_entry)
+        name_widget(self.central_entry, "Central server address",
+                    "The address of the central Open World server. Ask the person who runs it. Press Enter to connect")
+        self.central_entry.connect("activate", lambda _e: self.use_central_address())
+        row.pack_start(lab, False, False, 0)
+        row.pack_start(self.central_entry, True, True, 0)
+        box.pack_start(row, False, False, 0)
+        self.server_mode_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.server_mode_label.set_can_focus(True)
+        name_widget(self.server_mode_label, "How you play now")
+        box.pack_start(self.server_mode_label, False, False, 0)
+
+    def _set_mode(self, mode):
+        """Remember the choice and show it, without starting anything."""
+        s = self._srv()
+        s["mode"] = mode
+        r = getattr(self, "server_mode_radios", {}).get(mode)
+        if r is not None and not r.get_active():
+            self._mode_quiet = True
+            r.set_active(True)
+            self._mode_quiet = False
+
+    def use_central_address(self):
+        s = self._srv()
+        typed = self.central_entry.get_text().strip()
+        if typed and not ow_net.normalize(typed):
+            return self.say("That is not a server address. It looks like https://openworld.example.com.")
+        s["central"] = typed
+        self.save()
+        if s["mode"] == "central" or typed:
+            return self.set_play_mode("central")
+        return None
+
+    def set_play_mode(self, mode):
+        s = self._srv()
+        if mode == "central":
+            typed = self.central_entry.get_text().strip()
+            if typed != (s["central"] or ow_net.CENTRAL_SERVER) and ow_net.normalize(typed):
+                s["central"] = typed
+        self._set_mode(mode)
+        self.save()
+        if mode == "alone":
+            if self.server_host:
+                self.stop_hosting()
+            self.leave_server(quiet=True)
+            self.say("You play on your own. No server.")
+        elif mode == "host":
+            if self.server_link and not self.server_link.url.startswith("http://127.0.0.1:"):
+                self.leave_server(quiet=True)
+            self.start_hosting()
+        elif mode == "central":
+            if self.server_host:
+                self.stop_hosting()
+                self._set_mode("central")
+            url = self.central_address()
+            if not url:
+                self.central_entry.grab_focus()
+                self.say("No central server address is set yet. Type it in Central server address and press "
+                         "Enter. Ask the person who runs the central server for it.")
+            elif not (self.server_link and self.server_link.url == url):
+                self.join_server(url)
+        elif mode == "friend":
+            if self.server_host:
+                self.stop_hosting()
+                self._set_mode("friend")
+            if self.server_addr_entry.get_text().strip():
+                self.join_server()
+            else:
+                self.server_addr_entry.grab_focus()
+                self.say("Type your friend's server address in Server address to join, then press Enter.")
+        self.refresh_server()
+        return True
+
+    def _mode_words(self):
+        s = self._srv()
+        mode = s["mode"]
+        if mode == "alone":
+            return "You play on your own. No server."
+        if mode == "host":
+            return ("You host a server on your computer." if self.server_host else
+                    "You chose to host a server on your computer, but it is not running.")
+        where = self.server_link.url if self.server_link else ""
+        if mode == "central":
+            if not self.central_address():
+                return "You chose the central server, but no central server address is set yet."
+            return (f"You are connected to the central server at {where}." if where else
+                    f"You chose the central server at {self.central_address()}, but you are not connected.")
+        return (f"You are on your friend's server at {where}." if where else
+                "You chose a friend's server, but you are not connected.")
 
     def server_shutdown(self):
         if getattr(self, "server_link", None):

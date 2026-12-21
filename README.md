@@ -38,6 +38,39 @@ Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.32.0: host it yourself, or use the central server
+
+- At the top of the Server tab (Ctrl+H), **How do you want to play?** has four choices:
+  - **Play on my own**: no server.
+  - **Host a server on my computer**: your computer is the server, and others join with its address.
+  - **Connect to the central Open World server**: play with everyone there, without hosting anything.
+  - **Join a friend's server**: type the address your friend gives you.
+- The game remembers the choice and plays that way every time it starts. If the central or friend's server cannot be reached, it tries again every minute.
+- The central server's address goes in **Central server address** on the Server tab. A built-in address can be set in `ow_net.py` (`CENTRAL_SERVER`) or with the `OPEN_WORLD_CENTRAL_SERVER` environment variable.
+
+### Running the central server
+
+The central server is the same `open-world-server`, on a computer the internet can reach. On NixOS:
+
+```nix
+imports = [ /path/to/open-world/nixos-module.nix ];
+services.open-world-server = {
+  enable = true;
+  name = "Open World";
+  host = "127.0.0.1";                       # nginx passes players on, with HTTPS
+  behindProxy = true;
+  address = "https://openworld.example.com";
+  appFolders = [ ];                          # web apps to host too
+};
+services.nginx.virtualHosts."openworld.example.com" = {
+  enableACME = true; forceSSL = true;
+  locations."/".proxyPass = "http://127.0.0.1:8475";
+  locations."/".extraConfig = "proxy_set_header X-Forwarded-For $remote_addr;";
+};
+```
+
+Without nginx, set `openFirewall = true;` and players use `http://SERVER:8475`. Without NixOS: `open-world-server --name "Open World" --address https://openworld.example.com` (add `--behind-proxy` behind a web server).
+
 ## New in 2.31.0: host your other apps and games too
 
 - The Server tab has a list called **Apps and games to host**. It shows every app on this computer with a web version (a `www`, `web` or `mobile/www` folder with an `index.html` in `~/Projects`), named from its page title. Check the ones to host; Space checks or unchecks. **Add a folder** hosts any other web app.

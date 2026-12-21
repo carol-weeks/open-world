@@ -9,6 +9,7 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3). Licensed under the GNU AGPL
 version 3 or later.
 """
 import json
+import os
 import secrets
 import threading
 import urllib.error
@@ -16,6 +17,10 @@ import urllib.parse
 import urllib.request
 
 TIMEOUT = 8
+# 2.32.0: the central Open World server, for players who do not want to host one themselves.
+# Empty until someone runs one on the internet (see "Running the central server" in README.md);
+# then put its address here, or set OPEN_WORLD_CENTRAL_SERVER, or type it on the Server tab.
+CENTRAL_SERVER = os.environ.get("OPEN_WORLD_CENTRAL_SERVER", "")
 
 
 def new_key():

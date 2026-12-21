@@ -269,9 +269,46 @@ def run(win):
         win.server_addr_entry.set_text("127.0.0.1:1")
         win.join_server()
         check(wait(lambda: any("Could not join" in s for s in said)), said[-2:])
-        win.data["server"]["host"] = True
+        win.data["server"]["mode"] = "host"
         win.server_resume()
         check(wait(lambda: win.server_link is not None), "server came back with the game")
+        check(win.data["server"]["mode"] == "host" and win.server_mode_radios["host"].get_active(), "mode host")
+
+        # 10. 2.32.0: How do you want to play?
+        labels4 = [win.server_mode_radios[m].get_label() for m, _l, _t in win.PLAY_MODES]
+        check(labels4 == ["Play on my own", "Host a server on my computer",
+                          "Connect to the central Open World server", "Join a friend's server"], labels4)
+        win.server_mode_radios["alone"].set_active(True)          # like pressing it
+        check(win.server_host is None and win.server_link is None, "alone stops everything")
+        check(win.server_mode_label.get_text() == "You play on your own. No server.", win.server_mode_label.get_text())
+        win.central_entry.set_text("")
+        win.server_mode_radios["central"].set_active(True)
+        check("No central server address is set yet" in said[-1], said[-1])
+        central = LocalHost(os.path.join(os.environ["HOME"], "central"), free_port(), "Central Town")
+        curl = f"http://127.0.0.1:{central.port}"
+        win.central_entry.set_text(curl)
+        win.use_central_address()
+        check(wait(lambda: win.server_link is not None and win.server_link.url == curl), "joined central")
+        check(win.data["server"]["mode"] == "central" and win.data["server"]["central"] == curl, "central saved")
+        check(win.server_mode_label.get_text() == f"You are connected to the central server at {curl}.",
+              win.server_mode_label.get_text())
+        check(any(p["name"] == "Tester" for p in central.store.players()), "on the central server")
+        win.server_resume()            # the game starting again: stays on the central server
+        check(wait(lambda: win.server_link is not None and win.server_link.url == curl), "central after restart")
+        win.server_mode_radios["host"].set_active(True)
+        check(wait(lambda: win.server_host is not None and win.server_link is not None
+                   and win.server_link.url.startswith("http://127.0.0.1:" + str(win.server_host.port))), "host again")
+        check(not any(p["name"] == "Tester" and p["online"] for p in central.store.players()), "left central")
+        central.stop()
+        win.server_mode_radios["central"].set_active(True)
+        check(win.server_host is None, "central stops your own server")
+        check(wait(lambda: any("tries again every minute" in x for x in said)), said[-2:])
+        check(win.server_link is None and "not connected" in win.server_mode_label.get_text(),
+              win.server_mode_label.get_text())
+        win.server_addr_entry.set_text("")
+        win.server_mode_radios["friend"].set_active(True)
+        check("Type your friend's server address" in said[-1], said[-1])
+        win.set_play_mode("alone")
         win.server_shutdown()
         check(win.server_host is None, "shut down")
     except Exception as e:  # noqa: BLE001
