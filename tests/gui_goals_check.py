@@ -207,6 +207,27 @@ def run(win):
         win.craft_sell()
         check(heard(said, "craft fair") and not win.data["crafts"]["shelf"], said[-3:])
         check(win.data["goals"]["counts"]["craft"] == 2, win.data["goals"]["counts"])
+        # 2.35.0: cooking classes on the Kitchen tab
+        win.notebook.set_current_page(win.notebook.page_num(win.pages["kitchen"]))
+        check(len(rows(win.cook_classes)) == 5, rows(win.cook_classes))
+        win.cook_classes.select_row(win.cook_classes.get_row_at_index(0))     # Baking
+        win.cookschool_class()
+        check(win.task is not None and win.task_page == "cookschool", said[-3:])
+        for st in list(win.task["steps"]):
+            ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+            ev.keyval = Gdk.keyval_from_name(st["key"])
+            ev.state = 0
+            win._task_key(None, ev)
+        check(ow.crafts.level(win.data, "cook_baking") == 1 and heard(said, "Chef Marie"), said[-3:])
+        win.refresh_kitchen()
+        hunger = win._daily()["hunger"] = 10
+        win.cookschool_cook()
+        for st in list(win.task["steps"]):
+            ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+            ev.keyval = Gdk.keyval_from_name(st["key"])
+            ev.state = 0
+            win._task_key(None, ev)
+        check(win._daily()["hunger"] > hunger and heard(said, "leftovers"), said[-3:])
         # every control on the Goals tab has a name for the screen reader
         unnamed = []
 
@@ -221,6 +242,7 @@ def run(win):
         walk(win.pages["delivery"])
         walk(win.pages["rooms"])
         walk(win.pages["crafts"])
+        walk(win.pages["kitchen"])
         check(not unnamed, f"controls without a name: {unnamed}")
         win.save()
         with open(ow.SAVE_FILE) as f:

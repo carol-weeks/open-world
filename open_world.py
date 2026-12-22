@@ -507,6 +507,8 @@ Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board,
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.35.0: cooking classes on the Kitchen tab (Alt+X). Learn five cuisines from real chefs: Baking with Chef Marie, Italian Cooking with Chef Marco, Grilling and Barbecue with Pitmaster Earl, Mexican Cooking with Chef Lupe and Asian Cooking with Chef Lin. Each has three classes, Beginner, Intermediate and Advanced, cooked along one step at a time with real kitchen sounds. Every class you pass adds a dish you can cook any time: buy the ingredients, cook it step by step, eat a plate, and the leftovers go in your fridge.
+
 New in 2.34.1: crocheting is now its own craft at the Craft Center, with Aunt Lucy: coasters, a crocheted teddy bear and a granny-square blanket. Knitting with Grandma Rose now ends with a cozy sweater. Four more crafts are new too: embroidery and cross-stitch, macrame, scrapbooking and card making, and origami. That makes fifteen crafts.
 
 New in 2.34.0: the Craft Center (Ctrl+I). Learn fifteen crafts: knitting, crocheting, woodworking, pottery, painting, jewelry making, sewing, candle making, leatherworking, soap making, quilting, embroidery and cross-stitch, macrame, scrapbooking and card making, and origami. Each craft has a teacher and three classes, Beginner, Intermediate and Advanced, done one step at a time with real sounds. Every class you pass lets you make a new project: buy the materials, make it step by step, and it goes on your craft shelf. Sell everything on your shelf at the craft fair.
@@ -5897,7 +5899,96 @@ class DailyLifePages:
         ])
         self._task_area(box, "kitchen", "Cooking in progress")
         self.build_cafe_section(box)    # 2.28.2: Cook for Yourself and Your Family
+        self.build_cookschool(box)      # 2.35.0: cooking classes
         return sc_win
+
+    # ---- 2.35.0: cooking classes on the Kitchen tab --------------------------------
+    def build_cookschool(self, box):
+        self._heading(box, "Cooking classes: learn a cuisine from a real chef, three classes each:")
+        self.cook_classes = self._list(box, "Cooking classes", "Choose a cuisine, then press Enter or Take the next cooking class",
+                                       150, self.cookschool_class)
+        self.cook_classes.connect("row-selected", self._cookschool_selected)
+        self._button_row(box, [("Take the next cooking class", "Pay for the next class and cook along step by step",
+                                self.cookschool_class)])
+        self._task_area(box, "cookschool", "Cooking class in progress")
+        self._heading(box, "Dishes you learned to cook:")
+        self.cook_dishes = self._list(box, "Dishes you can cook", "Choose a dish, then press Enter or Cook this dish", 90,
+                                      self.cookschool_cook)
+        self._button_row(box, [("Cook this dish", "Buy the ingredients and cook it step by step. You eat it, and the leftovers go in the fridge",
+                                self.cookschool_cook)])
+
+    def _cookschool_selected(self, _l, _r):
+        if getattr(self, "_cook_filling", False):
+            return
+        self._refresh_cook_dishes()
+        self._section_sound("cook_timer")
+
+    def _cuisine(self):
+        row = self.cook_classes.get_selected_row()
+        return crafts.COOKING[row.get_index() if row is not None else 0]
+
+    def refresh_cookschool(self):
+        if not hasattr(self, "cook_classes"):
+            return
+        self._cook_filling = True
+        try:
+            self._fill_list(self.cook_classes, crafts.cooking_rows(self.data))
+        finally:
+            self._cook_filling = False
+        self._refresh_cook_dishes()
+
+    def _refresh_cook_dishes(self):
+        c = self._cuisine()
+        dishes = crafts.project_choices(self.data, c["id"])
+        self._fill_list(self.cook_dishes, [f"{name}: ingredients ${crafts.MATERIALS[lv]}." for lv, name in dishes]
+                        or [f"Pass the Beginner {c['name']} class to cook your first dish."])
+
+    def cookschool_class(self):
+        if getattr(self, "task", None) is not None:
+            return self.say("Finish what you are doing first, or press Escape to stop it.")
+        c = self._cuisine()
+        ok, msg, title, steps = crafts.start_class(self.data, c["id"])
+        if not ok:
+            return self.say(msg)
+        if self.snd():
+            self.sound.scene("room_kitchen", 0.2, loop=True)
+
+        def done(_t, cid=c["id"]):
+            text = crafts.finish_class(self.data, cid)
+            self.track("cook")
+            if self.snd():
+                self.sound.later(400, self.sound.fanfare)
+            return text
+        self.save()
+        self.refresh_cookschool()
+        self._start_task("cookschool", daily_life.new_task("cookschool", c["id"], title, steps), done, intro=msg)
+        return True
+
+    def cookschool_cook(self):
+        if getattr(self, "task", None) is not None:
+            return self.say("Finish what you are doing first, or press Escape to stop it.")
+        c = self._cuisine()
+        dishes = crafts.project_choices(self.data, c["id"])
+        if not dishes:
+            return self.say(f"Take the Beginner {c['name']} class first.")
+        row = self.cook_dishes.get_selected_row()
+        lv = dishes[row.get_index() if row is not None and row.get_index() < len(dishes) else 0][0]
+        ok, msg, title, steps = crafts.start_project(self.data, c["id"], lv)
+        if not ok:
+            return self.say(msg)
+        if self.snd():
+            self.sound.scene("room_kitchen", 0.2, loop=True)
+
+        def done(_t, cid=c["id"], lv=lv):
+            text = crafts.finish_dish(self.data, cid, lv)
+            self.track("cook")
+            if self.snd():
+                self.sound.later(400, lambda: self.sound.effect_named("eat_meal", 0.6))
+            return text
+        self.save()
+        self.refresh_cookschool()
+        self._start_task("cookschool", daily_life.new_task("cookschool", c["id"], title, steps), done, intro=msg)
+        return True
 
     def _meal(self):
         return daily_life.MEALS[max(0, self.meal_combo.get_active())] if hasattr(self, "meal_combo") else "breakfast"
@@ -5905,6 +5996,7 @@ class DailyLifePages:
     def refresh_kitchen(self):
         if not hasattr(self, "recipe_list"):
             return
+        self.refresh_cookschool()
         dl = self._daily()
         now = daily_life.game_now(self.data)
         self.kitchen_title.set_text(f"Kitchen  -  {daily_life.time_words(now)}, {daily_life.meal_for_time(now)} time")

@@ -38,6 +38,12 @@ Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.35.0: cooking classes in the Kitchen
+
+- The Kitchen tab (Alt+X on the computer) has cooking classes: Baking with Chef Marie, Italian Cooking with Chef Marco, Grilling and Barbecue with Pitmaster Earl, Mexican Cooking with Chef Lupe and Asian Cooking with Chef Lin.
+- Each cuisine has three classes, Beginner, Intermediate and Advanced, cooked along one step at a time with real kitchen sounds.
+- Every class you pass adds a dish you can cook any time, such as chocolate chip cookies, homemade pizza or smoked ribs. Buy the ingredients, cook it step by step, eat a plate, and the leftovers go in your fridge.
+
 ## New in 2.34.1: crocheting and four more crafts
 
 - Crocheting is now its own craft at the Craft Center, taught by Aunt Lucy: crocheted coasters, a crocheted teddy bear and a granny-square blanket.

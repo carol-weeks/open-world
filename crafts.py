@@ -355,7 +355,8 @@ def finish_class(d, cid):
     life["mental"] = max(0, min(100, life.get("mental", 50) + 5))
     lv = cr["levels"][cid]
     return (f"You passed the {LEVELS[lv - 1]} {c['name']} class! {c['teacher']} says: Well done. "
-            f"Now you can make a {c['projects'][lv - 1].lower()} at home.")
+            + (f"Now you can cook {c['projects'][lv - 1].lower()} in your kitchen." if c.get("cooking")
+               else f"Now you can make a {c['projects'][lv - 1].lower()} at home."))
 
 
 def project_choices(d, cid):
@@ -377,8 +378,13 @@ def start_project(d, cid, lv):
         return False, f"Pass the {LEVELS[lv]} {c['name']} class first.", "", []
     cost = MATERIALS[lv]
     if d.get("money", 0) < cost:
-        return False, f"Materials for a {c['projects'][lv].lower()} cost ${cost}. You do not have enough cash.", "", []
+        what = "Ingredients for" if c.get("cooking") else "Materials for a"
+        return False, f"{what} {c['projects'][lv].lower()} cost ${cost}. You do not have enough cash.", "", []
     d["money"] -= cost
+    if c.get("cooking"):
+        title = f"Cooking {c['projects'][lv].lower()}"
+        return True, f"You buy ingredients for ${cost} and tie on your apron. Let's cook {c['projects'][lv].lower()}.", \
+            title, c["classes"][lv]
     title = f"Making a {c['projects'][lv].lower()}"
     return True, f"You buy materials for ${cost} and set up your craft table. Let's make a {c['projects'][lv].lower()}.", \
         title, c["classes"][lv]
@@ -423,3 +429,134 @@ def summary(d):
     return (f"Classes passed: {passed} of {len(CRAFTS) * len(LEVELS)}. Crafts mastered: {masters} of {len(CRAFTS)}. "
             f"Things you made: {cr['made']}. On your shelf: {len(cr['shelf'])}. "
             f"Sold at the craft fair: {cr['sold']}, for ${cr['earned']:,}.")
+
+
+# ---------------------------------------------------------------------------
+# 2.35.0: cooking classes, on the Kitchen tab. Same three classes per cuisine, same prices. A dish you make
+# is eaten right away (it fills you up) and the leftovers go in your fridge as one more meal.
+# ---------------------------------------------------------------------------
+COOKING = [
+    {"id": "cook_baking", "name": "Baking", "teacher": "Chef Marie", "cooking": True,
+     "about": "Flour, butter and a hot oven. Bake cookies, bread and cakes.",
+     "projects": ["Chocolate chip cookies", "Homemade loaf of bread", "Two-layer birthday cake"], "hunger": [15, 25, 30],
+     "classes": [
+         [_s("p", "Preheat the oven.", "cook_oven", "It starts to warm up."),
+          _s("m", "Mix butter and sugar.", "cook_mixer", "Light and fluffy."),
+          _s("c", "Stir in flour and chocolate chips.", "cook_mixer", "A sweet dough."),
+          _s("s", "Scoop the dough onto a tray.", "dishes", "Twelve little mounds."),
+          _s("b", "Bake until golden.", "cook_timer", "The kitchen smells amazing.")],
+         [_s("k", "Mix flour, water, yeast and salt.", "cook_mixer", "A shaggy dough."),
+          _s("n", "Knead it for ten minutes.", "cook_bread", "Smooth and stretchy."),
+          _s("r", "Let it rise.", "cook_timer", "It doubles in size."),
+          _s("s", "Shape the loaf.", "cook_bread", "A round boule."),
+          _s("b", "Bake it.", "cook_oven", "A crackling crust.")],
+         [_s("m", "Mix the cake batter.", "cook_mixer", "Smooth and creamy."),
+          _s("b", "Bake two layers.", "cook_oven", "They rise high."),
+          _s("f", "Whip the frosting.", "cook_mixer", "Fluffy chocolate frosting."),
+          _s("s", "Stack and frost the layers.", "dishes_2", "Smooth sides."),
+          _s("d", "Decorate with sprinkles.", "cook_plate", "Happy birthday!")],
+     ]},
+    {"id": "cook_italian", "name": "Italian Cooking", "teacher": "Chef Marco", "cooking": True,
+     "about": "Pasta, sauce and cheese. Cook like you are in Italy.",
+     "projects": ["Spaghetti marinara", "Homemade pizza", "Lasagna"], "hunger": [35, 40, 45],
+     "classes": [
+         [_s("b", "Boil a big pot of salted water.", "cook_boil", "Rolling bubbles."),
+          _s("c", "Chop garlic and tomatoes.", "cook_chop", "Fresh and fragrant."),
+          _s("s", "Simmer the sauce.", "cook_saute", "Rich and red."),
+          _s("p", "Cook the spaghetti.", "cook_boil", "Al dente, says Marco."),
+          _s("t", "Toss it together and plate it.", "cook_plate", "Bellissimo!")],
+         [_s("k", "Knead the pizza dough.", "cook_bread", "Soft and elastic."),
+          _s("r", "Roll it out.", "cook_bread", "A big circle."),
+          _s("s", "Spread the sauce.", "cook_plate", "Edge to edge."),
+          _s("c", "Add cheese and toppings.", "cook_chop", "Lots of cheese."),
+          _s("b", "Bake it hot.", "cook_oven", "Bubbly and golden.")],
+         [_s("m", "Brown the meat sauce.", "cook_fry", "Sizzling."),
+          _s("n", "Boil the noodles.", "cook_boil", "Wide and flat."),
+          _s("l", "Layer noodles, sauce and cheese.", "dishes", "Layer after layer."),
+          _s("b", "Bake it.", "cook_oven", "Bubbling at the edges."),
+          _s("r", "Let it rest, then slice.", "silverware", "Perfect squares.")],
+     ]},
+    {"id": "cook_grill", "name": "Grilling and Barbecue", "teacher": "Pitmaster Earl", "cooking": True,
+     "about": "Fire, smoke and sauce. Grill burgers, chicken and ribs.",
+     "projects": ["Grilled cheeseburgers", "Barbecue chicken", "Slow-smoked ribs"], "hunger": [40, 40, 50],
+     "classes": [
+         [_s("l", "Light the grill.", "craft_match", "Flames lick the grates."),
+          _s("s", "Shape the burger patties.", "cook_chop", "Round and thick."),
+          _s("g", "Grill them.", "cook_fry", "Sizzle!"),
+          _s("f", "Flip them once.", "cook_fry_2", "Nice grill marks."),
+          _s("c", "Melt cheese on top and serve.", "cook_plate", "Juicy.")],
+         [_s("r", "Rub the chicken with spices.", "cook_chop", "Smoky and sweet."),
+          _s("g", "Grill it slowly.", "cook_fry", "Turning often."),
+          _s("b", "Brush on barbecue sauce.", "cook_saute", "Sticky and shiny."),
+          _s("c", "Check it is cooked through.", "cook_timer", "Done, says Earl.")],
+         [_s("r", "Rub the ribs.", "cook_chop", "A dark spice crust."),
+          _s("w", "Add wood chips to the smoker.", "craft_match", "Sweet smoke rises."),
+          _s("s", "Smoke them for hours.", "cook_timer", "Low and slow."),
+          _s("m", "Mop on sauce.", "cook_saute", "Glazed."),
+          _s("c", "Cut between the bones.", "silverware", "Fall-off-the-bone tender.")],
+     ]},
+    {"id": "cook_mexican", "name": "Mexican Cooking", "teacher": "Chef Lupe", "cooking": True,
+     "about": "Tortillas, salsa and spice. Cook tacos and more.",
+     "projects": ["Cheese quesadillas", "Street tacos", "Chicken enchiladas"], "hunger": [25, 35, 45],
+     "classes": [
+         [_s("g", "Grate the cheese.", "cook_chop_2", "A big pile."),
+          _s("h", "Heat a pan.", "cook_stove", "Hot and ready."),
+          _s("f", "Fill and fold the tortillas.", "cook_plate", "Half moons."),
+          _s("t", "Toast both sides.", "cook_fry", "Crispy and melty.")],
+         [_s("c", "Chop onion and cilantro.", "cook_chop", "Fresh and green."),
+          _s("s", "Sear the meat.", "cook_fry", "Sizzling and spiced."),
+          _s("w", "Warm the tortillas.", "cook_stove", "Soft."),
+          _s("a", "Assemble the tacos.", "cook_plate", "Squeeze of lime.")],
+         [_s("p", "Poach and shred the chicken.", "cook_boil", "Tender."),
+          _s("s", "Make the red sauce.", "cook_saute", "Smoky chilies."),
+          _s("r", "Roll the enchiladas.", "cook_plate", "A full pan."),
+          _s("c", "Top with sauce and cheese.", "cook_chop_2", "Covered."),
+          _s("b", "Bake them.", "cook_oven", "Bubbling.")],
+     ]},
+    {"id": "cook_asian", "name": "Asian Cooking", "teacher": "Chef Lin", "cooking": True,
+     "about": "A hot wok and big flavor. Cook fried rice, stir-fry and dumplings.",
+     "projects": ["Egg fried rice", "Chicken stir-fry", "Homemade dumplings"], "hunger": [30, 40, 35],
+     "classes": [
+         [_s("h", "Heat the wok.", "cook_stove", "Smoking hot."),
+          _s("e", "Scramble the eggs.", "cook_egg", "Soft curds."),
+          _s("r", "Add the rice.", "cook_fry", "Every grain sizzles."),
+          _s("s", "Season with soy sauce.", "cook_saute", "Golden brown.")],
+         [_s("c", "Slice the chicken and vegetables.", "cook_chop", "Thin and even."),
+          _s("h", "Heat the wok.", "cook_stove", "Hot, hot, hot."),
+          _s("s", "Stir-fry everything fast.", "cook_saute", "Crisp and bright."),
+          _s("a", "Add the sauce.", "cook_fry_2", "Glossy.")],
+         [_s("m", "Mix the filling.", "cook_chop", "Pork, ginger and green onion."),
+          _s("w", "Fill the wrappers.", "cook_plate", "A spoonful each."),
+          _s("p", "Pleat them shut.", "cook_plate", "Chef Lin smiles. Beautiful pleats."),
+          _s("f", "Pan-fry the bottoms.", "cook_fry", "Crispy."),
+          _s("s", "Steam them.", "cook_kettle", "Juicy inside.")],
+     ]},
+]
+CRAFT_BY_ID.update({c["id"]: c for c in COOKING})
+
+
+def cooking_rows(d):
+    rows = []
+    for c in COOKING:
+        lv = level(d, c["id"])
+        nxt = "All three classes passed. You are a master chef." if lv >= len(LEVELS) else \
+            f"Next class: {LEVELS[lv]}, ${CLASS_PRICES[lv]}."
+        rows.append(f"{c['name']} with {c['teacher']}: {c['about']} "
+                    + (f"You passed {lv} of 3 classes. " if lv else "Not started. ") + nxt)
+    return rows
+
+
+def finish_dish(d, cid, lv):
+    """You cook a dish you learned: eat a plate now, and the leftovers go in the fridge."""
+    c = CRAFT_BY_ID[cid]
+    cr = ensure(d)
+    cr["cooked"] = cr.get("cooked", 0) + 1
+    daily = d.get("daily")
+    if isinstance(daily, dict) and "hunger" in daily:
+        daily["hunger"] = min(100, daily["hunger"] + c["hunger"][lv])
+    inv = d.setdefault("inventory", {})
+    inv["groceries"] = inv.get("groceries", 0) + 1
+    life = d.setdefault("life", {})
+    life["mental"] = max(0, min(100, life.get("mental", 50) + 4))
+    return (f"You made {c['projects'][lv].lower()}! You eat a plate while it is hot, and put the leftovers "
+            "in your fridge for later.")

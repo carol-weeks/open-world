@@ -84,3 +84,33 @@ class CraftTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CookingClassTests(unittest.TestCase):
+    def test_five_cuisines_complete(self):
+        self.assertEqual(len(crafts.COOKING), 5)
+        for c in crafts.COOKING:
+            self.assertTrue(c["cooking"])
+            self.assertEqual(len(c["projects"]), 3)
+            self.assertEqual(len(c["hunger"]), 3)
+            for steps in c["classes"]:
+                self.assertGreaterEqual(len(steps), 4, c["id"])
+                for st in steps:
+                    self.assertTrue(os.path.exists(os.path.join(ROOT, "sounds", st["sound"] + ".wav")), (c["id"], st))
+            self.assertNotIn(c["id"], [x["id"] for x in crafts.CRAFTS])
+
+    def test_class_then_cook_and_eat(self):
+        d = {"money": 1000, "daily": {"hunger": 20}, "inventory": {"groceries": 0}, "life": {"mental": 50}}
+        self.assertFalse(crafts.start_project(d, "cook_italian", 0)[0])
+        ok, msg, title, steps = crafts.start_class(d, "cook_italian")
+        self.assertTrue(ok)
+        self.assertIn("Chef Marco", title)
+        self.assertIn("cook spaghetti marinara in your kitchen", crafts.finish_class(d, "cook_italian"))
+        ok, msg, title, _s = crafts.start_project(d, "cook_italian", 0)
+        self.assertIn("ingredients", msg)
+        text = crafts.finish_dish(d, "cook_italian", 0)
+        self.assertIn("leftovers", text)
+        self.assertEqual(d["daily"]["hunger"], 55)
+        self.assertEqual(d["inventory"]["groceries"], 1)
+        self.assertEqual(d["crafts"]["shelf"], [])
+        self.assertEqual(len(crafts.cooking_rows(d)), 5)
