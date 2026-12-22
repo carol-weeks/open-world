@@ -180,6 +180,33 @@ def run(win):
         check(heard(said, "master bedroom"), said[-6:])
         win.guest_goodbye()
         check(ow.home_visits.guest(win.data) is None, said[-1])
+        # 2.34.0: the Craft Center
+        ctrl_key(win, "i")
+        check(win.notebook.get_nth_page(win.notebook.get_current_page()) is win.pages["crafts"], "Ctrl+I opens the Craft Center")
+        check(len(rows(win.crafts_list)) == 10, rows(win.crafts_list))
+        win.crafts_list.select_row(win.crafts_list.get_row_at_index(1))     # woodworking
+        pump(0.2)
+        win.craft_class()
+        check(win.task is not None and win.task_page == "crafts", said[-3:])
+        for st in list(win.task["steps"]):
+            ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+            ev.keyval = Gdk.keyval_from_name(st["key"])
+            ev.state = 0
+            win._task_key(None, ev)
+        check(ow.crafts.level(win.data, "woodworking") == 1, said[-3:])
+        check(heard(said, "passed the Beginner Woodworking"), said[-4:])
+        win.refresh_crafts()
+        win.craft_projects.select_row(win.craft_projects.get_row_at_index(0))
+        win.craft_make()
+        for st in list(win.task["steps"]):
+            ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+            ev.keyval = Gdk.keyval_from_name(st["key"])
+            ev.state = 0
+            win._task_key(None, ev)
+        check(len(win.data["crafts"]["shelf"]) == 1 and "birdhouse" in rows(win.craft_shelf)[0].lower(), rows(win.craft_shelf))
+        win.craft_sell()
+        check(heard(said, "craft fair") and not win.data["crafts"]["shelf"], said[-3:])
+        check(win.data["goals"]["counts"]["craft"] == 2, win.data["goals"]["counts"])
         # every control on the Goals tab has a name for the screen reader
         unnamed = []
 
@@ -193,6 +220,7 @@ def run(win):
         walk(win.pages["goals"])
         walk(win.pages["delivery"])
         walk(win.pages["rooms"])
+        walk(win.pages["crafts"])
         check(not unnamed, f"controls without a name: {unnamed}")
         win.save()
         with open(ow.SAVE_FILE) as f:

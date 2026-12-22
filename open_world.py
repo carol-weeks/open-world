@@ -63,6 +63,7 @@ import gas_station  # noqa: E402
 import vape_shop  # noqa: E402
 import goals_story  # noqa: E402
 import home_visits  # noqa: E402
+import crafts  # noqa: E402
 import cafe_market  # noqa: E402
 import cleaning_jobs  # noqa: E402
 import shop_jobs  # noqa: E402
@@ -501,9 +502,12 @@ F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Flea Markets and Antique Stores.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 Ctrl+H: Server, play together with people on other computers.
 Ctrl+R: Rooms, Front Door and Visitors. When the doorbell rings or someone knocks, Ctrl+R answers the door.
+Ctrl+I: Craft Center, take classes to learn crafts, make things and sell them at the craft fair.
 Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board, and stories to follow or write yourself.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.34.0: the Craft Center (Ctrl+I). Learn ten crafts: knitting and crochet, woodworking, pottery, painting, jewelry making, sewing, candle making, leatherworking, soap making and quilting. Each craft has a teacher and three classes, Beginner, Intermediate and Advanced, done one step at a time with real sounds. Every class you pass lets you make a new project: buy the materials, make it step by step, and it goes on your craft shelf. Sell everything on your shelf at the craft fair.
 
 New in 2.33.1: a black 1977 Pontiac Firebird Trans Am for everyone, with gold pinstripes, a gold firebird on the hood, T-tops and a 6.6 litre V8, and its own real engine sound. Find it in your Garage.
 
@@ -1734,6 +1738,7 @@ def load_save():
     vape_shop.ensure(data)
     goals_story.ensure(data)             # 2.33.0: goals, missions, achievements and stories
     home_visits.ensure(data)             # 2.33.0: rooms, the front door and friends who visit
+    crafts.ensure(data)                  # 2.34.0: the Craft Center
     cleaning_jobs.migrate(data)          # 2.29.3: pool jobs became water filtration jobs
     cafe_market.ensure_home_cook(data)   # 2.28.2: the cafe counter became home cooking
     return data
@@ -8305,6 +8310,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("build", "Build Your O_wn Home or Farm", self.build_build),
             ("pets", "Pets, Shelter & _Vet", self.build_pets),
             ("classes", "Classes: A_rchery and College", self.build_classes),
+            ("crafts", "Craft Center: Learn Crafts (Ctrl+I)", self.build_crafts),
             ("journal", "Daily Journal and Life (_Q)", self.build_journal),
             ("family", "Family and Joint Banking (_7)", self.build_family),
             ("children", "Children (Ctrl+K)", self.build_children),
@@ -11850,6 +11856,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.refresh_streak()
         self.refresh_goals()
         self.refresh_rooms()
+        self.refresh_crafts()
         self.refresh_pregnancy()
         self.refresh_build()
         self.refresh_pets()
@@ -12096,6 +12103,113 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         if not self.check_daily_streak():
             self.say(f"You already got today's {money(DAILY_STREAK_REWARD)}. Your streak is "
                      f"{self.data['streak'].get('count', 0)} days. Come back tomorrow for more!")
+
+    # ---- 2.34.0: the Craft Center ------------------------------------------------
+    def build_crafts(self):
+        sc_win, box = self._page_box("crafts_title", "crafts_info")
+        self._heading(box, "Crafts you can learn (each has three classes):")
+        self.crafts_list = self._list(box, "Crafts", "Choose a craft, then press Enter or Take the next class", 220,
+                                      self.craft_class)
+        self.crafts_list.connect("row-selected", self._craft_selected)
+        self._button_row(box, [("Take the _next class", "Pay for the next class of the chosen craft and learn it step by step",
+                                self.craft_class)])
+        self._task_area(box, "crafts", "Craft class or project in progress")
+        self._heading(box, "Make something with a craft you learned:")
+        self.craft_projects = self._list(box, "Projects you can make", "Choose a project, then press Enter or Make it", 90,
+                                         self.craft_make)
+        self._button_row(box, [("_Make it", "Buy the materials and make the chosen project step by step", self.craft_make)])
+        self._heading(box, "Your craft shelf:")
+        self.craft_shelf = self._list(box, "Craft shelf", "Everything you made", 110)
+        self._button_row(box, [("Sell everything at the craft _fair", "Sell all your crafts at the craft fair", self.craft_sell)])
+        return sc_win
+
+    def _craft_selected(self, _l, _r):
+        # Filling the list selects a row too; only react to the player choosing another craft.
+        if getattr(self, "_crafts_filling", False):
+            return
+        self._refresh_craft_projects()
+        self._section_sound("class_book")
+
+    def _craft(self):
+        row = self.crafts_list.get_selected_row()
+        return crafts.CRAFTS[row.get_index() if row is not None else 0]
+
+    def refresh_crafts(self):
+        if not hasattr(self, "crafts_title"):
+            return
+        self.crafts_title.set_text(f"Craft Center  -  {money(self.data['money'])}")
+        self.crafts_info.set_text("Take classes with real teachers, make things, and sell them at the craft fair. "
+                                  + crafts.summary(self.data))
+        self._crafts_filling = True
+        try:
+            self._fill_list(self.crafts_list, crafts.craft_rows(self.data))
+        finally:
+            self._crafts_filling = False
+        self._refresh_craft_projects()
+        self._fill_list(self.craft_shelf, crafts.shelf_rows(self.data))
+
+    def _refresh_craft_projects(self):
+        c = self._craft()
+        projects = crafts.project_choices(self.data, c["id"])
+        self._fill_list(self.craft_projects,
+                        [f"{name}: materials ${crafts.MATERIALS[lv]}, sells for ${crafts.SELL_VALUES[lv]}." for lv, name in projects]
+                        or [f"Pass the Beginner {c['name']} class to make your first project."])
+
+    def craft_class(self):
+        if getattr(self, "task", None) is not None:
+            return self.say("Finish what you are doing first, or press Escape to stop it.")
+        c = self._craft()
+        ok, msg, title, steps = crafts.start_class(self.data, c["id"])
+        if not ok:
+            return self.say(msg)
+        if self.snd():
+            self.sound.effect_named("class_bell", 0.5)
+            self.sound.scene("page_college", 0.2, loop=True)
+
+        def done(_t, cid=c["id"]):
+            text = crafts.finish_class(self.data, cid)
+            self.track("craft")
+            if self.snd():
+                self.sound.later(400, self.sound.fanfare)
+            return text
+        self.save()
+        self.refresh_crafts()
+        self._start_task("crafts", daily_life.new_task("crafts", c["id"], title, steps), done, intro=msg)
+        return True
+
+    def craft_make(self):
+        if getattr(self, "task", None) is not None:
+            return self.say("Finish what you are doing first, or press Escape to stop it.")
+        c = self._craft()
+        projects = crafts.project_choices(self.data, c["id"])
+        row = self.craft_projects.get_selected_row()
+        if not projects:
+            return self.say(f"Take the Beginner {c['name']} class first.")
+        lv = projects[row.get_index() if row is not None and row.get_index() < len(projects) else 0][0]
+        ok, msg, title, steps = crafts.start_project(self.data, c["id"], lv)
+        if not ok:
+            return self.say(msg)
+
+        def done(_t, cid=c["id"], lv=lv):
+            text = crafts.finish_project(self.data, cid, lv)
+            self.track("craft")
+            if self.snd():
+                self.sound.later(400, lambda: self.sound.effect_named("chime", 0.6))
+            return text
+        self.save()
+        self.refresh_crafts()
+        self._start_task("crafts", daily_life.new_task("crafts", c["id"], title, steps), done, intro=msg)
+        return True
+
+    def craft_sell(self):
+        ok, msg = crafts.sell_all(self.data)
+        if ok:
+            if self.snd():
+                self.sound.effect_named("mall_crowd", 0.4)
+                self.sound.later(1200, self.sound.cash)
+            self.save()
+            self.refresh_all()
+        return self.say(msg)
 
     # ---- 2.33.0: Rooms, Front Door and Visitors -------------------------------
     def build_rooms(self):
@@ -14029,6 +14143,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
                 self.answer_door()
             else:
                 self.notebook.set_current_page(self.notebook.page_num(self.pages["rooms"]))
+            return True
+        if ctrl and k in (Gdk.KEY_i, Gdk.KEY_I) and not isinstance(self.get_focus(), Gtk.Entry):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["crafts"]))
             return True
         if ctrl and k in (Gdk.KEY_d, Gdk.KEY_D):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["goals"]))

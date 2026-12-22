@@ -27,6 +27,7 @@ EVENTS = [
     ("friend", "Make a new friend", "new friend", "new friends"),
     ("streak", "Collect your Daily Streak reward", "daily reward", "daily rewards"),
     ("visit", "Have a friend over at your home", "friend visit", "friend visits"),
+    ("craft", "Pass a craft class or make a craft", "craft class or project", "craft classes or projects"),
     ("daily_goal", "Finish a daily goal", "daily goal", "daily goals"),
     ("mission", "Finish a mission", "mission", "missions"),
     ("chapter", "Finish a story chapter", "story chapter", "story chapters"),
@@ -58,6 +59,7 @@ DAILY_POOL = [
     ("gym", 1, "Work out at the gym"),
     ("streak", 1, "Collect today's Daily Streak reward"),
     ("visit", 1, "Have a friend over at your home"),
+    ("craft", 1, "Pass a craft class or make something at the Craft Center"),
 ]
 DAILY_REWARD = 5000
 DAILY_BONUS = 10000          # for finishing all three
@@ -119,6 +121,9 @@ MISSIONS = [
     {"id": "housewarming", "name": "Housewarming Party", "reward": 25000,
      "about": "Show off your home. Have friends over and order food for everyone.",
      "parts": [("visit", 2), ("food_order", 1)]},
+    {"id": "maker", "name": "The Maker", "reward": 20000,
+     "about": "Learn a craft at the Craft Center, then make something with it.",
+     "parts": [("craft", 3)]},
     {"id": "goal_getter", "name": "Goal Getter", "reward": 50000,
      "about": "Finish daily goals on the Goals tab.",
      "parts": [("daily_goal", 6)]},
@@ -145,6 +150,8 @@ ACHIEVEMENTS = [
     ("home_cook", "Home Cook", "Cook 5 meals at home.", "count", "cook", 5, 5000),
     ("gym_rat", "Gym Rat", "Work out 10 times.", "count", "gym", 10, 10000),
     ("friendly", "Friendly", "Make 3 new friends.", "count", "friend", 3, 5000),
+    ("crafty", "Crafty", "Pass 3 craft classes or make 3 crafts.", "count", "craft", 3, 5000),
+    ("artisan", "Artisan", "Pass 15 craft classes or make 15 crafts.", "count", "craft", 15, 25000),
     ("host", "Host with the Most", "Have friends over at your home 5 times.", "count", "visit", 5, 10000),
     ("loyal", "Loyal Player", "Collect your Daily Streak reward 7 times.", "count", "streak", 7, 20000),
     ("goal_setter", "Goal Setter", "Finish your first daily goal.", "count", "daily_goal", 1, 1000),
