@@ -281,7 +281,12 @@ def run(win):
             win._daily()["hunger"] = 10
             win.food_place_combo.set_active(3)
             win.food_list.select_row(win.food_list.get_row_at_index(0))
-            check(win.order_food() and win._daily()["hunger"] > 10 and "Burger Barn" in status(win), "food delivery: " + status(win))
+            win._daily()["commute"].update({"place": "home", "stage": "inside"})
+            # 2.33.0: the food waits at the front door until you answer it.
+            check(win.order_food() and win._daily()["hunger"] == 10 and "Ding dong" in status(win), "food delivery: " + status(win))
+            win.answer_door()
+            check(win._daily()["hunger"] > 10 and "Burger Barn" in status(win) and "successful" in status(win),
+                  "food at the door: " + status(win))
             win.data["home"]["inside"] = False
             win.data["home"]["locked"] = True
             win._daily()["commute"].update({"place": "home", "stage": "inside"})

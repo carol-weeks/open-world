@@ -200,9 +200,9 @@ def run(win):
         real_timeout = GLib.timeout_add
         ow.GLib.timeout_add = lambda ms, fn, *a: fn(*a)
         try:
-            m = win.data["money"]
+            m = win.data["money"] - win.data["goals"]["earned"]     # 2.33.0: a first ride also unlocks a paid achievement
             check(win.office_cab() and win.data["daily"]["commute"]["place"] == "work"
-                  and win.data["money"] < m, "cab to work: " + status(win))
+                  and win.data["money"] - win.data["goals"]["earned"] < m, "cab to work: " + status(win))
             win.notebook.set_current_page(win.notebook.page_num(win.pages["gas"]))
             win.gas_list.select_row(win.gas_list.get_row_at_index(0))
             check(win.gas_buy() and "six-pack" in status(win), "buy beer: " + status(win))

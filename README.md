@@ -38,6 +38,15 @@ Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.33.0: goals, missions, stories, Sona AI food delivery, rooms and visitors
+
+- New tab Goals, Missions and Story (Ctrl+D on the computer): three daily goals every day with rewards, missions with several parts, an achievement board with 26 achievements, and story lines. Follow a built-in story (New in Town, Food Empire, Fresh Start), where some chapters let you choose what happens next, or write your own story chapter by chapter and play it.
+- Sona AI food delivery on the Food Delivery tab: type what you feel like eating, pick a budget, and Sona AI picks the meal and says why. A self-driving robot car or a delivery drone brings it. It can also order by itself when you get very hungry.
+- Food comes to your front door. While it is on the way you hear each step (order accepted, cooking, picked up, almost there). Then the doorbell rings; answer the door (Ctrl+R on the computer) and you are told your order was successful, and you get your food. Away from home, the driver finds you.
+- Every home has bedrooms and bathrooms, more in bigger homes, and the grandest homes have a dining room, home theater or game room. New tab Rooms, Front Door and Visitors (Ctrl+R): walk into any room and nap, shower, brush your teeth and more.
+- Invite a friend over and hear each step until they knock. Answer the door, then chat, watch TV, share a snack, play a board game, listen to music or give a tour of your home. Now and then a friend drops by on their own.
+- New sounds, uncompressed 24-bit 48 kHz from BigSoundBank (CC0): a delivery drone, a doorbell and a door knock.
+
 ## New in 2.32.1: the central server is its own program
 
 - The central server now comes from its own program, [Open World Central Server](https://github.com/sona-groop/open-world-central-server). The game's Server tab says so, and the NixOS module moved there.

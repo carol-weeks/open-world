@@ -61,6 +61,8 @@ import rides_food  # noqa: E402
 import market  # noqa: E402
 import gas_station  # noqa: E402
 import vape_shop  # noqa: E402
+import goals_story  # noqa: E402
+import home_visits  # noqa: E402
 import cafe_market  # noqa: E402
 import cleaning_jobs  # noqa: E402
 import shop_jobs  # noqa: E402
@@ -498,8 +500,14 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Flea Markets and Antique Stores.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 Ctrl+H: Server, play together with people on other computers.
+Ctrl+R: Rooms, Front Door and Visitors. When the doorbell rings or someone knocks, Ctrl+R answers the door.
+Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board, and stories to follow or write yourself.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.33.0: a new tab, Goals, Missions and Story (Ctrl+D). Daily goals: three new goals every day, $5,000 each and a $10,000 bonus for all three. Missions: longer jobs with a few parts, such as Hungry City or The Gig Economy, with big rewards. The achievement board: 25 achievements to unlock, each with a reward. Story lines: follow a built-in story (New in Town, Food Empire, Fresh Start), where each chapter asks you to do something in the game and some chapters let you choose what happens next, or write your own story chapter by chapter and then play it. Also new on the Food Delivery tab: Sona AI food delivery. Type what you feel like eating, such as "something spicy and cheap", pick a budget, and Sona AI picks the meal and sends a self-driving robot car or a delivery drone. Turn on "Sona AI orders when I am very hungry" and it feeds you by itself.
+
+Also new in 2.33.0: food comes to your front door. While your order is on the way you hear each step: the restaurant accepts it, the kitchen cooks it, the driver picks it up, and the driver is almost there. Then the doorbell rings. Answer the door (Ctrl+R) and you are told your order was successful, and you get your food. If you are away from home, the driver finds you. Every home now has bedrooms and bathrooms, more in bigger homes, and the grandest homes have a dining room, a home theater or a game room. The new tab Rooms, Front Door and Visitors (Ctrl+R) lists every room: walk into one, then take a nap, take a shower, brush your teeth and more. Invite a friend over and hear each step until they knock; answer the door, then chat, watch TV, share a snack, play a board game, listen to music or give a tour of your home. Now and then a friend drops by on their own.
 
 New in 2.32.1: the central server is its own program, Open World Central Server. Whoever has it can host the central server; ask them for its address.
 
@@ -1722,6 +1730,8 @@ def load_save():
     market.ensure(data)
     gas_station.ensure(data)
     vape_shop.ensure(data)
+    goals_story.ensure(data)             # 2.33.0: goals, missions, achievements and stories
+    home_visits.ensure(data)             # 2.33.0: rooms, the front door and friends who visit
     cleaning_jobs.migrate(data)          # 2.29.3: pool jobs became water filtration jobs
     cafe_market.ensure_home_cook(data)   # 2.28.2: the cafe counter became home cooking
     return data
@@ -5564,6 +5574,7 @@ class DailyLifePages:
         self.task = None
         lab.set_text(f"Done: {t['title']}.")
         msg = self.task_done_cb(t)
+        self.track("task")
         self.save()
         self.refresh_all()
         self.say(f"{st['done']} {msg}")
@@ -5846,6 +5857,7 @@ class DailyLifePages:
             self.sound.scene("gym_ambience", 0.18, loop=True)
 
         def done(_t, eq=eq):
+            self.track("gym")
             return daily_life.finish_workout(self.data, eq, self.data["life"])
 
         self._start_task("gym", daily_life.workout_task(eq), done, intro=f"You step onto the {eq['name'].lower()}.")
@@ -5903,6 +5915,7 @@ class DailyLifePages:
             self.sound.scene("room_kitchen", 0.2, loop=True)
 
         def done(_t, r=r):
+            self.track("cook")
             return daily_life.finish_meal(self.data, r, self.data["life"]) + self._paid_note()
 
         self._start_task("kitchen", daily_life.cook_task(r), done, intro=f"Let's make {r['name'].lower()}.")
@@ -8272,7 +8285,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("fleamarket", "Flea Markets and Antique Stores (Ctrl+B)", self.build_fleamarket),
             ("mechanic", "Mechanic (_9)", self.build_mechanic),
             ("delivery", "Food De_livery, Uber & Lyft", self.build_delivery),
-            ("home", "H_ome", lambda: self._wrap_home(self.build_home())), ("office", "Home Office (Ctrl+O)", self.build_office),
+            ("home", "H_ome", lambda: self._wrap_home(self.build_home())),
+            ("rooms", "Rooms, Front Door and Visitors (Ctrl+R)", self.build_rooms),
+            ("office", "Home Office (Ctrl+O)", self.build_office),
             ("cleaning", "Aqua Sona and Sona Cleaning Services (Ctrl+U)", self.build_cleaning),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
             ("store", "Stor_e", self.build_store),
@@ -8281,6 +8296,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("server", "Server: Play Together (Ctrl+H)", self.build_server),
             ("notifications", "_Notifications", self.build_notifications),
             ("streak", "Daily Strea_k", self.build_streak),
+            ("goals", "Goals, Missions and Story (Ctrl+D)", self.build_goals),
             ("pregnancy", "Pregnanc_y", self.build_pregnancy),
             ("build", "Build Your O_wn Home or Farm", self.build_build),
             ("pets", "Pets, Shelter & _Vet", self.build_pets),
@@ -8324,6 +8340,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.refresh_all()
         GLib.idle_add(self.first_run)
         GLib.idle_add(self.server_resume)
+        self._ai_busy_until = 0
+        GLib.timeout_add_seconds(60, self.ai_auto_watch)
+        GLib.timeout_add_seconds(60, self.visit_watch)
 
     # ---- general helpers -------------------------------------------------
     def apply_style(self):
@@ -9027,6 +9046,35 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.food_list = self._list(box, "Menu", "Choose something to eat, then press Enter or Order delivery",
                                     140, self.order_food)
         self._button_row(box, [("_Order delivery", "Pay, and a driver brings it to your door", self.order_food)])
+        # 2.33.0: Sona AI food delivery
+        self._heading(box, "Sona AI food delivery: say what you feel like, and the AI picks and sends it:")
+        crow = Gtk.Box(spacing=8)
+        clab = Gtk.Label.new_with_mnemonic("What do you feel _like eating?")
+        self.ai_craving = Gtk.Entry()
+        self.ai_craving.set_placeholder_text("For example: something spicy and cheap")
+        clab.set_mnemonic_widget(self.ai_craving)
+        name_widget(self.ai_craving, "What do you feel like eating?",
+                    "Type a few words, like spicy, healthy, sweet, cheap, fast, breakfast or sushi. Leave it empty to let Sona AI decide.")
+        self.ai_craving.connect("activate", lambda _e: self.ai_suggest())
+        crow.pack_start(clab, False, False, 0)
+        crow.pack_start(self.ai_craving, True, True, 0)
+        box.pack_start(crow, False, False, 0)
+        self.ai_budget_combo, _ = self._combo(box, "Budget:", [b[1] for b in goals_story.BUDGETS],
+                                              "The most the food itself may cost")
+        self.ai_courier_combo, _ = self._combo(
+            box, "Delivered by:", [f"{c['name']}" + (f", ${c['fee']:.2f} extra" if c["fee"] else "") for c in goals_story.AI_COURIERS],
+            "A self-driving robot car, or a faster delivery drone")
+        self.ai_courier_combo.connect("changed", lambda _c: self._section_sound(
+            goals_story.AI_COURIERS[max(0, self.ai_courier_combo.get_active())]["sound"]))
+        self.ai_label = Gtk.Label(label="Sona AI is ready. Type what you feel like, then press Ask Sona AI.",
+                                  xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.ai_label, False, False, 0)
+        self._button_row(box, [
+            ("Ask Sona _AI", "Sona AI picks a meal and tells you why", self.ai_suggest),
+            ("Order what Sona AI picked", "Pay, and a robot car or drone brings it", self.ai_order),
+            ("Surprise me", "Sona AI picks and orders right away", lambda: self.ai_order(surprise=True)),
+            ("Sona AI orders when I am very hungry: on or off", "Let Sona AI feed you by itself", self.ai_auto_toggle),
+        ])
         self._heading(box, "Get a ride with Uber or Lyft:")
         self.ride_combo, _ = self._combo(box, "Ride:", [f"{r['name']}. {r['about']}" for r in rides_food.RIDE_OPTIONS],
                                          "Choose Uber or Lyft and the kind of car")
@@ -9080,24 +9128,108 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         ok, msg, order = rides_food.order_food(self.data, p["id"], row.get_index())
         if not ok:
             return self.say(msg)
+        order["driver"] = random.choice(home_visits.DRIVERS)
+        self.track("food_order")
         if self.snd():
             self.sound.effect_named("phone_dial", 0.5)
             self.sound.later(1500, lambda: self.sound.effect_named("notification", 0.6))
         self.save()
         self.refresh_all()
         self.say(msg)
+        self._food_on_the_way(order, ai=False)
+        return True
+
+    FOOD_STEP_MS = 3500          # 2.33.0: time between "what is happening" lines while food is on the way
+
+    def _food_on_the_way(self, order, ai):
+        """2.33.0: tell the player each step, then ring the doorbell (or hand it over away from home)."""
+        steps = home_visits.food_steps(order, ai=ai, driver=order.get("driver"))
+        for i, line in enumerate(steps):
+            def tell(line=line):
+                if self.snd():
+                    self.sound.effect_named("phone_text", 0.45)
+                self.notify(line, None)
+                self.say(line, urgent=False)
+                return False
+            GLib.timeout_add(self.FOOD_STEP_MS * (i + 1), tell)
 
         def arrive():
-            text = rides_food.deliver(self.data, order)
+            text, sound, eaten = home_visits.food_arrives(self.data, order, self._at_home(), ai=ai)
             if self.snd():
-                self.sound.effect_named("ding", 0.7)
-                self.sound.later(900, lambda: self.sound.effect_named("door_open", 0.6))
-                self.sound.later(2200, lambda: self.sound.effect_named("eat_meal", 0.6))
+                self.sound.effect_named(sound, 0.8)
+                if eaten:
+                    self.sound.later(1500, lambda: self.sound.effect_named("eat_meal", 0.6))
+            self.notify(text, None)
             self.save()
             self.refresh_all()
             self.say(text)
             return False
-        GLib.timeout_add(9000, arrive)
+        GLib.timeout_add(self.FOOD_STEP_MS * (len(steps) + 1), arrive)
+
+    # ---- 2.33.0: Sona AI food delivery ------------------------------------------
+    def _ai_pick(self, craving=None):
+        b = goals_story.BUDGETS[max(0, self.ai_budget_combo.get_active())][2]
+        text = self.ai_craving.get_text() if craving is None else craving
+        return goals_story.ai_pick(rides_food.FOOD_PLACES, text, b, self._daily()["hunger"],
+                                   datetime.datetime.now().hour)
+
+    def ai_suggest(self):
+        p, i, why = self._ai_pick()
+        if p is None:
+            self.ai_pick = None
+            self.ai_label.set_text(why)
+            return self.say(why)
+        courier = goals_story.AI_COURIERS[max(0, self.ai_courier_combo.get_active())]
+        name, price, _f = p["items"][i]
+        self.ai_pick = (p, i)
+        text = (f"Sona AI suggests {name.lower()} from {p['name']}, ${goals_story.ai_total(price, courier['id']):,.2f} "
+                f"by {courier['name'].lower()}. {why} Press Order what Sona AI picked to get it.")
+        self.ai_label.set_text(text)
+        if self.snd():
+            self.sound.effect_named("computer_on", 0.4)
+            self.sound.later(500, lambda: self.sound.effect_named("typing_fast", 0.4))
+        return self.say(text)
+
+    def ai_order(self, surprise=False, auto=False):
+        if surprise or auto or getattr(self, "ai_pick", None) is None:
+            p, i, why = self._ai_pick("" if (surprise or auto) else None)
+        else:
+            (p, i), why = self.ai_pick, ""
+        courier = goals_story.AI_COURIERS[0 if auto else max(0, self.ai_courier_combo.get_active())]
+        ok, msg, order = goals_story.ai_order(self.data, p, i, courier["id"])
+        if not ok:
+            return self.say(msg) if not auto else False
+        self.ai_pick = None
+        if auto:
+            msg = "You are very hungry, so Sona AI ordered for you. " + msg
+        elif why and surprise:
+            msg += " " + why
+        self.track("ai_food")
+        if self.snd():
+            self.sound.effect_named("computer_on", 0.4)
+            self.sound.later(1200, lambda: self.sound.effect_named("notification", 0.6))
+            self.sound.later(5000, lambda: self.sound.effect_named(courier["sound"], 0.55))
+        self.ai_label.set_text(msg)
+        self.save()
+        self.refresh_all()
+        self.notify(msg, None) if auto else self.say(msg)
+        self._food_on_the_way(order, ai=True)
+        return True
+
+    def ai_auto_toggle(self):
+        msg = goals_story.ai_toggle_auto(self.data)
+        self.save()
+        self.say(msg)
+
+    def ai_auto_watch(self):
+        """Every minute: Sona AI orders by itself when you are very hungry, if you turned that on."""
+        try:
+            busy = bool(self.trip) or getattr(self, "task", None) is not None or self._ai_busy_until > time.time()
+            if goals_story.ai_should_auto(self.data, self._daily()["hunger"], busy):
+                if self.ai_order(auto=True):
+                    self._ai_busy_until = time.time() + 600
+        except Exception as e:      # never let the watcher stop the game
+            print("Sona AI auto order:", e, file=sys.stderr)
         return True
 
     def book_ride(self):
@@ -9127,6 +9259,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         ok, msg = rides_food.take_ride(self.data, r["id"], dest, daily_life.COMMUTE_KM.get(dest, 3.0), name)
         if not ok:
             return self.say(msg)
+        self.track("ride")
         if r["id"] == "cab":
             self._play_seq([("taxi_horn", 0), ("taxi_door", 1200), ("seat_belt", 2600)])
         else:
@@ -9173,6 +9306,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             def done():
                 self.data["stats"]["km"] += job["km"]
                 text = rides_food.finish_gig(self.data, job)
+                self.track("gig")
                 if self.snd():
                     self.sound.air_brake()
                     self.sound.later(700, self.sound.cash)
@@ -9548,7 +9682,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         lease_txt = "Apartment lease active" if h.get("apt_rented") else "NO APARTMENT RENTED YET ($350 lease)"
         lock_txt = "Locked (Biometric Fingerprint)" if h.get("locked") else "Unlocked (Fingerprint Verified)"
         fp_txt = "Enrolled" if h.get("fingerprint_enrolled") else "Not enrolled yet"
-        where = f"Inside ({HOME_ROOMS[h.get('room', 0) % len(HOME_ROOMS)]})" if h.get("inside") else "Outside in hallway / porch"
+        where = f"Inside ({self._room()['name']})" if h.get("inside") else "Outside in hallway / porch"
         furn = [it["name"] for it in STORE_ITEMS if it["kind"] == "furniture" and it["id"] in h.get("furniture", [])]
         furn_txt = ", ".join(furn) if furn else "none yet (visit Store)"
         mall_owned = [it["name"] for it in MALL_ITEMS if it["id"] in inv.get("mall_items", [])]
@@ -9698,7 +9832,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         def play():
             if not self.snd() or self.trip or start != (h.get("inside"), h.get("room", 0)):
                 return
-            self.sound.scene(ROOM_SOUNDS[start[1]] if start[0]
+            rooms = self._rooms()
+            self.sound.scene(rooms[start[1] % len(rooms)]["sound"] if start[0]
                              else PLACE_SOUNDS.get(self.data["city"], "outdoors"), 0.36, loop=True)
         self.sound.later(delay, play)
 
@@ -9706,16 +9841,38 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         h = self.data["home"]
         if not h.get("inside"):
             return self.say("Unlock and enter your home first to walk through the rooms.")
-        h["room"] = (h.get("room", 0) + 1) % len(HOME_ROOMS)
+        return self.go_to_room((h.get("room", 0) + 1) % len(self._rooms()))
+
+    # ---- 2.33.0: rooms, the front door and friends who visit -------------------
+    def _rooms(self):
+        return home_visits.rooms_for(self._active_home()["id"])
+
+    def _room(self):
+        rooms = self._rooms()
+        return rooms[self.data["home"].get("room", 0) % len(rooms)]
+
+    def _at_home(self):
+        return self._daily()["commute"]["place"] == "home"
+
+    def go_to_room(self, idx):
+        h = self.data["home"]
+        if not h.get("inside") and not (self._at_home() and self._daily()["commute"]["stage"] == "inside"):
+            return self.say("Unlock and enter your home first to walk through the rooms.")
+        rooms = self._rooms()
+        h["inside"] = True
+        h["room"] = idx % len(rooms)
+        room = rooms[h["room"]]
         if self.snd():
             self.room_sound(700)
-            # Soft carpet in the living room, wooden floor in the others.
-            carpet = HOME_ROOMS[h["room"]] == "Living Room"
-            self.sound.two_steps("carpet_step" if carpet else "indoor_step")
-        room = HOME_ROOMS[h["room"]]
+            # Soft carpet in the living room and bedrooms, wooden floor or tile in the others.
+            self.sound.two_steps("carpet_step" if room["kind"] in ("living", "bedroom") else "indoor_step")
         self.save()
         self.refresh_home()
-        self.say(f"Walked into the {room}.")
+        self.refresh_rooms()
+        g = home_visits.guest(self.data)
+        extra = f" {g['name']} is visiting." if g else ""
+        acts = [a[1].lower() for a in home_visits.ROOM_ACTIONS.get(room["kind"], [])]
+        return self.say(f"Walked into the {room['name']}." + (f" You can {', or '.join(acts)}." if acts else "") + extra)
 
     def use_furniture(self, fid):
         h = self.data["home"]
@@ -9960,6 +10117,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         if it["price"] > self.data["money"]:
             return self.say(f"{it['name']} costs {money(it['price'])}. You have {money(self.data['money'])}.")
         self.data["money"] -= it["price"]
+        self.track("buy")
         if it["kind"] == "furniture":
             h["furniture"].append(it["id"])
         elif it["kind"] == "license":
@@ -10190,6 +10348,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         if it["price"] > self.data["money"]:
             return self.say(f"{it['name']} costs {money(it['price'])}. You have {money(self.data['money'])}.")
         self.data["money"] -= it["price"]
+        self.track("buy")
         if it["kind"] in ("grocery", "coffee", "grocery_bundle"):
             home_life.add_to_bags(self.data, it["name"], "grocery")
         if it["kind"] == "grocery":
@@ -11685,6 +11844,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.refresh_bank_phone()
         self.refresh_notifications()
         self.refresh_streak()
+        self.refresh_goals()
+        self.refresh_rooms()
         self.refresh_pregnancy()
         self.refresh_build()
         self.refresh_pets()
@@ -11895,6 +12056,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         else:
             msg = f"Daily streak started: day 1! You got {money(got['reward'])} for joining today."
         self.notify(msg, "streak_reward")
+        self.track("streak")
         if self.snd():
             self.sound.later(700, self.sound.cash)
         self.save()
@@ -11930,6 +12092,347 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         if not self.check_daily_streak():
             self.say(f"You already got today's {money(DAILY_STREAK_REWARD)}. Your streak is "
                      f"{self.data['streak'].get('count', 0)} days. Come back tomorrow for more!")
+
+    # ---- 2.33.0: Rooms, Front Door and Visitors -------------------------------
+    def build_rooms(self):
+        sc_win, box = self._page_box("rooms_title", "rooms_info")
+        self._heading(box, "Front door:")
+        self.door_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.door_label, False, False, 0)
+        self.answer_btn = big_button("_Answer the door (Ctrl+R)", "Open the front door for whoever rang or knocked", self.answer_door)
+        drow = Gtk.Box(spacing=8)
+        drow.pack_start(self.answer_btn, False, False, 0)
+        box.pack_start(drow, False, False, 0)
+        self._heading(box, "Rooms in your home (Enter walks there):")
+        self.rooms_list = self._list(box, "Rooms", "Every room in your home. Press Enter to walk there", 180,
+                                     lambda: self.go_to_room(self.rooms_list.get_selected_row().get_index()))
+        self.room_here = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.room_here, False, False, 0)
+        self.room_actions = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, column_spacing=8)
+        box.pack_start(self.room_actions, False, False, 0)
+        self._heading(box, "Invite a friend over:")
+        self.visit_friends = self._list(box, "Your friends", "Choose a friend, then press Enter or Invite over", 110, self.invite_friend)
+        self._button_row(box, [("_Invite over", "Text the chosen friend to come to your home", self.invite_friend)])
+        self._heading(box, "While a friend is over:")
+        self.guest_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.guest_label, False, False, 0)
+        self._button_row(box, [(a[1], "Do this with the friend who is visiting", lambda a=a: self.guest_do(a[0]))
+                               for a in home_visits.GUEST_ACTIVITIES] +
+                         [("Say _goodbye", "Walk your friend to the door", self.guest_goodbye)])
+        return sc_win
+
+    def refresh_rooms(self):
+        if not hasattr(self, "rooms_title"):
+            return
+        h = self.data["home"]
+        home = self._active_home()
+        rooms = self._rooms()
+        self.rooms_title.set_text(f"Rooms, Front Door and Visitors  -  {home['name']}")
+        where = f"You are in the {self._room()['name']}." if h.get("inside") else "You are not inside your home."
+        self.rooms_info.set_text(f"{home['name']} has {home_visits.layout_words(home['id'])}. {where}")
+        self.door_label.set_text(home_visits.door_status(self.data))
+        cur = h.get("room", 0) % len(rooms)
+        self._fill_list(self.rooms_list, [r["name"] + (", you are here" if h.get("inside") and i == cur else "")
+                                          for i, r in enumerate(rooms)])
+        room = self._room()
+        acts = home_visits.ROOM_ACTIONS.get(room["kind"], [])
+        self.room_here.set_text(f"Things to do in the {room['name']}:" if acts and h.get("inside") else
+                                "Walk into a bedroom, bathroom or special room to see what you can do there.")
+        want = [a[1] for a in acts] if h.get("inside") else []
+        have = [c.get_child().get_label() for c in self.room_actions.get_children()]
+        if want != have:
+            for c in self.room_actions.get_children():
+                self.room_actions.remove(c)
+            for a in (acts if h.get("inside") else []):
+                self.room_actions.add(big_button(a[1], a[2].split(".")[0], lambda a=a: self.room_do(a[0])))
+            self.room_actions.show_all()
+        self._fill_list(self.visit_friends, list(self.data.get("friends", [])) or ["No friends yet. Make friends on the Friends tab."])
+        g = home_visits.guest(self.data)
+        self.guest_label.set_text(f"{g['name']} is visiting you. Choose something to do together." if g else
+                                  "Nobody is visiting right now.")
+
+    def room_do(self, action_id):
+        ok, msg, sound = home_visits.room_action(self.data, self._room(), action_id)
+        if ok:
+            if sound and self.snd():
+                self.sound.effect_named(sound, 0.7)
+            self.save()
+            self.refresh_all()
+        return self.say(msg)
+
+    def answer_door(self):
+        ok, msg, sounds, what = home_visits.answer_door(self.data, self._at_home())
+        if ok:
+            self._play_seq([(n, i * 1200) for i, n in enumerate(sounds)])
+            if what == "friend":
+                self.track("visit")
+            self.notify(msg, None)
+            self.save()
+            self.refresh_all()
+        return self.say(msg)
+
+    def invite_friend(self):
+        row = self.visit_friends.get_selected_row()
+        friends = self.data.get("friends", [])
+        name = friends[row.get_index()] if (row is not None and row.get_index() < len(friends)) else ""
+        ok, msg = home_visits.can_invite(self.data, name, self._at_home())
+        if not ok:
+            return self.say(msg)
+        home_visits.ensure(self.data)["coming"] = name
+        steps = home_visits.invite_steps(name)
+        self.save()
+        self.refresh_rooms()
+        if self.snd():
+            self.sound.effect_named("phone_text", 0.5)
+        self.say(steps[0])
+        for i, line in enumerate(steps[1:]):
+            def tell(line=line, i=i):
+                if self.snd():
+                    self.sound.effect_named(["phone_text", "phone_text", "car_door_out"][i], 0.5)
+                self.notify(line, None)
+                self.say(line, urgent=False)
+                return False
+            GLib.timeout_add(self.FOOD_STEP_MS * (i + 1), tell)
+        GLib.timeout_add(self.FOOD_STEP_MS * len(steps), lambda: self._friend_at_door(name, False))
+        return True
+
+    def _friend_at_door(self, name, surprise):
+        text, sound = home_visits.friend_knocks(self.data, name, surprise)
+        if self.snd():
+            self.sound.effect_named(sound, 0.8)
+        self.notify(text, None)
+        self.save()
+        self.refresh_all()
+        self.say(text)
+        return False
+
+    def visit_watch(self):
+        """Every minute: now and then a friend drops by when you are at home."""
+        try:
+            if not self.trip:
+                name = home_visits.maybe_surprise(self.data, self._at_home())
+                if name:
+                    self._friend_at_door(name, True)
+        except Exception as e:      # never let the watcher stop the game
+            print("Friend visit:", e, file=sys.stderr)
+        return True
+
+    def guest_do(self, act_id):
+        ok, msg, sound = home_visits.guest_activity(self.data, act_id, self._at_home(), self._rooms())
+        if ok:
+            if sound and self.snd():
+                self.sound.effect_named(sound, 0.6)
+            self.save()
+            self.refresh_all()
+        return self.say(msg)
+
+    def guest_goodbye(self):
+        ok, msg = home_visits.say_goodbye(self.data)
+        if ok:
+            self._play_seq([("door_open", 0), ("car_door_out", 1500), ("door_close", 2600)])
+            self.save()
+            self.refresh_all()
+        return self.say(msg)
+
+    # ---- 2.33.0: Goals, Missions and Story ----------------------------------
+    def track(self, event, n=1):
+        """Count something you did for daily goals, missions, achievements and the story."""
+        msgs = goals_story.record(self.data, event, n)
+        if not msgs:
+            return
+        self.save()
+
+        def tell(i=0):
+            text, sound = msgs[i]
+            self.notify(text, sound)
+            self.say(text, urgent=False)
+            if i + 1 < len(msgs):
+                GLib.timeout_add(2500, lambda: tell(i + 1))
+            if hasattr(self, "goals_title"):
+                self.refresh_goals()
+                self.refresh_topbar()
+            return False
+        GLib.timeout_add(1800, tell)
+
+    def build_goals(self):
+        sc_win, box = self._page_box("goals_title", "goals_info")
+        self._heading(box, "Today's goals (three new ones every day):")
+        self.goals_daily = self._list(box, "Today's goals", "Three goals for today and how far along you are", 90)
+        self._heading(box, "Missions (one at a time):")
+        self.goals_mission_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.goals_mission_label, False, False, 0)
+        self.goals_missions = self._list(box, "Missions", "Select a mission and press Enter or Start mission", 150,
+                                         self.goals_start_mission)
+        self._button_row(box, [("Start mission", "Start the selected mission", self.goals_start_mission)])
+        self._heading(box, "Story line: follow a story, or write your own:")
+        self.goals_story_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.goals_story_label, False, False, 0)
+        self.goals_choices_box = Gtk.Box(spacing=8)
+        box.pack_start(self.goals_choices_box, False, False, 0)
+        self.goals_stories = self._list(box, "Stories", "Built-in stories, then the ones you wrote. Enter follows the selected story", 130,
+                                        self.goals_follow)
+        self._button_row(box, [
+            ("Follow this story", "Start the selected story from chapter 1", self.goals_follow),
+            ("Where am I in the story?", "Hear the chapter you are on and its goal", lambda: self.say(goals_story.story_status(self.data))),
+            ("Stop the story", "Put the story down", self.goals_stop_story),
+        ])
+        self._heading(box, "Write your own story:")
+        self._button_row(box, [
+            ("New story", "Give a new story a name", self.goals_new_story),
+            ("Add a chapter", "Add a chapter to the selected story you wrote", self.goals_add_chapter),
+            ("Read the story", "Hear every chapter of the selected story you wrote", self.goals_read_story),
+            ("Remove last chapter", "Take the last chapter off the selected story you wrote", self.goals_remove_chapter),
+            ("Delete story", "Delete the selected story you wrote", self.goals_delete_story),
+        ])
+        self._heading(box, "Achievement board:")
+        self.goals_ach = self._list(box, "Achievement board", "Every achievement, unlocked or locked, with its reward", 220)
+        return sc_win
+
+    def refresh_goals(self):
+        if not hasattr(self, "goals_title"):
+            return
+        goals_story.check_achievements(self.data)
+        g = goals_story.ensure(self.data)
+        self.goals_title.set_text(f"Goals, Missions and Story  -  {money(self.data['money'])}")
+        self.goals_info.set_text(goals_story.summary(self.data))
+        self._fill_list(self.goals_daily, [t for t, _d in goals_story.daily_rows(self.data)])
+        self.goals_mission_label.set_text(goals_story.mission_status(self.data))
+        self._fill_list(self.goals_missions, goals_story.mission_rows(self.data))
+        self.goals_story_label.set_text(goals_story.story_status(self.data))
+        self._story_rows = goals_story.story_list(self.data)
+        self._fill_list(self.goals_stories, [t for _k, _i, t in self._story_rows])
+        self._fill_list(self.goals_ach, goals_story.achievement_rows(self.data))
+        choices = goals_story.story_choices(self.data)
+        if [b.get_label() for b in self.goals_choices_box.get_children()] != choices:
+            for c in self.goals_choices_box.get_children():
+                self.goals_choices_box.remove(c)
+            for i, words in enumerate(choices):
+                self.goals_choices_box.pack_start(
+                    big_button(words, "Choose what happens next in the story", lambda i=i: self.goals_choose(i)), False, False, 0)
+            self.goals_choices_box.show_all()
+        _ = g
+
+    def _goals_done(self, ok, msg, sound="page_turn"):
+        if ok:
+            self.save()
+            if self.snd() and sound:
+                self.sound.effect_named(sound, 0.6)
+        self.refresh_goals()
+        return self.say(msg)
+
+    def goals_start_mission(self):
+        row = self.goals_missions.get_selected_row()
+        if row is None:
+            return self.say("Choose a mission first.")
+        ok, msg = goals_story.start_mission(self.data, row.get_index())
+        return self._goals_done(ok, msg, "notification")
+
+    def _selected_story(self):
+        row = self.goals_stories.get_selected_row()
+        rows = getattr(self, "_story_rows", [])
+        if row is None or row.get_index() >= len(rows):
+            return None
+        return rows[row.get_index()]
+
+    def _selected_own_story(self):
+        s = self._selected_story()
+        if s is None or s[0] != "own":
+            self.say("Select one of your own stories in the Stories list first. Your stories are after the built-in ones.")
+            return None
+        return s[1]
+
+    def goals_follow(self):
+        s = self._selected_story()
+        if s is None:
+            return self.say("Choose a story first.")
+        ok, msg = goals_story.start_story(self.data, s[0], s[1])
+        return self._goals_done(ok, msg)
+
+    def goals_choose(self, i):
+        ok, msg = goals_story.choose(self.data, i)
+        return self._goals_done(ok, msg)
+
+    def goals_stop_story(self):
+        ok, msg = goals_story.stop_story(self.data)
+        return self._goals_done(ok, msg, None)
+
+    def goals_new_story(self):
+        name = self._ask_text("New story", "What is the name of your story?")
+        if name is None:
+            return False
+        ok, msg, s = goals_story.new_story(self.data, name)
+        self._goals_done(ok, msg, "class_writing")
+        if ok:
+            idx = next(n for n, r in enumerate(self._story_rows) if r[1] == s["id"])
+            self.goals_stories.select_row(self.goals_stories.get_row_at_index(idx))
+            self.goals_add_chapter()
+        return ok
+
+    def goals_add_chapter(self):
+        sid = self._selected_own_story()
+        if sid is None:
+            return False
+        dlg = Gtk.Dialog(title="Add a chapter", transient_for=self, modal=True)
+        dlg.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        dlg.add_button("_Add chapter", Gtk.ResponseType.OK)
+        area = dlg.get_content_area()
+        area.set_spacing(8)
+        area.set_border_width(12)
+
+        def field(label, widget):
+            lab = Gtk.Label.new_with_mnemonic(label)
+            lab.set_xalign(0)
+            lab.set_mnemonic_widget(widget)
+            name_widget(widget, label.replace("_", ""))
+            area.pack_start(lab, False, False, 0)
+            area.pack_start(widget, False, False, 0)
+        title = Gtk.Entry(activates_default=False)
+        field("Chapter _title:", title)
+        text = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD, accepts_tab=False)
+        text.set_size_request(420, 120)
+        field("_What happens in this chapter:", text)
+        goal = Gtk.ComboBoxText()
+        for e in goals_story.STORY_GOAL_EVENTS:
+            goal.append_text(goals_story.EVENT_BY_ID[e][1])
+        goal.set_active(0)
+        field("_Goal to finish the chapter:", goal)
+        count = Gtk.SpinButton.new_with_range(1, 20, 1)
+        field("_How many times:", count)
+        dlg.show_all()
+        title.grab_focus()
+        self.say("Add a chapter. Type the chapter title, then Tab to what happens, the goal and how many times.")
+        ok = dlg.run() == Gtk.ResponseType.OK
+        buf = text.get_buffer()
+        vals = (title.get_text(), buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False),
+                goals_story.STORY_GOAL_EVENTS[max(0, goal.get_active())], count.get_value_as_int())
+        dlg.destroy()
+        if not ok:
+            return False
+        ok, msg = goals_story.add_chapter(self.data, sid, *vals)
+        return self._goals_done(ok, msg, "class_writing")
+
+    def goals_read_story(self):
+        sid = self._selected_own_story()
+        if sid is None:
+            return False
+        return self.say(goals_story.own_story_text(self.data, sid))
+
+    def goals_remove_chapter(self):
+        sid = self._selected_own_story()
+        if sid is None:
+            return False
+        ok, msg = goals_story.remove_last_chapter(self.data, sid)
+        return self._goals_done(ok, msg, None)
+
+    def goals_delete_story(self):
+        sid = self._selected_own_story()
+        if sid is None:
+            return False
+        name = next(s["name"] for s in self.data["goals"]["my_stories"] if s["id"] == sid)
+        if self._ask_text("Delete story", f"Type yes to delete your story {name} for good.") != "yes":
+            return self.say("Nothing deleted.")
+        ok, msg = goals_story.delete_story(self.data, sid)
+        return self._goals_done(ok, msg, None)
 
     # ---- Friends: requests and everyone who joined --------------------------
     def check_new_players(self):
@@ -12005,6 +12508,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         fr["received"].remove(p["name"])
         if p["name"] not in self.data["friends"]:
             self.data["friends"].append(p["name"])
+            self.track("friend")
         if self.is_server_player(p["name"]):
             self.server_friend(p["name"], "accept")
         if self.snd():
@@ -13515,6 +14019,16 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         if ctrl and k in (Gdk.KEY_h, Gdk.KEY_H):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["server"]))
             return True
+        if ctrl and k in (Gdk.KEY_r, Gdk.KEY_R):
+            # 2.33.0: Ctrl+R answers the door when someone is there, or opens Rooms and Visitors.
+            if home_visits.at_door(self.data):
+                self.answer_door()
+            else:
+                self.notebook.set_current_page(self.notebook.page_num(self.pages["rooms"]))
+            return True
+        if ctrl and k in (Gdk.KEY_d, Gdk.KEY_D):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["goals"]))
+            return True
         if ctrl and k in (Gdk.KEY_f, Gdk.KEY_F):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["friends"]))
             self.player_search.grab_focus()
@@ -14005,6 +14519,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             self.trip = None
             self.sound.silence()
             text = rides_food.finish_gig(self.data, job, t.fines)
+            self.track("gig")
             if t.fines:
                 text += f" Fines {money(t.fines)}."
             if self.data["settings"]["sounds"]:
@@ -14014,6 +14529,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             self.refresh_all()
             self.say(text)
             return
+        self.track("trip")
         if job.get("commute"):
             self.data["fuel"] = t.fuel
             self.data["damage"] = min(100, self.data["damage"] + t.damage_truck)

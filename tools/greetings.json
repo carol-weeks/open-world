@@ -69,6 +69,11 @@
     "Home sweet home. Shoes off, slippers on.",
     "Honey, I'm home! Even if it's just you and the fridge."
   ],
+  "rooms": [
+    "Welcome to your rooms! The bed is made. Mostly. Okay, not really.",
+    "Ding dong! Oh, that was just me. Nobody is at the door yet.",
+    "Bedrooms, bathrooms and a front door that loves visitors. Make yourself at home, because it is your home."
+  ],
   "office": [
     "Welcome to the home office, where pajama pants are business casual.",
     "Ah, the home office. The commute was great today.",
@@ -118,6 +123,11 @@
     "Daily streak check! Don't break the chain, it's very fragile.",
     "Welcome back! Your streak missed you. It's a clingy little thing.",
     "Another day, another reward. Look at you being consistent!"
+  ],
+  "goals": [
+    "Goals, missions and stories! Today is a great day to be a legend. Or at least to order a pizza.",
+    "Welcome to the goal board. Every achievement comes with a reward and a tiny trophy you cannot see.",
+    "Once upon a time, someone opened the Goals tab. What happens next is up to you."
   ],
   "pregnancy": [
     "Welcome! Little feet, big news, and lots of naps ahead.",

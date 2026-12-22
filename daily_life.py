@@ -969,7 +969,9 @@ TAB_SCENES = {
     "gas": ["page_gas", 0.24],                # 2.26.0: the Gas Station
     "coffee": ["mall_cafe", 0.26], "fleamarket": ["page_town", 0.24],   # 2.28.0
     "cleaning": ["page_office", 0.24],        # 2.29.0: Aqua Sona and Sona Cleaning Services
-    "server": ["page_office", 0.22],          # 2.30.0: the Server tab, a quiet computer room
+    "server": ["page_office", 0.22],
+    "goals": ["page_library", 0.2],
+    "rooms": ["room_hall", 0.3],              # 2.33.0: Rooms, Front Door and Visitors           # 2.33.0: Goals, Missions and Story, a quiet place to read          # 2.30.0: the Server tab, a quiet computer room
     "vape": ["page_vape", 0.24],              # 2.27.0: the Vape Shop      # 2.24.0: Food Delivery, Uber and Lyft (its own sound since 2.24.1)
 }
 JOB_CATEGORY_SOUNDS = {"all": "menu_click", "it": "typing_fast", "school": "class_bell", "hospital": "ecg_beep",

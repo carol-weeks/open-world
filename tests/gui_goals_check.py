@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Opens the real Open World window on a hidden screen and uses the 2.33.0 goals, missions, stories and Sona AI food delivery.
+
+Run only through tests/gui_goals_check.sh, which gives it a private home folder,
+a hidden display and no accessibility bus, and silent speech and sound."""
+import json
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, ROOT)
+assert os.environ["HOME"].startswith("/tmp/"), "refusing to run with the real home folder"
+import open_world as ow  # noqa: E402
+import city_life as cl  # noqa: E402
+import daily_life as dl  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+assert ow.DATA_DIR.startswith("/tmp/"), ow.DATA_DIR
+
+
+class Quiet:
+    rate = 175
+    ok = True
+
+    def __getattr__(self, _name):
+        return lambda *a, **k: None
+
+
+ow.Speaker = Quiet
+ow.Sound = Quiet
+ow.MusicPlayer = Quiet
+os.makedirs(ow.DATA_DIR, exist_ok=True)
+save = ow.new_save()
+save.update({"driver": "Tester", "grant": True, "money": 50000})
+save["home"].update({"apt_rented": True, "inside": False, "locked": True, "fingerprint_enrolled": True})
+save["employment"].update({"hired": True, "role_id": "clerk", "role_title": "Depot & Store Clerk",
+                           "employer": "Sunvale Depot & Mart", "pay": 220})
+with open(ow.SAVE_FILE, "w") as f:
+    json.dump(save, f)
+save["daily"] = dict(save.get("daily", {}), hunger=40)
+with open(ow.SAVE_FILE, "w") as f:
+    json.dump(save, f)
+with open(ow.PLAYERS_FILE, "w") as f:
+    json.dump([], f)
+
+errors = []
+
+
+def check(cond, msg):
+    if not cond:
+        errors.append(msg)
+
+
+def pump(seconds=0.2):
+    end = time.time() + seconds
+    while time.time() < end:
+        while Gtk.events_pending():
+            Gtk.main_iteration()
+        time.sleep(0.01)
+
+
+def ctrl_key(win, name):
+    ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+    ev.keyval = Gdk.keyval_from_name(name)
+    ev.state = Gdk.ModifierType.CONTROL_MASK
+    ev.window = win.get_window()
+    win.emit("key-press-event", ev)
+    pump()
+
+
+def heard(said, text, n=6):
+    return any(text in s for s in said[-n:])
+
+
+def rows(lst):
+    return [r.get_child().get_text() for r in lst.get_children()]
+
+
+def run(win):
+    try:
+        said = []
+        orig_say = win.say
+        win.say = lambda text, *a, **k: (said.append(text), orig_say(text, *a, **k))[1]
+        win.FOOD_STEP_MS = 60
+        win._daily()["commute"].update({"place": "home", "stage": "inside"})
+        ctrl_key(win, "d")
+        check(win.notebook.get_nth_page(win.notebook.get_current_page()) is win.pages["goals"], "Ctrl+D opens Goals")
+        check(len(rows(win.goals_daily)) == 3, f"three daily goals: {rows(win.goals_daily)}")
+        check(len(rows(win.goals_ach)) == len(ow.goals_story.ACHIEVEMENTS), "achievement board filled")
+        check(len(rows(win.goals_missions)) == len(ow.goals_story.MISSIONS), "missions listed")
+        # start Hungry City
+        win.goals_missions.select_row(win.goals_missions.get_row_at_index(0))
+        win.goals_start_mission()
+        check("Hungry City" in win.goals_mission_label.get_text(), win.goals_mission_label.get_text())
+        # follow New in Town
+        win.goals_stories.select_row(win.goals_stories.get_row_at_index(0))
+        win.goals_follow()
+        check("Moving Day" in win.goals_story_label.get_text(), win.goals_story_label.get_text())
+        # order normal food: counts for the story, the mission and First Bite
+        win.food_list.select_row(win.food_list.get_row_at_index(0))
+        money0 = win.data["money"]
+        win.order_food()
+        pump(10)
+        check(win.data["goals"]["counts"]["food_order"] == 1, "food order counted")
+        check("first_bite" in win.data["goals"]["unlocked"], "First Bite unlocked")
+        check(win.data["goals"]["story"]["chapter"] == "first_job", "story moved to chapter 2")
+        check(any("Achievement unlocked: First Bite" in s for s in said), f"achievement spoken: {said[-4:]}")
+        win.answer_door()          # the first order waits at the door until you answer
+        check(heard(said, "Your order was successful"), said[-6:])
+        # Sona AI
+        win.ai_craving.set_text("something spicy")
+        win.ai_suggest()
+        check("Sona AI suggests" in win.ai_label.get_text() and "spicy" in win.ai_label.get_text(), win.ai_label.get_text())
+        win.ai_courier_combo.set_active(1)
+        win.ai_order()
+        check(win.data["goals"]["counts"]["ai_food"] == 1, "AI order counted")
+        check("drone" in win.ai_label.get_text(), win.ai_label.get_text())
+        pump(1.5)
+        check(any("is cooking your" in s for s in said), f"told what is happening: {said[-6:]}")
+        check(any("Ding dong" in s for s in said) and ow.home_visits.at_door(win.data), f"doorbell: {said[-3:]}")
+        hunger = win._daily()["hunger"]
+        ctrl_key(win, "r")          # Ctrl+R answers the door
+        check(any("Your order was successful" in s and "drone" in s for s in said[-6:]), said[-6:])
+        check(win._daily()["hunger"] > hunger or win._daily()["hunger"] == 100, "food eaten at the door")
+        while ow.home_visits.at_door(win.data):
+            win.answer_door()
+        win.data["rides_food"]["orders"] >= 2 or errors.append("orders total")
+        # the mission needs one more normal order
+        win.order_food()
+        pump(1.5)
+        win.answer_door()
+        check(heard(said, "Your order was successful"), said[-6:])
+        check("hungry_city" in win.data["goals"]["missions_done"], "Hungry City finished")
+        check(win.data["money"] > money0, "rewards paid more than the food cost")
+        # automatic ordering
+        win.ai_auto_toggle()
+        win._daily()["hunger"] = 5
+        win._ai_busy_until = 0
+        n = win.data["goals"]["counts"]["ai_food"]
+        win.ai_auto_watch()
+        check(win.data["goals"]["counts"]["ai_food"] == n + 1, "Sona AI ordered by itself")
+        win.ai_auto_watch()
+        check(win.data["goals"]["counts"]["ai_food"] == n + 1, "only one automatic order at a time")
+        # your own story, without dialogs
+        ok, _m, s = ow.goals_story.new_story(win.data, "Test Tale")
+        ow.goals_story.add_chapter(win.data, s["id"], "One", "Go for a ride.", "ride", 1)
+        win.refresh_goals()
+        names = rows(win.goals_stories)
+        check(any("Test Tale" in n for n in names), names)
+        win.goals_stories.select_row(win.goals_stories.get_row_at_index(len(names) - 1))
+        win.goals_read_story()
+        check("Chapter 1, One" in said[-1], said[-1])
+        win.goals_follow()
+        check(win.data["goals"]["story"]["kind"] == "own", "own story followed")
+        # 2.33.0: rooms, and a friend who visits
+        ctrl_key(win, "r")
+        check(win.notebook.get_nth_page(win.notebook.get_current_page()) is win.pages["rooms"], "Ctrl+R opens Rooms")
+        rooms = win._rooms()
+        bed = next(i for i, r in enumerate(rooms) if r["kind"] == "bedroom")
+        win.go_to_room(bed)
+        check(heard(said, "Walked into the Master Bedroom"), said[-6:])
+        labels = [c.get_child().get_label() for c in win.room_actions.get_children()]
+        check("Take a nap" in labels, labels)
+        win.room_do("nap")
+        check(heard(said, "nap"), said[-6:])
+        pump(1.5)
+        while ow.home_visits.at_door(win.data):      # the automatic order arrived meanwhile
+            win.answer_door()
+        win.data["friends"] = ["Amy"]
+        win.refresh_rooms()
+        win.visit_friends.select_row(win.visit_friends.get_row_at_index(0))
+        win.invite_friend()
+        check(heard(said, "You text Amy"), said[-6:])
+        pump(1.5)
+        check(any("Knock knock! Amy" in s for s in said), said[-3:])
+        win.answer_door()
+        check((ow.home_visits.guest(win.data) or {}).get("name") == "Amy" and win.data["goals"]["counts"]["visit"] == 1, said[-6:])
+        win.guest_do("tour")
+        check(heard(said, "master bedroom"), said[-6:])
+        win.guest_goodbye()
+        check(ow.home_visits.guest(win.data) is None, said[-1])
+        # every control on the Goals tab has a name for the screen reader
+        unnamed = []
+
+        def walk(w):
+            if isinstance(w, (Gtk.Button, Gtk.ListBox, Gtk.ComboBox, Gtk.Entry)):
+                if not (w.get_accessible().get_name() or "").strip():
+                    unnamed.append(type(w).__name__)
+            if isinstance(w, Gtk.Container):
+                for c in w.get_children():
+                    walk(c)
+        walk(win.pages["goals"])
+        walk(win.pages["delivery"])
+        walk(win.pages["rooms"])
+        check(not unnamed, f"controls without a name: {unnamed}")
+        win.save()
+        with open(ow.SAVE_FILE) as f:
+            saved = json.load(f)
+        check(saved["goals"]["counts"]["food_order"] == 2, "goals saved")
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        errors.append(repr(e))
+    print("ERRORS:", errors if errors else "none", flush=True)
+    os._exit(1 if errors else 0)
+
+
+app = Gtk.Application(application_id="org.sona.OpenWorldGoalsTest")
+
+
+def on_activate(a):
+    win = ow.TruckWindow(a)
+    GLib.timeout_add(1500, lambda: run(win))
+
+
+app.connect("activate", on_activate)
+app.run([])

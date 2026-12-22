@@ -3,7 +3,7 @@
 
 pkgs.python3Packages.buildPythonApplication {
   pname = "open-world";
-  version = "2.32.1";
+  version = "2.33.0";
   format = "other";
   src = ./.;
 
@@ -39,6 +39,8 @@ pkgs.python3Packages.buildPythonApplication {
     install -Dm644 market.py $out/share/open-world/market.py
     install -Dm644 gas_station.py $out/share/open-world/gas_station.py
     install -Dm644 vape_shop.py $out/share/open-world/vape_shop.py
+    install -Dm644 goals_story.py $out/share/open-world/goals_story.py
+    install -Dm644 home_visits.py $out/share/open-world/home_visits.py
     install -Dm644 cafe_market.py $out/share/open-world/cafe_market.py
     install -Dm644 cleaning_jobs.py $out/share/open-world/cleaning_jobs.py
     install -Dm644 shop_jobs.py $out/share/open-world/shop_jobs.py
