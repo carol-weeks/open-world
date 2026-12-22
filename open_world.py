@@ -505,6 +505,8 @@ Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board,
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.33.1: a black 1977 Pontiac Firebird Trans Am for everyone, with gold pinstripes, a gold firebird on the hood, T-tops and a 6.6 litre V8, and its own real engine sound. Find it in your Garage.
+
 New in 2.33.0: a new tab, Goals, Missions and Story (Ctrl+D). Daily goals: three new goals every day, $5,000 each and a $10,000 bonus for all three. Missions: longer jobs with a few parts, such as Hungry City or The Gig Economy, with big rewards. The achievement board: 25 achievements to unlock, each with a reward. Story lines: follow a built-in story (New in Town, Food Empire, Fresh Start), where each chapter asks you to do something in the game and some chapters let you choose what happens next, or write your own story chapter by chapter and then play it. Also new on the Food Delivery tab: Sona AI food delivery. Type what you feel like eating, such as "something spicy and cheap", pick a budget, and Sona AI picks the meal and sends a self-driving robot car or a delivery drone. Turn on "Sona AI orders when I am very hungry" and it feeds you by itself.
 
 Also new in 2.33.0: food comes to your front door. While your order is on the way you hear each step: the restaurant accepts it, the kitchen cooks it, the driver picks it up, and the driver is almost there. Then the doorbell rings. Answer the door (Ctrl+R) and you are told your order was successful, and you get your food. If you are away from home, the driver finds you. Every home now has bedrooms and bathrooms, more in bigger homes, and the grandest homes have a dining room, a home theater or a game room. The new tab Rooms, Front Door and Visitors (Ctrl+R) lists every room: walk into one, then take a nap, take a shower, brush your teeth and more. Invite a friend over and hear each step until they knock; answer the door, then chat, watch TV, share a snack, play a board game, listen to music or give a tour of your home. Now and then a friend drops by on their own.
@@ -2437,6 +2439,8 @@ world_more.extend_vehicles(TRUCKS)
 rides_food.extend_vehicles(TRUCKS)
 # 2.25.0: 8 electric vehicles (always after the free cars, so saves keep their numbers).
 market.extend_vehicles(TRUCKS)
+# 2.33.1: a black 1977 Pontiac Trans Am for everyone (at the very end, so saves keep their numbers).
+rides_food.extend_late(TRUCKS)
 # 2.29.0: Aqua Sona and Sona Cleaning Services, cleaning jobs with their own tab.
 cleaning_jobs.merge_into_game(sys.modules[__name__], city_life)
 # 2.29.1: jobs at the Vape Shop and the coffee shops.

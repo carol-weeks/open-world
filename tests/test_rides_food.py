@@ -29,15 +29,17 @@ class RidesFoodTests(unittest.TestCase):
     def test_old_saves_get_them_once(self):
         d = {"owned": [0, 5], "licenses": {}, "school": {"lessons": []}, "home": {"owned": []}}
         added = rides_food.give_everyone(d, open_world.TRUCKS)
-        self.assertEqual(len(added), 5)
+        self.assertEqual(len(added), 6)
+        self.assertIn("1977 Pontiac Trans Am", added)
         self.assertEqual(rides_food.give_everyone(d, open_world.TRUCKS), [])
         self.assertEqual(len(d["owned"]), len(set(d["owned"])))
         self.assertIn(5, d["owned"])
 
     def test_free_cars_are_last_and_have_engine_sounds(self):
         names = [t[0] for t in open_world.TRUCKS]
-        n = len(open_world.market.EVS)
+        n = len(open_world.market.EVS) + len(rides_food.LATE_FREE_CARS)
         self.assertEqual(names[-5 - n:-n], [c[0] for c in rides_food.FREE_CARS] + [rides_food.CORVETTE_NAME])
+        self.assertEqual(names[-1], "1977 Pontiac Trans Am")      # 2.33.1, at the very end
         self.assertEqual(names.count("Chevy Camaro"), 1)
         for car in rides_food.GIVEN_CARS + [rides_food.CORVETTE_NAME]:
             kind = open_world.vehicle_sound_kind(names.index(car))
@@ -45,7 +47,7 @@ class RidesFoodTests(unittest.TestCase):
             for f in (kind, kind + "_loop"):      # its own recording, uncompressed
                 with wave.open(os.path.join(open_world.SOUNDS_DIR, f + ".wav")) as w:
                     self.assertEqual((w.getframerate(), w.getsampwidth()), (44100, 2), f)
-        self.assertEqual(len({open_world.vehicle_sound_kind(names.index(c)) for c in rides_food.GIVEN_CARS}), 5)
+        self.assertEqual(len({open_world.vehicle_sound_kind(names.index(c)) for c in rides_food.GIVEN_CARS}), 6)
 
     def test_home_corvette_with_engine_and_electric_option(self):
         d = open_world.new_save()

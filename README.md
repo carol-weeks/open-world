@@ -38,6 +38,10 @@ Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.33.1: a black Pontiac Trans Am
+
+- Everyone now owns a black 1977 Pontiac Firebird Trans Am with gold pinstripes, a gold firebird on the hood, T-tops and a 6.6 litre V8. It is in your Garage; choose it to drive it. It has its own real engine sound.
+
 ## New in 2.33.0: goals, missions, stories, Sona AI food delivery, rooms and visitors
 
 - New tab Goals, Missions and Story (Ctrl+D on the computer): three daily goals every day with rewards, missions with several parts, an achievement board with 26 achievements, and story lines. Follow a built-in story (New in Town, Food Empire, Fresh Start), where some chapters let you choose what happens next, or write your own story chapter by chapter and play it.

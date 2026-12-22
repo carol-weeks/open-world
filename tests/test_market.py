@@ -28,7 +28,8 @@ def lists():
 class MarketTests(unittest.TestCase):
     def test_evs_are_last_with_their_own_sounds(self):
         names = [t[0] for t in ow.TRUCKS]
-        self.assertEqual(names[-len(market.EVS):], [e[1] for e in market.EVS])
+        late = len(ow.rides_food.LATE_FREE_CARS)      # 2.33.1: the Trans Am comes after the EVs
+        self.assertEqual(names[-len(market.EVS) - late:-late], [e[1] for e in market.EVS])
         kinds = set()
         for e in market.EVS:
             k = ow.vehicle_sound_kind(names.index(e[1]))

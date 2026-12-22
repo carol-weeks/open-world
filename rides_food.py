@@ -31,7 +31,15 @@ FREE_CAR_SOUNDS = {"Cadillac DeVille": "veh_cadillac", "Dodge Viper": "veh_viper
                    "1967 Chevy Impala": "veh_impala67", "Chevy Nova": "veh_nova", "Chevy Camaro": "veh_camaro",
                    "1968 Chevy Corvette Stingray": "veh_corvette68"}
 CORVETTE_EV_SOUND = "veh_corvette68_ev"
-GIVEN_CARS = ["Chevy Camaro"] + [c[0] for c in FREE_CARS]
+
+# 2.33.1: a black Pontiac Trans Am for everyone (Josh asked). It comes after the electric vehicles, at the
+# very end of the vehicle list, so every old save keeps its vehicle numbers.
+TRANS_AM = ("1977 Pontiac Trans Am", 1, 52000, 200, 8.0, 80, 16.0, (0.03, 0.03, 0.03),
+            "A black 1977 Pontiac Firebird Trans Am with gold pinstripes, a gold firebird on the hood, "
+            "T-top roof panels and a big 6.6 litre V8.")
+LATE_FREE_CARS = [TRANS_AM]
+FREE_CAR_SOUNDS[TRANS_AM[0]] = "veh_transam"
+GIVEN_CARS = ["Chevy Camaro"] + [c[0] for c in FREE_CARS] + [c[0] for c in LATE_FREE_CARS]
 
 # 2.24.1: a navy blue 1968 Corvette for everyone who buys a home.
 # 2.25.0: it comes with its 427 V8 (Josh changed his mind), and you can convert it to electric and back.
@@ -65,6 +73,14 @@ def extend_vehicles(trucks):
     """Add the free cars at the end of the vehicle list (only once), so old saves keep their numbers."""
     have = {t[0] for t in trucks}
     for car in FREE_CARS + [CORVETTE_68]:
+        if car[0] not in have:
+            trucks.append(car)
+
+
+def extend_late(trucks):
+    """2.33.1: cars added after the electric vehicles, at the very end, only once."""
+    have = {t[0] for t in trucks}
+    for car in LATE_FREE_CARS:
         if car[0] not in have:
             trucks.append(car)
 
