@@ -38,6 +38,12 @@ Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.34.1: crocheting and four more crafts
+
+- Crocheting is now its own craft at the Craft Center, taught by Aunt Lucy: crocheted coasters, a crocheted teddy bear and a granny-square blanket.
+- Knitting with Grandma Rose now ends with a cozy knitted sweater.
+- Four more crafts: embroidery and cross-stitch, macrame, scrapbooking and card making, and origami. Fifteen crafts in all.
+
 ## New in 2.34.0: the Craft Center
 
 - New Craft Center (Ctrl+I on the computer): learn ten crafts, knitting and crochet, woodworking, pottery, painting, jewelry making, sewing, candle making, leatherworking, soap making and quilting, each with its own teacher.

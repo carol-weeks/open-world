@@ -507,7 +507,9 @@ Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board,
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
-New in 2.34.0: the Craft Center (Ctrl+I). Learn ten crafts: knitting and crochet, woodworking, pottery, painting, jewelry making, sewing, candle making, leatherworking, soap making and quilting. Each craft has a teacher and three classes, Beginner, Intermediate and Advanced, done one step at a time with real sounds. Every class you pass lets you make a new project: buy the materials, make it step by step, and it goes on your craft shelf. Sell everything on your shelf at the craft fair.
+New in 2.34.1: crocheting is now its own craft at the Craft Center, with Aunt Lucy: coasters, a crocheted teddy bear and a granny-square blanket. Knitting with Grandma Rose now ends with a cozy sweater. Four more crafts are new too: embroidery and cross-stitch, macrame, scrapbooking and card making, and origami. That makes fifteen crafts.
+
+New in 2.34.0: the Craft Center (Ctrl+I). Learn fifteen crafts: knitting, crocheting, woodworking, pottery, painting, jewelry making, sewing, candle making, leatherworking, soap making, quilting, embroidery and cross-stitch, macrame, scrapbooking and card making, and origami. Each craft has a teacher and three classes, Beginner, Intermediate and Advanced, done one step at a time with real sounds. Every class you pass lets you make a new project: buy the materials, make it step by step, and it goes on your craft shelf. Sell everything on your shelf at the craft fair.
 
 New in 2.33.1: a black 1977 Pontiac Firebird Trans Am for everyone, with gold pinstripes, a gold firebird on the hood, T-tops and a 6.6 litre V8, and its own real engine sound. Find it in your Garage.
 

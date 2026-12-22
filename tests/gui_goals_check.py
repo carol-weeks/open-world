@@ -183,8 +183,8 @@ def run(win):
         # 2.34.0: the Craft Center
         ctrl_key(win, "i")
         check(win.notebook.get_nth_page(win.notebook.get_current_page()) is win.pages["crafts"], "Ctrl+I opens the Craft Center")
-        check(len(rows(win.crafts_list)) == 10, rows(win.crafts_list))
-        win.crafts_list.select_row(win.crafts_list.get_row_at_index(1))     # woodworking
+        check(len(rows(win.crafts_list)) == 15, rows(win.crafts_list))
+        win.crafts_list.select_row(win.crafts_list.get_row_at_index(2))     # woodworking
         pump(0.2)
         win.craft_class()
         check(win.task is not None and win.task_page == "crafts", said[-3:])

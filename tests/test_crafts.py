@@ -21,8 +21,9 @@ class CraftTests(unittest.TestCase):
         return d
 
     def test_every_craft_is_complete(self):
-        self.assertEqual(len(crafts.CRAFTS), 10)
-        self.assertEqual(len({c["id"] for c in crafts.CRAFTS}), 10)
+        self.assertEqual(len(crafts.CRAFTS), 15)
+        self.assertEqual(len({c["id"] for c in crafts.CRAFTS}), 15)
+        self.assertIn("crochet", crafts.CRAFT_BY_ID)
         for c in crafts.CRAFTS:
             self.assertEqual(len(c["projects"]), 3, c["id"])
             self.assertEqual(len(c["classes"]), 3, c["id"])
