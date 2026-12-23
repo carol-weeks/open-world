@@ -67,6 +67,22 @@ DAILY_REWARD = 5000
 DAILY_BONUS = 10000          # for finishing all three
 DAILY_COUNT = 3
 
+# ---------------------------------------------------------------------------
+# 2.38.0: Must Do Today. The same everyday things on the list every day, for everyone.
+# (id, what to do, events that count: any one of them, how many)
+# ---------------------------------------------------------------------------
+MUST_DO = [
+    ("must_reward", "Collect your Daily Streak reward", ["streak"], 1),
+    ("must_eat", "Eat a meal: cook at home, order food or let Sona AI bring one", ["cook", "food_order", "ai_food"], 1),
+    ("must_work", "Go to work: finish a work shift, a task or a gig trip", ["task", "gig"], 1),
+    ("must_exercise", "Get some exercise: work out at the gym or bowl a game", ["gym", "bowl"], 1),
+    ("must_out", "Get out of the house: drive somewhere or take a ride", ["trip", "ride"], 1),
+    ("must_friend", "Spend time with someone: make a new friend or have a friend over", ["friend", "visit"], 1),
+]
+MUST_COUNT = len(MUST_DO)
+MUST_REWARD = 3000
+MUST_BONUS = 15000           # for doing everything on the list
+
 
 def _seed(text):
     """A small number from a date. The phone uses the same sum, so both pick the same goals."""
@@ -371,6 +387,9 @@ def ensure(d):
     for k, v in (("goal_days", 0), ("goal_streak", 0), ("best_goal_streak", 0), ("last_goal_day", ""),
                  ("missions", 0), ("mission_days", 0), ("badges", 0), ("badge_days", 0)):
         st.setdefault(k, v)
+    g.setdefault("musts", {})                 # 2.38.0: {"day", "base", "done": [bool]*MUST_COUNT, "bonus"}
+    for k, v in (("must_days", 0), ("must_streak", 0), ("best_must_streak", 0), ("last_must_day", "")):
+        st.setdefault(k, v)
     st.setdefault("history", [])               # [[day, goals done, missions done, badges]] for the last 7 days
     return g
 
@@ -441,6 +460,7 @@ def roll_day(d, day=None):
     _daily(d, g, day)
     _dmissions(g, day)
     _dach(g, day)
+    _musts(g, day)
     return g
 
 
@@ -819,6 +839,86 @@ def own_story_text(d, sid):
 
 
 # ---------------------------------------------------------------------------
+# 2.38.0: Must Do Today
+# ---------------------------------------------------------------------------
+def _musts(g, day=None):
+    day = day or today()
+    ml = g["musts"]
+    if ml.get("day") != day or len(ml.get("done", [])) != MUST_COUNT:
+        ml.clear()
+        ml.update({"day": day, "base": dict(g["counts"]), "done": [False] * MUST_COUNT, "bonus": False})
+    return ml
+
+
+def _must_have(g, base, events):
+    return sum(_today_count(g, base, e) for e in events)
+
+
+def must_rows(d, day=None):
+    """One line for each thing you must do today, with done or not yet."""
+    g = roll_day(d, day)
+    ml = g["musts"]
+    rows = []
+    for i, (_id, text, events, need) in enumerate(MUST_DO):
+        state = "done" if ml["done"][i] else "not done yet"
+        rows.append(f"{text}: {state}. Reward ${MUST_REWARD:,}.")
+    return rows
+
+
+def must_streak(d, day=None):
+    """Days in a row you did everything on the Must Do list (today, or up to yesterday)."""
+    st = ensure(d)["dstats"]
+    day = day or today()
+    yday = (datetime.date.fromisoformat(day) - datetime.timedelta(days=1)).isoformat()
+    return st["must_streak"] if st["last_must_day"] in (day, yday) else 0
+
+
+def must_info(d, day=None, now=None):
+    g = roll_day(d, day)
+    ml, st = g["musts"], g["dstats"]
+    n = must_streak(d, day)
+    left = MUST_COUNT - sum(ml["done"])
+    head = (f"Must Do Today: {sum(ml['done'])} of {MUST_COUNT} done"
+            + (f", {left} still to do. " if left else ". Everything is done for today, well done! "))
+    return (head + f"These are the same everyday things each day. Each one pays ${MUST_REWARD:,}, and doing all "
+            f"{MUST_COUNT} pays a ${MUST_BONUS:,} bonus. The list starts again in {_time_left(now)}. "
+            f"Must Do streak: {n} day{'s' if n != 1 else ''} in a row with everything done (best {st['best_must_streak']}). "
+            f"Days with everything done: {st['must_days']}.")
+
+
+def must_left_words(d, day=None):
+    """Short words for what is still to do today, for the Hear button."""
+    g = roll_day(d, day)
+    ml = g["musts"]
+    left = [MUST_DO[i][1].split(":")[0] for i in range(MUST_COUNT) if not ml["done"][i]]
+    if not left:
+        return "Everything on today's Must Do list is done."
+    return f"Still to do today: {'; '.join(left)}."
+
+
+def _record_musts(d, g, day):
+    out = []
+    ml = _musts(g, day)
+    for i, (_id, text, events, need) in enumerate(MUST_DO):
+        if not ml["done"][i] and _must_have(g, ml["base"], events) >= need:
+            ml["done"][i] = True
+            _pay(d, g, MUST_REWARD)
+            out.append((f"Must Do done: {text.split(':')[0]}. You earn ${MUST_REWARD:,}.", "chime"))
+    if all(ml["done"]) and not ml["bonus"]:
+        ml["bonus"] = True
+        _pay(d, g, MUST_BONUS)
+        out.append((f"Everything on today's Must Do list is done! Bonus ${MUST_BONUS:,}. The list starts again tomorrow.",
+                    "fanfare"))
+        st = g["dstats"]
+        yday = (datetime.date.fromisoformat(day) - datetime.timedelta(days=1)).isoformat()
+        st["must_streak"] = st["must_streak"] + 1 if st["last_must_day"] == yday else 1
+        st["last_must_day"] = day
+        st["must_days"] += 1
+        st["best_must_streak"] = max(st["best_must_streak"], st["must_streak"])
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Recording progress
 # ---------------------------------------------------------------------------
 def record(d, event, n=1, day=None):
@@ -849,6 +949,8 @@ def record(d, event, n=1, day=None):
         st["last_goal_day"] = day
         st["goal_days"] += 1
         st["best_goal_streak"] = max(st["best_goal_streak"], st["goal_streak"])
+    # 2.38.0: Must Do Today
+    out += _record_musts(d, g, day)
     # 2.36.0: daily missions and daily achievements
     out += _record_daily(d, g, day)
     # the mission

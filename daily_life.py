@@ -973,6 +973,7 @@ TAB_SCENES = {
     "goals": ["page_library", 0.2],
     "bowling": ["page_bowling", 0.26],          # 2.37.0: the Bowling Alley, a real strike recording mixed in
     "dailygoals": ["page_streak", 0.2], "dailymissions": ["page_map", 0.2], "dailyach": ["page_stats", 0.2],   # 2.36.0
+    "mustdo": ["page_streak", 0.2],   # 2.38.0
     "rooms": ["room_hall", 0.3],
     "crafts": ["page_college", 0.2],          # 2.34.0: the Craft Center, a busy classroom              # 2.33.0: Rooms, Front Door and Visitors           # 2.33.0: Goals, Missions and Story, a quiet place to read          # 2.30.0: the Server tab, a quiet computer room
     "vape": ["page_vape", 0.24],              # 2.27.0: the Vape Shop      # 2.24.0: Food Delivery, Uber and Lyft (its own sound since 2.24.1)

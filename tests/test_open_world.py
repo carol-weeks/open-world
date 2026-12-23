@@ -67,8 +67,23 @@ class OpenWorldTests(unittest.TestCase):
                 dev_data = open_world.new_save()
                 dev_data["driver"] = "Josh"
                 open_world.grant_money(dev_data)
-                self.assertGreaterEqual(dev_data["money"], 2365946)
+                self.assertGreaterEqual(dev_data["money"], 800_000_000)
                 self.assertTrue(dev_data["grant"])
+                self.assertEqual(open_world.grant_money(dev_data), "")          # only once
+
+                # 2.38.0: a developer who already had a game going gets $800,000,000 once too
+                old_dev = open_world.new_save()
+                old_dev["driver"] = "Carol Weeks"
+                old_dev["grant"] = True
+                old_dev["money"] = 1000
+                self.assertIn("800,000,000", open_world.grant_money(old_dev))
+                self.assertEqual(old_dev["money"], 800_001_000)
+                open_world.grant_money(old_dev)
+                self.assertEqual(old_dev["money"], 800_001_000)
+                given = open_world.new_save()
+                given["driver"] = "Alex"
+                given["grant"] = True
+                self.assertEqual(open_world.grant_money(given), "")
             finally:
                 open_world.DATA_DIR = old_data_dir
                 open_world.SAVE_FILE = old_save

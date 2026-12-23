@@ -270,6 +270,14 @@ def run(win):
         check("Goal streak" in win.dgoals_info.get_text(), win.dgoals_info.get_text())
         check(len(rows(win.dmissions_list)) == 3, rows(win.dmissions_list))
         check(len(rows(win.dach_list)) == 4, rows(win.dach_list))
+        # 2.38.0: Must Do Today
+        ctrl_shift_key(win, "D")
+        check(win.notebook.get_nth_page(win.notebook.get_current_page()) is win.pages["mustdo"], "Ctrl+Shift+D opens mustdo")
+        check(len(rows(win.must_list)) == 6, rows(win.must_list))
+        check("Must Do streak" in win.must_info.get_text(), win.must_info.get_text())
+        win.track("streak")
+        pump(3)
+        check(win.data["goals"]["musts"]["done"][0] and "done." in rows(win.must_list)[0], rows(win.must_list))
         g = win.data["goals"]
         dm = g["dmissions"]
         m = ow.goals_story.DAILY_MISSION_POOL[dm["picks"][0]]
@@ -295,6 +303,7 @@ def run(win):
         walk(win.pages["dailygoals"])
         walk(win.pages["dailymissions"])
         walk(win.pages["dailyach"])
+        walk(win.pages["mustdo"])
         walk(win.pages["delivery"])
         walk(win.pages["rooms"])
         walk(win.pages["crafts"])
