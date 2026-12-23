@@ -508,9 +508,12 @@ Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board,
 Ctrl+Shift+G: Daily Goals: today's three goals, your goal streak and the last 7 days.
 Ctrl+Shift+M: Daily Missions: three new missions every day, all running at once.
 Ctrl+Shift+A: Daily Achievements: four new achievements to earn every day.
+Ctrl+Shift+D: Must Do Today: the everyday things you must do each day, the same list every day, with a reward for each and a streak.
 Ctrl+Shift+B: Bowling Alley: bowl ten frames alone or against a friend, play pinball and laser tag, sing karaoke and visit the snack bar. On that tab: 1 to 6 aim, S, M or H rolls soft, medium or hard, N starts a game, R tells the score. Arrows flip the pinball flippers or fire in laser tag.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.38.0: a new tab, Must Do Today (Ctrl+Shift+D). It lists the everyday things you must do each day, the same six every day: collect your Daily Streak reward, eat a meal, go to work, get some exercise, get out of the house and spend time with someone. Each one pays $3,000, doing all six pays a $15,000 bonus, and your Must Do streak counts the days in a row you did everything. The Hear what is left button says what you still have to do today. Also new: every developer of the game gets $800,000,000, once, also when they already had a game going.
 
 New in 2.37.0: the Bowling Alley tab (Ctrl+Shift+B). Bowl ten frames with real ten-pin scoring, by yourself or against a friend or one of the regulars. Choose where to aim with 1 to 6 (4 is the pocket, the best spot for strikes) and roll soft, medium or hard with S, M or H. After your first ball the game tells you which pins are still standing and where to aim for the spare. You hear the ball roll down the lane and the pins crash, from a real bowling alley recording, and the crowd cheers your strikes and spares. Buy your own shoes and ball at the pro shop. Also at the alley: a pinball machine, a laser tag arena where you listen for the other team and fire that way, karaoke night, and a snack bar with popcorn, nachos, pizza and slushies.
 
@@ -1630,21 +1633,26 @@ row:selected, row:focus { background-color: #0000aa; }
 # Money every player starts with ($50,000 minimum). The makers of the game get more.
 STARTING_MONEY = 50000
 DEVELOPERS = ("josh", "joshua", "carol", "chase", "kevin")
-DEVELOPER_MONEY, PLAYER_MONEY = 2365946, 50467.49
+DEVELOPER_MONEY, PLAYER_MONEY = 800_000_000, 50467.49
+# 2.38.0: every developer gets $800,000,000 once, also when they already had a game going.
+DEV_GRANT_FLAG = "dev_grant_800m"
 
 
 def grant_money(d):
-    if not d["driver"].strip() or d.get("grant"):
+    if not d["driver"].strip():
         return ""
     dev = d["driver"].split()[0].lower() in DEVELOPERS
     if dev:
+        if d.get(DEV_GRANT_FLAG):
+            return ""
         d["money"] += DEVELOPER_MONEY
-    else:
-        topup = max(0.0, round(PLAYER_MONEY - d["money"], 2)) if d["money"] >= STARTING_MONEY else PLAYER_MONEY
-        d["money"] = round(d["money"] + topup, 2)
+        d["grant"] = d[DEV_GRANT_FLAG] = True
+        return f"You are a developer of this game, so you were given ${DEVELOPER_MONEY:,}. "
+    if d.get("grant"):
+        return ""
+    topup = max(0.0, round(PLAYER_MONEY - d["money"], 2)) if d["money"] >= STARTING_MONEY else PLAYER_MONEY
+    d["money"] = round(d["money"] + topup, 2)
     d["grant"] = True
-    if dev:
-        return "You are a developer of this game, so you were given $2,365,946. "
     return "You were given $50,467.49 to spend. "
 
 
@@ -8413,6 +8421,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("streak", "Daily Strea_k", self.build_streak),
             ("goals", "Goals, Missions and Story (Ctrl+D)", self.build_goals),
             ("dailygoals", "Daily Goals (Ctrl+Shift+G)", self.build_daily_goals),
+            ("mustdo", "Must Do Today (Ctrl+Shift+D)", self.build_must_do),
             ("dailymissions", "Daily Missions (Ctrl+Shift+M)", self.build_daily_missions),
             ("dailyach", "Daily Achievements (Ctrl+Shift+A)", self.build_daily_ach),
             ("pregnancy", "Pregnanc_y", self.build_pregnancy),
@@ -12800,6 +12809,17 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.dgoals_hist = self._list(box, "The last 7 days", "Goals, daily missions and daily achievements done each day", 150)
         return sc_win
 
+    def build_must_do(self):
+        """2.38.0: Must Do Today, the everyday things you must do each day."""
+        sc_win, box = self._page_box("must_title", "must_info")
+        self._heading(box, "Things you must do today (the same list every day):")
+        self.must_list = self._list(box, "Must Do Today", "Everyday things you must do today and which are done", 150)
+        self._button_row(box, [("Hear what is left", "Say what you still have to do today",
+                                lambda: self.say(goals_story.must_left_words(self.data))),
+                               ("Hear the whole list", "Read every thing on today's Must Do list out loud",
+                                lambda: self.say(" ".join(goals_story.must_rows(self.data))))])
+        return sc_win
+
     def build_daily_missions(self):
         sc_win, box = self._page_box("dmissions_title", "dmissions_info")
         self._heading(box, "Today's missions (all three run at once):")
@@ -12824,6 +12844,10 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.dgoals_info.set_text(goals_story.daily_goals_info(self.data))
         self._fill_list(self.dgoals_list, [t for t, _d in goals_story.daily_rows(self.data)])
         self._fill_list(self.dgoals_hist, goals_story.history_rows(self.data))
+        if hasattr(self, "must_title"):
+            self.must_title.set_text(f"Must Do Today  -  {cash}")
+            self.must_info.set_text(goals_story.must_info(self.data))
+            self._fill_list(self.must_list, goals_story.must_rows(self.data))
         self.dmissions_title.set_text(f"Daily Missions  -  {cash}")
         self.dmissions_info.set_text(goals_story.daily_missions_info(self.data))
         self._fill_list(self.dmissions_list, goals_story.daily_mission_rows(self.data))
@@ -14522,11 +14546,12 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             self.say_clock()
             return True
         shift = bool(ev.state & Gdk.ModifierType.SHIFT_MASK)
-        if ctrl and shift and k in (Gdk.KEY_g, Gdk.KEY_G, Gdk.KEY_m, Gdk.KEY_M, Gdk.KEY_a, Gdk.KEY_A, Gdk.KEY_b, Gdk.KEY_B):
+        if ctrl and shift and k in (Gdk.KEY_g, Gdk.KEY_G, Gdk.KEY_m, Gdk.KEY_M, Gdk.KEY_a, Gdk.KEY_A, Gdk.KEY_b, Gdk.KEY_B,
+                                    Gdk.KEY_d, Gdk.KEY_D):
             # 2.36.0: Ctrl+Shift+G Daily Goals, Ctrl+Shift+M Daily Missions, Ctrl+Shift+A Daily Achievements
-            # 2.37.0: Ctrl+Shift+B Bowling Alley
+            # 2.37.0: Ctrl+Shift+B Bowling Alley; 2.38.0: Ctrl+Shift+D Must Do Today
             tab = {"g": "dailygoals", "m": "dailymissions", "a": "dailyach",
-                   "b": "bowling"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
+                   "b": "bowling", "d": "mustdo"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
             self.notebook.set_current_page(self.notebook.page_num(self.pages[tab]))
             return True
         if ctrl and k in (Gdk.KEY_o, Gdk.KEY_O):
