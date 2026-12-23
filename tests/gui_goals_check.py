@@ -228,6 +228,30 @@ def run(win):
             ev.state = 0
             win._task_key(None, ev)
         check(win._daily()["hunger"] > hunger and heard(said, "leftovers"), said[-3:])
+        # 2.35.1: Social Butterfly counts every new friend, not only requests you accept
+        win.goals_missions.select_row(win.goals_missions.get_row_at_index(
+            [m["id"] for m in ow.goals_story.MISSIONS].index("social_butterfly")))
+        win.goals_start_mission()
+        n = win.data["goals"]["counts"]["friend"]
+        win.data["friend_requests"]["sent"].append("Kevin")
+        win.accept_sent_request("Kevin", quiet=True)
+        check(win.data["goals"]["counts"]["friend"] == n + 1, "a friend who accepts your request counts")
+        win.data["friend_requests"]["sent"].append("Chase")
+        win._server_friend_news("Chase", "accept")
+        check(win.data["goals"]["counts"]["friend"] == n + 2, "a server friend who accepts counts")
+        check("social_butterfly" in win.data["goals"]["missions_done"], "Social Butterfly finished")
+        # 2.35.1: Road Warrior counts the quick drive too
+        win.goals_missions.select_row(win.goals_missions.get_row_at_index(
+            [m["id"] for m in ow.goals_story.MISSIONS].index("road_warrior")))
+        win.goals_start_mission()
+        win.data["fuel"] = 200
+        win._daily()["commute"].update({"place": "home", "stage": "running"})
+        win.dest_combo.set_active([k for k, _n in ow.daily_life.DESTINATIONS].index("gym"))
+        n = win.data["goals"]["counts"]["trip"]
+        check(win.start_commute(True), said[-2:])
+        pump(7.5)
+        check(win.data["goals"]["counts"]["trip"] == n + 1, f"quick drive counted: {said[-3:]}")
+        check("3 drives (1 done)" in win.goals_mission_label.get_text(), win.goals_mission_label.get_text())
         # every control on the Goals tab has a name for the screen reader
         unnamed = []
 

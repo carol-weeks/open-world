@@ -38,6 +38,12 @@ Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.35.1: missions fixed
+
+- Road Warrior: the Quick drive now counts as a drive. Before, only the full drive counted.
+- Social Butterfly: every new friend now counts, also friends who accept your request and friends you add yourself. Before, only requests you accepted counted, so the mission could get stuck.
+- Healthy Life on the phone: a cooking class or a dish now counts once, not twice.
+
 ## New in 2.35.0: cooking classes in the Kitchen
 
 - The Kitchen tab (Alt+X on the computer) has cooking classes: Baking with Chef Marie, Italian Cooking with Chef Marco, Grilling and Barbecue with Pitmaster Earl, Mexican Cooking with Chef Lupe and Asian Cooking with Chef Lin.

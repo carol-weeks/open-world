@@ -507,6 +507,8 @@ Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board,
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
 
+New in 2.35.1: missions fixed. Road Warrior now counts the Quick drive, not only the full drive. Social Butterfly now counts every new friend: friends who accept your request and friends you add, not only requests you accept. On the phone, a cooking class or dish now counts once for Healthy Life instead of twice.
+
 New in 2.35.0: cooking classes on the Kitchen tab (Alt+X). Learn five cuisines from real chefs: Baking with Chef Marie, Italian Cooking with Chef Marco, Grilling and Barbecue with Pitmaster Earl, Mexican Cooking with Chef Lupe and Asian Cooking with Chef Lin. Each has three classes, Beginner, Intermediate and Advanced, cooked along one step at a time with real kitchen sounds. Every class you pass adds a dish you can cook any time: buy the ingredients, cook it step by step, eat a plate, and the leftovers go in your fridge.
 
 New in 2.34.1: crocheting is now its own craft at the Craft Center, with Aunt Lucy: coasters, a crocheted teddy bear and a granny-square blanket. Knitting with Grandma Rose now ends with a cozy sweater. Four more crafts are new too: embroidery and cross-stitch, macrame, scrapbooking and card making, and origami. That makes fifteen crafts.
@@ -5655,7 +5657,7 @@ class DailyLifePages:
                 self.sound.later(6500, lambda: self.sound.engine(0, 0, False, kind))
                 self.sound.later(6600, self.sound.air_brake)
             self.say(f"You pull out and drive {km:.1f} km to {job['to']}.")
-            GLib.timeout_add(6800, lambda: (self._arrive(job, 0, 0) and False))
+            GLib.timeout_add(6800, lambda: (self.track("trip"), self._arrive(job, 0, 0)) and False)
             return True
         self.trip = Trip(job, self.truck_stats(), self.data["settings"], self.data["fuel"])
         self.trip.rain = False if random.random() < 0.7 else self.trip.rain
@@ -8136,6 +8138,7 @@ class ServerPages:
                 self.accept_sent_request(name)
             elif name not in friends:
                 friends.append(name)
+                self.track("friend")
                 self.notify(f"You and {name} are now friends.", "friend_accept")
         elif action == "decline":
             if name in fr["sent"]:
@@ -11001,6 +11004,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         if p["name"] in self.data["friends"]:
             return self.say(f"You and {p['name']} are already friends!")
         self.data["friends"].append(p["name"])
+        self.track("friend")
         if self.snd():
             self.sound.chime()
         self.save()
@@ -12702,6 +12706,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         fr["sent"].remove(name)
         if name not in self.data["friends"]:
             self.data["friends"].append(name)
+            self.track("friend")
         self.notify(f"{name} accepted your friend request! You are now friends.", None if quiet else "friend_accept")
         self.save()
         self.refresh_friends()
