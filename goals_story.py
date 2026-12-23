@@ -28,6 +28,7 @@ EVENTS = [
     ("streak", "Collect your Daily Streak reward", "daily reward", "daily rewards"),
     ("visit", "Have a friend over at your home", "friend visit", "friend visits"),
     ("craft", "Pass a craft class or make a craft", "craft class or project", "craft classes or projects"),
+    ("bowl", "Bowl a game at the Bowling Alley", "game of bowling", "games of bowling"),
     ("daily_goal", "Finish a daily goal", "daily goal", "daily goals"),
     ("mission", "Finish a mission", "mission", "missions"),
     ("daily_mission", "Finish a daily mission", "daily mission", "daily missions"),
@@ -174,7 +175,7 @@ DAILY_ACH_COUNT = 4
 DAILY_ACH_BONUS = 15000          # for earning all four on the same day
 DAILY_ACH_SALT = "|badges"
 VARIETY_EVENTS = ["food_order", "ai_food", "ride", "gig", "task", "trip", "buy", "cook", "gym", "friend",
-                  "streak", "visit", "craft"]
+                  "streak", "visit", "craft", "bowl"]
 
 
 def daily_ach_picks(day):
@@ -244,6 +245,8 @@ ACHIEVEMENTS = [
     ("friendly", "Friendly", "Make 3 new friends.", "count", "friend", 3, 5000),
     ("crafty", "Crafty", "Pass 3 craft classes or make 3 crafts.", "count", "craft", 3, 5000),
     ("artisan", "Artisan", "Pass 15 craft classes or make 15 crafts.", "count", "craft", 15, 25000),
+    ("bowler", "Bowler", "Bowl your first game at the Bowling Alley.", "count", "bowl", 1, 2000),
+    ("kingpin", "Kingpin", "Bowl 10 games.", "count", "bowl", 10, 10000),
     ("host", "Host with the Most", "Have friends over at your home 5 times.", "count", "visit", 5, 10000),
     ("loyal", "Loyal Player", "Collect your Daily Streak reward 7 times.", "count", "streak", 7, 20000),
     ("goal_setter", "Goal Setter", "Finish your first daily goal.", "count", "daily_goal", 1, 1000),

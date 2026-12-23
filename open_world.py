@@ -64,6 +64,7 @@ import vape_shop  # noqa: E402
 import goals_story  # noqa: E402
 import home_visits  # noqa: E402
 import crafts  # noqa: E402
+import bowling  # noqa: E402  2.37.0: the Bowling Alley
 import cafe_market  # noqa: E402
 import cleaning_jobs  # noqa: E402
 import shop_jobs  # noqa: E402
@@ -507,8 +508,11 @@ Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board,
 Ctrl+Shift+G: Daily Goals: today's three goals, your goal streak and the last 7 days.
 Ctrl+Shift+M: Daily Missions: three new missions every day, all running at once.
 Ctrl+Shift+A: Daily Achievements: four new achievements to earn every day.
+Ctrl+Shift+B: Bowling Alley: bowl ten frames alone or against a friend, play pinball and laser tag, sing karaoke and visit the snack bar. On that tab: 1 to 6 aim, S, M or H rolls soft, medium or hard, N starts a game, R tells the score. Arrows flip the pinball flippers or fire in laser tag.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.37.0: the Bowling Alley tab (Ctrl+Shift+B). Bowl ten frames with real ten-pin scoring, by yourself or against a friend or one of the regulars. Choose where to aim with 1 to 6 (4 is the pocket, the best spot for strikes) and roll soft, medium or hard with S, M or H. After your first ball the game tells you which pins are still standing and where to aim for the spare. You hear the ball roll down the lane and the pins crash, from a real bowling alley recording, and the crowd cheers your strikes and spares. Buy your own shoes and ball at the pro shop. Also at the alley: a pinball machine, a laser tag arena where you listen for the other team and fire that way, karaoke night, and a snack bar with popcorn, nachos, pizza and slushies.
 
 New in 2.36.0: three new tabs. Daily Goals (Ctrl+Shift+G) shows today's three goals, your goal streak (days in a row with every goal done) and the last 7 days. Daily Missions (Ctrl+Shift+M) gives you three new missions every day; they all run at once, so just play, and finishing all three pays a $25,000 bonus. Daily Achievements (Ctrl+Shift+A) gives you four new achievements to earn every day, such as Gym Hero or Jack of All Trades; earning all four pays a $15,000 bonus. Everything starts over at midnight. Also fixed: the first thing you did after midnight did not count for that day's goals.
 
@@ -8416,6 +8420,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("pets", "Pets, Shelter & _Vet", self.build_pets),
             ("classes", "Classes: A_rchery and College", self.build_classes),
             ("crafts", "Craft Center: Learn Crafts (Ctrl+I)", self.build_crafts),
+            ("bowling", "Bowling Alley (Ctrl+Shift+B)", self.build_bowling),
             ("journal", "Daily Journal and Life (_Q)", self.build_journal),
             ("family", "Family and Joint Banking (_7)", self.build_family),
             ("children", "Children (Ctrl+K)", self.build_children),
@@ -11963,6 +11968,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.refresh_goals()
         self.refresh_rooms()
         self.refresh_crafts()
+        self.refresh_bowling()
         self.refresh_pregnancy()
         self.refresh_build()
         self.refresh_pets()
@@ -12511,6 +12517,277 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self._heading(box, "Achievement board:")
         self.goals_ach = self._list(box, "Achievement board", "Every achievement, unlocked or locked, with its reward", 220)
         return sc_win
+
+    # ---- 2.37.0: the Bowling Alley ---------------------------------------------------
+    BOWL_SOUNDS = {"strike": "bowl_strike", "many": "bowl_hit_many", "few": "bowl_hit_few", "gutter": "bowl_gutter"}
+    BOWL_ROLL_MS = 2300          # the ball reaches the pins about here in the sounds
+
+    def build_bowling(self):
+        sc_win, box = self._page_box("bowl_title", "bowl_info")
+        self._heading(box, "Bowling lanes:")
+        self.bowl_rival_combo, _ = self._combo(box, "Bowl a_gainst:", ["By myself"] + [n for n, _s in bowling.rivals(self.data)],
+                                               "Bowl by yourself, or against a friend or one of the regulars")
+        self._button_row(box, [
+            ("Bowl a game (N)", f"Pay ${bowling.LANE_FEE} for a lane and start ten frames", self.bowl_start),
+            ("Quit game", "Stop bowling this game", self.bowl_quit),
+            ("Hear the score (R)", "Hear the frame, the pins standing and the score", lambda: self.say(bowling.game_status(self.data)))])
+        self.bowl_status = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        self.bowl_status.get_style_context().add_class("hud")
+        name_widget(self.bowl_status, "Your lane", "The frame, the pins standing and the score")
+        box.pack_start(self.bowl_status, False, False, 0)
+        self._heading(box, "Where to aim (keys 1 to 6):")
+        self._button_row(box, [(f"{i + 1}: {words}", "Aim here", lambda i=i: self.bowl_aim(i))
+                               for i, (words, _x) in enumerate(bowling.AIMS)])
+        self._heading(box, "Roll the ball:")
+        self._button_row(box, [("Soft roll (S)", "Roll gently: it goes where you aim, but hits softly", lambda: self.bowl_roll(0)),
+                               ("Medium roll (M)", "A normal roll", lambda: self.bowl_roll(1)),
+                               ("Hard roll (H)", "Throw hard: more pins fly, but it wanders more", lambda: self.bowl_roll(2))])
+        self.bowl_sheet = self._list(box, "Score sheet", "Every frame you bowled and your total", 150)
+        self._heading(box, "Pro shop:")
+        self._button_row(box, [
+            (f"Buy bowling shoes (${bowling.OWN_SHOES_PRICE})", "Your own shoes: no more rental fee", lambda: self.bowl_shop("shoes")),
+            (f"Buy your own ball (${bowling.OWN_BALL_PRICE})", "A ball drilled for your hand goes where you aim more often",
+             lambda: self.bowl_shop("ball"))])
+        self._heading(box, "Pinball machine (Left and Right arrows flip, Down arrow flips both):")
+        self._button_row(box, [(f"Play pinball (${bowling.PINBALL_PRICE})", "Three balls. Flip the flipper the ball comes to", self.pinball_start),
+                               ("Left flipper", "Flip the left flipper", lambda: self.pinball_flip(0)),
+                               ("Right flipper", "Flip the right flipper", lambda: self.pinball_flip(1)),
+                               ("Both flippers", "Flip both flippers", lambda: self.pinball_flip(2))])
+        self._heading(box, "Laser tag arena (Left arrow, Up arrow and Right arrow fire):")
+        self._button_row(box, [(f"Play laser tag (${bowling.LASER_PRICE})", "Ten rounds in the dark. Listen and fire that way", self.laser_start),
+                               ("Fire left", "Fire your blaster to the left", lambda: self.laser_fire(0)),
+                               ("Fire ahead", "Fire straight ahead", lambda: self.laser_fire(1)),
+                               ("Fire right", "Fire to the right", lambda: self.laser_fire(2))])
+        self._heading(box, "Karaoke night:")
+        self.karaoke_combo, _ = self._combo(box, "S_ong:", [f"{n} ({k})" for n, k in bowling.SONGS], "Choose a song to sing")
+        self._button_row(box, [(f"Sing karaoke (${bowling.KARAOKE_PRICE})", "Take the stage and sing the song step by step",
+                                self.karaoke_start)])
+        self._task_area(box, "bowling", "Karaoke in progress")
+        self._heading(box, "Snack bar:")
+        self.snack_list = self._list(box, "Snack bar", "Choose a snack, then press Enter or Buy", 150, self.snack_buy)
+        self._button_row(box, [("Buy", "Buy the chosen snack", self.snack_buy)])
+        self.connect("key-press-event", self._bowl_key)
+        return sc_win
+
+    def refresh_bowling(self):
+        if not hasattr(self, "bowl_title"):
+            return
+        b = bowling.ensure(self.data)
+        self.bowl_title.set_text(f"Bowling Alley  -  {money(self.data['money'])}")
+        self.bowl_info.set_text("Twelve lanes, a pinball machine, a laser tag arena, karaoke on the little stage and a snack bar. "
+                                + bowling.summary(self.data)
+                                + f" Pinball high score: {b['pinball_best']:,}. Laser tag best: {b['laser_best']} tags.")
+        self.bowl_status.set_text(bowling.game_status(self.data) + f" Aiming at {getattr(self, '_bowl_aim', bowling.POCKET) + 1}.")
+        self._fill_list(self.bowl_sheet, bowling.score_rows(self.data) or ["No game yet."])
+        self._fill_list(self.snack_list, bowling.snack_rows())
+        names = ["By myself"] + [n for n, _s in bowling.rivals(self.data)]
+        model = self.bowl_rival_combo.get_model()
+        if model is not None and len(model) != len(names):
+            act = max(0, self.bowl_rival_combo.get_active())
+            self.bowl_rival_combo.remove_all()
+            for n in names:
+                self.bowl_rival_combo.append_text(n)
+            self.bowl_rival_combo.set_active(min(act, len(names) - 1))
+
+    def _on_bowling_tab(self):
+        return self.notebook.get_current_page() == self.notebook.page_num(self.pages["bowling"])
+
+    def _bowl_key(self, _w, ev):
+        if not self._on_bowling_tab() or ev.state & (Gdk.ModifierType.MOD1_MASK | Gdk.ModifierType.CONTROL_MASK):
+            return False
+        if self._task_owns_keys() or isinstance(self.get_focus(), Gtk.Entry):
+            return False
+        k = Gdk.keyval_to_lower(ev.keyval)
+        b = bowling.ensure(self.data)
+        if b["pinball"] and k in (Gdk.KEY_Left, Gdk.KEY_Right, Gdk.KEY_Down):
+            self.pinball_flip({Gdk.KEY_Left: 0, Gdk.KEY_Right: 1, Gdk.KEY_Down: 2}[k])
+            return True
+        if b["laser"] and k in (Gdk.KEY_Left, Gdk.KEY_Up, Gdk.KEY_Right):
+            self.laser_fire({Gdk.KEY_Left: 0, Gdk.KEY_Up: 1, Gdk.KEY_Right: 2}[k])
+            return True
+        digits = {getattr(Gdk, f"KEY_{n}"): n - 1 for n in range(1, 7)}
+        digits.update({getattr(Gdk, f"KEY_KP_{n}"): n - 1 for n in range(1, 7)})
+        if b["game"] and k in digits:
+            self.bowl_aim(digits[k])
+            return True
+        if b["game"] and k in (Gdk.KEY_s, Gdk.KEY_m, Gdk.KEY_h):
+            self.bowl_roll({Gdk.KEY_s: 0, Gdk.KEY_m: 1, Gdk.KEY_h: 2}[k])
+            return True
+        if k == Gdk.KEY_n and not b["game"]:
+            self.bowl_start()
+            return True
+        if k == Gdk.KEY_r and b["game"]:
+            self.say(bowling.game_status(self.data))
+            return True
+        return False
+
+    def bowl_start(self):
+        i = self.bowl_rival_combo.get_active()
+        rivals = bowling.rivals(self.data)
+        rival = rivals[i - 1] if 0 < i <= len(rivals) else None
+        ok, msg = bowling.start_game(self.data, rival)
+        if ok:
+            self._bowl_aim = bowling.POCKET
+            self._bowl_busy = False
+            if self.snd():
+                self.sound.effect_named("register_beep", 0.5)
+            self.save()
+            self.refresh_bowling()
+            self.refresh_topbar()
+        return self.say(msg)
+
+    def bowl_quit(self):
+        ok, msg = bowling.quit_game(self.data)
+        if ok:
+            self.save()
+            self.refresh_bowling()
+        return self.say(msg)
+
+    def bowl_aim(self, i):
+        self._bowl_aim = i
+        if self.snd():
+            self.sound.effect_named("menu_click", 0.4, pan=max(-1.0, min(1.0, bowling.AIMS[i][1] / 1.5)))
+        self.refresh_bowling()
+        return self.say(f"Aim {i + 1}: {bowling.AIMS[i][0]}.")
+
+    def bowl_roll(self, power):
+        if getattr(self, "_bowl_busy", False):
+            return self.say("The ball is still rolling.")
+        if not bowling.ensure(self.data)["game"]:
+            return self.say("Start a game first: press Bowl a game.")
+        aim = getattr(self, "_bowl_aim", bowling.POCKET)
+        ok, msg, info = bowling.roll(self.data, aim, power)
+        if not ok:
+            return self.say(msg)
+        self._bowl_busy = True
+        self.save()
+        if self.snd():
+            self.sound.effect_named(self.BOWL_SOUNDS[info["sound"]], 0.8,
+                                    pan=max(-1.0, min(1.0, bowling.AIMS[aim][1] / 2)))
+            if info["cheer"]:
+                self.sound.later(self.BOWL_ROLL_MS + 700, lambda: self.sound.effect_named("bowl_cheer", 0.5))
+        self.say(f"You roll the ball {bowling.POWERS[power][0].lower()}ly toward {bowling.AIMS[aim][0].lower()}.", urgent=False)
+
+        def land():
+            self._bowl_busy = False
+            if info.get("over"):
+                self.track("bowl")
+            st = bowling.ensure(self.data)["game"]
+            if st:
+                self._bowl_aim = bowling.best_aim(st["standing"], len(st["standing"]) == 10)
+            self.refresh_bowling()
+            self.refresh_topbar()
+            self.say(msg)
+        self._later(self.BOWL_ROLL_MS if self.snd() else 50, land)
+        return True
+
+    def bowl_shop(self, what):
+        ok, msg = bowling.buy_pro_shop(self.data, what)
+        if ok:
+            if self.snd():
+                self.sound.effect_named("shopping_bag", 0.6)
+            self.save()
+            self.refresh_bowling()
+            self.refresh_topbar()
+        return self.say(msg)
+
+    def _bowl_scene(self):
+        if self.snd() and self._on_bowling_tab():
+            self.sound.scene("page_bowling", 0.24, loop=True)
+
+    def pinball_start(self):
+        if bowling.ensure(self.data)["laser"]:
+            return self.say("Finish your laser tag game first.")
+        ok, msg = bowling.start_pinball(self.data)
+        if ok:
+            if self.snd():
+                self.sound.effect_named("arcade_coin", 0.6)
+                self.sound.scene("pinball_play", 0.3, loop=True)
+            self.save()
+            self.refresh_bowling()
+        return self.say(msg)
+
+    def pinball_flip(self, choice):
+        ok, msg, info = bowling.flip(self.data, choice)
+        if not ok:
+            return self.say(msg)
+        if self.snd():
+            self.sound.effect_named("arcade_hit" if info.get("hit") else "arcade_miss", 0.6, pan=(-0.6, 0.6, 0.0)[choice])
+            if info.get("replay"):
+                self.sound.later(500, lambda: self.sound.effect_named("pinball_freegame", 0.8))
+        if info.get("over"):
+            self._bowl_scene()
+        self.save()
+        self.refresh_bowling()
+        return self.say(msg)
+
+    def laser_start(self):
+        if bowling.ensure(self.data)["pinball"]:
+            return self.say("Finish your pinball game first.")
+        ok, msg = bowling.start_laser(self.data)
+        if ok:
+            self.save()
+            self.refresh_bowling()
+            self._laser_cue()
+        return self.say(msg)
+
+    def _laser_cue(self):
+        lz = bowling.ensure(self.data)["laser"]
+        if lz and self.snd():
+            pan = (-0.9, 0.0, 0.9)[lz["spot"]]
+            self.sound.later(400, lambda: self.sound.effect_named("footstep_3", 0.7, pan=pan))
+            self.sound.later(800, lambda: self.sound.effect_named("footstep_4", 0.7, pan=pan))
+
+    def laser_fire(self, choice):
+        ok, msg, info = bowling.fire(self.data, choice)
+        if not ok:
+            return self.say(msg)
+        if self.snd():
+            pan = (-0.8, 0.0, 0.8)[choice]
+            self.sound.effect_named("laser_blast", 0.7, pan=pan)
+            if info.get("tag"):
+                self.sound.later(350, lambda: self.sound.effect_named("arcade_hit", 0.6, pan=pan))
+            if info.get("hit"):
+                self.sound.later(450, lambda: self.sound.effect_named("laser_blast_2", 0.7))
+            if info.get("won"):
+                self.sound.later(900, self.sound.fanfare)
+        self.save()
+        self.refresh_bowling()
+        self.say(msg)
+        self._laser_cue()
+        return True
+
+    def karaoke_start(self):
+        if getattr(self, "task", None) is not None:
+            return self.say("Finish what you are doing first, or press Escape to stop it.")
+        idx = max(0, self.karaoke_combo.get_active())
+        ok, msg, title, steps = bowling.start_karaoke(self.data, idx)
+        if not ok:
+            return self.say(msg)
+        if self.snd():
+            self.sound.effect_named("bar_crowd", 0.4)
+
+        def done(_t, idx=idx):
+            text = bowling.finish_karaoke(self.data, idx)
+            self.refresh_bowling()
+            return text
+        self.save()
+        self.refresh_bowling()
+        self._start_task("bowling", daily_life.new_task("bowling", "karaoke", title, steps), done, intro=msg)
+        return True
+
+    def snack_buy(self):
+        row = self.snack_list.get_selected_row()
+        if row is None:
+            return self.say("Choose something from the snack bar first.")
+        ok, msg, sound = bowling.buy_snack(self.data, row.get_index(), self._daily())
+        if ok:
+            if self.snd() and sound:
+                self.sound.effect_named(sound, 0.6)
+            self.save()
+            self.refresh_bowling()
+            self.refresh_topbar()
+        return self.say(msg)
 
     # ---- 2.36.0: Daily Goals, Daily Missions and Daily Achievements tabs ---------
     def build_daily_goals(self):
@@ -14245,9 +14522,11 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             self.say_clock()
             return True
         shift = bool(ev.state & Gdk.ModifierType.SHIFT_MASK)
-        if ctrl and shift and k in (Gdk.KEY_g, Gdk.KEY_G, Gdk.KEY_m, Gdk.KEY_M, Gdk.KEY_a, Gdk.KEY_A):
+        if ctrl and shift and k in (Gdk.KEY_g, Gdk.KEY_G, Gdk.KEY_m, Gdk.KEY_M, Gdk.KEY_a, Gdk.KEY_A, Gdk.KEY_b, Gdk.KEY_B):
             # 2.36.0: Ctrl+Shift+G Daily Goals, Ctrl+Shift+M Daily Missions, Ctrl+Shift+A Daily Achievements
-            tab = {"g": "dailygoals", "m": "dailymissions", "a": "dailyach"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
+            # 2.37.0: Ctrl+Shift+B Bowling Alley
+            tab = {"g": "dailygoals", "m": "dailymissions", "a": "dailyach",
+                   "b": "bowling"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
             self.notebook.set_current_page(self.notebook.page_num(self.pages[tab]))
             return True
         if ctrl and k in (Gdk.KEY_o, Gdk.KEY_O):

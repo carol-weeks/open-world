@@ -383,3 +383,20 @@ Real recordings from BigSoundBank.com by Joseph Sardin (CC0 1.0), uncompressed 4
 Real recordings from BigSoundBank.com by Joseph Sardin (CC0 1.0), uncompressed 48000 Hz 24-bit stereo WAV:
 - `craft_sew`: #1115 Sewing machine, slow speed. `craft_scissors`: #0008 Scissors.
 - `craft_match`: #1271 Match 2. `craft_sand`: #1119 Grinder, sanding. `craft_anvil`: #3589 Anvil 1.
+
+## 2.37.0: the Bowling Alley
+
+- `bowl_strike`, `bowl_hit_many`, `bowl_hit_few` (the pins): "Perfect Strike.wav" by Neoheurist, Wikimedia Commons,
+  CC BY-SA 3.0 (https://commons.wikimedia.org/wiki/File:Perfect_Strike.wav). A Brunswick ball knocking over ten
+  Brunswick pins on a wooden lane at Blue Ball Lanes, Pennsylvania. Few and many pins are shorter parts of it.
+- `bowl_roll`, `bowl_gutter` (the ball on the lane): BigSoundBank #1287 Trash can rolling on a road, Joseph Sardin,
+  CC0 1.0, filtered low to sound like a heavy ball on wood. The strike sounds above start with this roll.
+- `page_bowling` (the alley): BigSoundBank #2675 Games room and #3599 Pinball and arcade show ambience (CC0), with
+  the strike recording above playing far away on other lanes.
+- `bowl_cheer`: BigSoundBank #1765 Applause. `karaoke_applause`: #0019 Applause, 150 people.
+- `pinball_play`: #3604 Lord of the Rings pinball, gameplay sounds. `pinball_freegame`: #3610 Pinball free game knocker.
+- `laser_blast`, `laser_blast_2`: #1758 and #1759 blaster sounds.
+- `snack_popcorn`: #0413 Pop-corn, corn bursting. `snack_soda`: #0116 Can of soda opening. `snack_pour`: #0117 Glass of soda.
+
+All BigSoundBank sounds are by Joseph Sardin, CC0 1.0. Uncompressed WAV, kept at the rate and bit depth of the
+recording (48 kHz 24-bit, or 44.1 kHz 16-bit where the recording is 16-bit); mixes are 48 kHz 24-bit stereo.
