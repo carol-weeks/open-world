@@ -69,6 +69,15 @@ def ctrl_key(win, name):
     pump()
 
 
+def ctrl_shift_key(win, name):
+    ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
+    ev.keyval = Gdk.keyval_from_name(name)
+    ev.state = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK
+    ev.window = win.get_window()
+    win.emit("key-press-event", ev)
+    pump()
+
+
 def heard(said, text, n=6):
     return any(text in s for s in said[-n:])
 
@@ -252,6 +261,26 @@ def run(win):
         pump(7.5)
         check(win.data["goals"]["counts"]["trip"] == n + 1, f"quick drive counted: {said[-3:]}")
         check("3 drives (1 done)" in win.goals_mission_label.get_text(), win.goals_mission_label.get_text())
+        # 2.36.0: Daily Goals, Daily Missions and Daily Achievements tabs
+        for key, page in (("G", "dailygoals"), ("M", "dailymissions"), ("A", "dailyach")):
+            ctrl_shift_key(win, key)
+            check(win.notebook.get_nth_page(win.notebook.get_current_page()) is win.pages[page], f"Ctrl+Shift+{key} opens {page}")
+        check(len(rows(win.dgoals_list)) == 3 and rows(win.dgoals_list) == rows(win.goals_daily), rows(win.dgoals_list))
+        check(len(rows(win.dgoals_hist)) >= 1 and "goals" in rows(win.dgoals_hist)[0], rows(win.dgoals_hist))
+        check("Goal streak" in win.dgoals_info.get_text(), win.dgoals_info.get_text())
+        check(len(rows(win.dmissions_list)) == 3, rows(win.dmissions_list))
+        check(len(rows(win.dach_list)) == 4, rows(win.dach_list))
+        g = win.data["goals"]
+        dm = g["dmissions"]
+        m = ow.goals_story.DAILY_MISSION_POOL[dm["picks"][0]]
+        for ev, n in m["parts"]:
+            have = g["counts"][ev] - dm["base"].get(ev, 0)
+            if have < n:
+                win.track(ev, n - have)
+        pump(3)
+        check(dm["done"][0] and any(f"Daily mission complete: {m['name']}" in s for s in said), said[-4:])
+        check(rows(win.dmissions_list)[0].count("Done") == 1, rows(win.dmissions_list))
+        check("1 of 3 done" in win.dmissions_info.get_text() or sum(dm["done"]) > 1, win.dmissions_info.get_text())
         # every control on the Goals tab has a name for the screen reader
         unnamed = []
 
@@ -263,6 +292,9 @@ def run(win):
                 for c in w.get_children():
                     walk(c)
         walk(win.pages["goals"])
+        walk(win.pages["dailygoals"])
+        walk(win.pages["dailymissions"])
+        walk(win.pages["dailyach"])
         walk(win.pages["delivery"])
         walk(win.pages["rooms"])
         walk(win.pages["crafts"])

@@ -30,12 +30,13 @@ EVENTS = [
     ("craft", "Pass a craft class or make a craft", "craft class or project", "craft classes or projects"),
     ("daily_goal", "Finish a daily goal", "daily goal", "daily goals"),
     ("mission", "Finish a mission", "mission", "missions"),
+    ("daily_mission", "Finish a daily mission", "daily mission", "daily missions"),
     ("chapter", "Finish a story chapter", "story chapter", "story chapters"),
 ]
 EVENT_IDS = [e[0] for e in EVENTS]
 EVENT_BY_ID = {e[0]: e for e in EVENTS}
 # What you can pick as the goal of a chapter in your own story.
-STORY_GOAL_EVENTS = [e for e in EVENT_IDS if e not in ("daily_goal", "mission", "chapter")]
+STORY_GOAL_EVENTS = [e for e in EVENT_IDS if e not in ("daily_goal", "mission", "daily_mission", "chapter")]
 
 
 def count_words(event, n):
@@ -88,6 +89,97 @@ def daily_picks(day):
             used.add(DAILY_POOL[idx][0])
             picks.append(idx)
     return picks
+
+
+def _pick_from(day, salt, size, count, kind_of):
+    """2.36.0: the same picking as daily_picks, for the daily missions and daily achievements.
+    salt makes each list pick differently on the same day; kind_of(i) keeps two of a kind apart."""
+    s = _seed(salt + day) or 1
+    for _ in range(7):                        # stir well, so the next day is not almost the same
+        s = (s * 48271 + 11) % 2147483647
+    left = list(range(size))
+    picks, used = [], set()
+    while len(picks) < count and left:
+        s = (s * 48271) % 2147483647
+        idx = left.pop(s % len(left))
+        if kind_of(idx) not in used:
+            used.add(kind_of(idx))
+            picks.append(idx)
+    return picks
+
+
+# ---------------------------------------------------------------------------
+# 2.36.0: Daily missions. Three new missions every day, all running at once from midnight.
+# ---------------------------------------------------------------------------
+DAILY_MISSION_POOL = [
+    {"id": "dm_morning_rush", "name": "Morning Rush", "reward": 10000,
+     "about": "Work a shift and have breakfast brought to you.", "parts": [("task", 1), ("food_order", 1)]},
+    {"id": "dm_road_day", "name": "Road Day", "reward": 10000,
+     "about": "Drive yourself around town and take one ride.", "parts": [("trip", 2), ("ride", 1)]},
+    {"id": "dm_gig_hustle", "name": "Gig Hustle", "reward": 15000,
+     "about": "Drive for Uber, Lyft or Uber Eats.", "parts": [("gig", 3)]},
+    {"id": "dm_healthy_day", "name": "Healthy Day", "reward": 12000,
+     "about": "Work out and cook a meal at home.", "parts": [("gym", 1), ("cook", 1)]},
+    {"id": "dm_shopping_spree", "name": "Shopping Spree", "reward": 10000,
+     "about": "The Store and the Mall have a one-day sale.", "parts": [("buy", 3)]},
+    {"id": "dm_dinner_guest", "name": "Dinner Guest", "reward": 15000,
+     "about": "Have a friend over and order dinner.", "parts": [("visit", 1), ("food_order", 1)]},
+    {"id": "dm_busy_bee", "name": "Busy Bee", "reward": 15000,
+     "about": "Finish three work shifts or tasks.", "parts": [("task", 3)]},
+    {"id": "dm_craft_day", "name": "Craft Day", "reward": 12000,
+     "about": "Spend the day at the Craft Center.", "parts": [("craft", 2)]},
+    {"id": "dm_foodie_day", "name": "Foodie Day", "reward": 12000,
+     "about": "Order from a restaurant and let Sona AI pick a meal too.", "parts": [("food_order", 1), ("ai_food", 1)]},
+    {"id": "dm_delivery_run", "name": "Delivery Run", "reward": 12000,
+     "about": "Do two gig trips, then drive somewhere for yourself.", "parts": [("gig", 2), ("trip", 1)]},
+    {"id": "dm_chefs_table", "name": "Chef's Table", "reward": 12000,
+     "about": "Cook two meals in your kitchen.", "parts": [("cook", 2)]},
+    {"id": "dm_goal_rush", "name": "Goal Rush", "reward": 15000,
+     "about": "Finish two of today's daily goals.", "parts": [("daily_goal", 2)]},
+    {"id": "dm_out_and_about", "name": "Out and About", "reward": 10000,
+     "about": "Take two rides and buy something while you are out.", "parts": [("ride", 2), ("buy", 1)]},
+]
+DAILY_MISSION_COUNT = 3
+DAILY_MISSION_BONUS = 25000      # for finishing all three on the same day
+DAILY_MISSION_SALT = "|missions"
+
+
+def daily_mission_picks(day):
+    return _pick_from(day, DAILY_MISSION_SALT, len(DAILY_MISSION_POOL), DAILY_MISSION_COUNT, lambda i: i)
+
+
+# ---------------------------------------------------------------------------
+# 2.36.0: Daily achievements. Four new ones to earn every day.
+# (id, name, what to do, kind, event, how many, reward). kind "count": that many today;
+# kind "variety": that many different kinds of things today (from VARIETY_EVENTS).
+# ---------------------------------------------------------------------------
+DAILY_ACH_POOL = [
+    ("da_clock_puncher", "Clock Puncher", "Finish 2 work shifts or tasks today.", "count", "task", 2, 3000),
+    ("da_big_appetite", "Big Appetite", "Order food delivery 2 times today.", "count", "food_order", 2, 3000),
+    ("da_road_runner", "Road Runner", "Finish 3 drives today.", "count", "trip", 3, 4000),
+    ("da_gig_star", "Gig Star", "Finish 4 gig trips today.", "count", "gig", 4, 6000),
+    ("da_gym_hero", "Gym Hero", "Work out 2 times today.", "count", "gym", 2, 4000),
+    ("da_master_chef", "Master Chef", "Cook 3 meals today.", "count", "cook", 3, 5000),
+    ("da_big_spender", "Big Spender", "Buy 5 things today.", "count", "buy", 5, 4000),
+    ("da_busy_hands", "Busy Hands", "Pass a craft class or make a craft 2 times today.", "count", "craft", 2, 4000),
+    ("da_party_host", "Party Host", "Have friends over 2 times today.", "count", "visit", 2, 5000),
+    ("da_rider", "Along for the Ride", "Take 2 Uber, Lyft or cab rides today.", "count", "ride", 2, 3000),
+    ("da_robot_friend", "Robot's Best Friend", "Order 2 meals with Sona AI today.", "count", "ai_food", 2, 4000),
+    ("da_all_rounder", "All-Rounder", "Do 4 different kinds of things today.", "variety", "", 4, 6000),
+    ("da_jack", "Jack of All Trades", "Do 6 different kinds of things today.", "variety", "", 6, 10000),
+    ("da_perfect_day", "Perfect Day", "Finish all of today's daily goals.", "count", "daily_goal", 3, 8000),
+    ("da_mission_day", "Mission Day", "Finish 2 daily missions today.", "count", "daily_mission", 2, 8000),
+]
+DAILY_ACH_COUNT = 4
+DAILY_ACH_BONUS = 15000          # for earning all four on the same day
+DAILY_ACH_SALT = "|badges"
+VARIETY_EVENTS = ["food_order", "ai_food", "ride", "gig", "task", "trip", "buy", "cook", "gym", "friend",
+                  "streak", "visit", "craft"]
+
+
+def daily_ach_picks(day):
+    return _pick_from(day, DAILY_ACH_SALT, len(DAILY_ACH_POOL), DAILY_ACH_COUNT,
+                      lambda i: DAILY_ACH_POOL[i][4] or DAILY_ACH_POOL[i][3])
 
 
 # ---------------------------------------------------------------------------
@@ -270,6 +362,13 @@ def ensure(d):
     g["ai"].setdefault("orders", 0)
     g["ai"].setdefault("last", "")
     g.setdefault("earned", 0)
+    g.setdefault("dmissions", {})             # 2.36.0: {"day", "picks", "base", "done", "bonus"}
+    g.setdefault("dach", {})                  # 2.36.0: {"day", "picks", "base", "done", "bonus"}
+    st = g.setdefault("dstats", {})            # 2.36.0: totals and the daily goal streak
+    for k, v in (("goal_days", 0), ("goal_streak", 0), ("best_goal_streak", 0), ("last_goal_day", ""),
+                 ("missions", 0), ("mission_days", 0), ("badges", 0), ("badge_days", 0)):
+        st.setdefault(k, v)
+    st.setdefault("history", [])               # [[day, goals done, missions done, badges]] for the last 7 days
     return g
 
 
@@ -299,6 +398,175 @@ def daily_rows(d, day=None):
         have = min(n, g["counts"][ev] - dl["base"].get(ev, 0))
         rows.append((f"{text}: {'done' if dl['done'][i] else f'{have} of {n}'}. Reward ${DAILY_REWARD:,}.", dl["done"][i]))
     return rows
+
+
+def _day_list(g, key, day, picks, count):
+    """Today's daily missions or achievements; a new day starts fresh from the totals so far."""
+    dl = g[key]
+    if dl.get("day") != day:
+        dl.clear()
+        dl.update({"day": day, "picks": picks(day), "base": dict(g["counts"]), "done": [False] * count, "bonus": False})
+    return dl
+
+
+def _dmissions(g, day=None):
+    return _day_list(g, "dmissions", day or today(), daily_mission_picks, DAILY_MISSION_COUNT)
+
+
+def _dach(g, day=None):
+    return _day_list(g, "dach", day or today(), daily_ach_picks, DAILY_ACH_COUNT)
+
+
+def _note_history(g, day):
+    """Keep a line for today in the 7-day history."""
+    dl, dm, da = g["daily"], g["dmissions"], g["dach"]
+    row = [day, sum(dl.get("done", [])) if dl.get("day") == day else 0,
+           sum(dm.get("done", [])) if dm.get("day") == day else 0,
+           sum(da.get("done", [])) if da.get("day") == day else 0]
+    hist = g["dstats"]["history"]
+    if hist and hist[-1][0] == day:
+        hist[-1] = row
+    else:
+        hist.append(row)
+    del hist[:-7]
+
+
+def roll_day(d, day=None):
+    """Start today's goals, missions and achievements if a new day began. Call before counting anything."""
+    g = ensure(d)
+    day = day or today()
+    _daily(d, g, day)
+    _dmissions(g, day)
+    _dach(g, day)
+    return g
+
+
+def _today_count(g, base, ev):
+    return g["counts"].get(ev, 0) - base.get(ev, 0)
+
+
+def goal_streak(d, day=None):
+    """Days in a row you finished all of the daily goals (today, or up to yesterday)."""
+    st = ensure(d)["dstats"]
+    day = day or today()
+    yday = (datetime.date.fromisoformat(day) - datetime.timedelta(days=1)).isoformat()
+    return st["goal_streak"] if st["last_goal_day"] in (day, yday) else 0
+
+
+def _time_left(now=None):
+    now = now or datetime.datetime.now()
+    mins = max(1, int((datetime.datetime.combine(now.date() + datetime.timedelta(days=1), datetime.time()) - now).total_seconds() // 60))
+    h, m = divmod(mins, 60)
+    return (f"{h} hour{'s' if h != 1 else ''} and " if h else "") + f"{m} minute{'s' if m != 1 else ''}"
+
+
+def daily_goals_info(d, day=None, now=None):
+    g = roll_day(d, day)
+    dl, st = g["daily"], g["dstats"]
+    n = goal_streak(d, day)
+    return (f"Today's goals: {sum(dl['done'])} of {DAILY_COUNT} done. Each pays ${DAILY_REWARD:,}, and all {DAILY_COUNT} "
+            f"pay a ${DAILY_BONUS:,} bonus. New goals in {_time_left(now)}. "
+            f"Goal streak: {n} day{'s' if n != 1 else ''} in a row with every goal done (best {st['best_goal_streak']}). "
+            f"Days with every goal done: {st['goal_days']}.")
+
+
+def history_rows(d, day=None):
+    g = roll_day(d, day)
+    _note_history(g, day or today())
+    rows = []
+    for dday, goals, missions, badges in reversed(g["dstats"]["history"]):
+        try:
+            name = datetime.date.fromisoformat(dday).strftime("%A, %B %d").replace(" 0", " ")
+        except ValueError:
+            name = dday
+        rows.append(f"{name}: {goals} of {DAILY_COUNT} goals, {missions} of {DAILY_MISSION_COUNT} daily missions, "
+                    f"{badges} of {DAILY_ACH_COUNT} daily achievements.")
+    return rows
+
+
+def daily_mission_rows(d, day=None):
+    g = roll_day(d, day)
+    dm = g["dmissions"]
+    rows = []
+    for i, idx in enumerate(dm["picks"]):
+        m = DAILY_MISSION_POOL[idx]
+        if dm["done"][i]:
+            state = "done"
+        else:
+            state = "; ".join(f"{count_words(ev, n)} ({min(n, _today_count(g, dm['base'], ev))} done)" for ev, n in m["parts"])
+        rows.append(f"{m['name']}: {m['about']} {state[0].upper() + state[1:]}. Reward ${m['reward']:,}.")
+    return rows
+
+
+def daily_missions_info(d, day=None, now=None):
+    g = roll_day(d, day)
+    dm, st = g["dmissions"], g["dstats"]
+    return (f"Today's missions: {sum(dm['done'])} of {DAILY_MISSION_COUNT} done. They all run at once, nothing to start: "
+            f"just play. Finish all {DAILY_MISSION_COUNT} today for a ${DAILY_MISSION_BONUS:,} bonus. "
+            f"New missions in {_time_left(now)}. Daily missions finished so far: {st['missions']}.")
+
+
+def _ach_have(g, base, a):
+    if a[3] == "variety":
+        return sum(1 for e in VARIETY_EVENTS if _today_count(g, base, e) > 0)
+    return _today_count(g, base, a[4])
+
+
+def daily_ach_rows(d, day=None):
+    g = roll_day(d, day)
+    da = g["dach"]
+    rows = []
+    for i, idx in enumerate(da["picks"]):
+        a = DAILY_ACH_POOL[idx]
+        if da["done"][i]:
+            rows.append(f"Earned: {a[1]}. {a[2]}")
+        else:
+            rows.append(f"Not yet: {a[1]}. {a[2]} {min(a[5], _ach_have(g, da['base'], a))} of {a[5]}. Reward ${a[6]:,}.")
+    return rows
+
+
+def daily_ach_info(d, day=None, now=None):
+    g = roll_day(d, day)
+    da, st = g["dach"], g["dstats"]
+    return (f"Today's achievements: {sum(da['done'])} of {DAILY_ACH_COUNT} earned. Earn all {DAILY_ACH_COUNT} today for a "
+            f"${DAILY_ACH_BONUS:,} bonus. New achievements in {_time_left(now)}. "
+            f"Daily achievements earned so far: {st['badges']}, on {st['badge_days']} perfect days. "
+            f"The lifetime achievement board is on the Goals, Missions and Story tab.")
+
+
+def _record_daily(d, g, day):
+    """Finish daily missions and daily achievements. Returns (message, sound) pairs; may count more events."""
+    out = []
+    st = g["dstats"]
+    dm = g["dmissions"]
+    for i, idx in enumerate(dm["picks"]):
+        m = DAILY_MISSION_POOL[idx]
+        if not dm["done"][i] and all(_today_count(g, dm["base"], ev) >= n for ev, n in m["parts"]):
+            dm["done"][i] = True
+            st["missions"] += 1
+            _pay(d, g, m["reward"])
+            out.append((f"Daily mission complete: {m['name']}! You earn ${m['reward']:,}.", "fanfare"))
+            out += record(d, "daily_mission", 1, day)
+    if all(dm["done"]) and not dm["bonus"]:
+        dm["bonus"] = True
+        st["mission_days"] += 1
+        _pay(d, g, DAILY_MISSION_BONUS)
+        out.append((f"Every daily mission is done! Bonus ${DAILY_MISSION_BONUS:,}. New missions at midnight.", "fanfare"))
+    da = g["dach"]
+    for i, idx in enumerate(da["picks"]):
+        a = DAILY_ACH_POOL[idx]
+        if not da["done"][i] and _ach_have(g, da["base"], a) >= a[5]:
+            da["done"][i] = True
+            st["badges"] += 1
+            _pay(d, g, a[6])
+            out.append((f"Daily achievement earned: {a[1]}! {a[2]} Reward ${a[6]:,}.", "arcade_win"))
+    if all(da["done"]) and not da["bonus"]:
+        da["bonus"] = True
+        st["badge_days"] += 1
+        _pay(d, g, DAILY_ACH_BONUS)
+        out.append((f"You earned every daily achievement today! Bonus ${DAILY_ACH_BONUS:,}.", "fanfare"))
+    _note_history(g, day)
+    return out
 
 
 def _mission_progress(g, m, base):
@@ -555,6 +823,8 @@ def record(d, event, n=1, day=None):
     g = ensure(d)
     if event not in g["counts"]:
         return []
+    day = day or today()
+    roll_day(d, day)          # 2.36.0: a new day starts BEFORE this counts, so the first thing you do counts today
     g["counts"][event] += n
     out = []
     # daily goals
@@ -570,6 +840,14 @@ def record(d, event, n=1, day=None):
         dl["bonus"] = True
         _pay(d, g, DAILY_BONUS)
         out.append((f"All of today's goals are done! Bonus ${DAILY_BONUS:,}. Come back tomorrow for new ones.", "fanfare"))
+        st = g["dstats"]
+        yday = (datetime.date.fromisoformat(day) - datetime.timedelta(days=1)).isoformat()
+        st["goal_streak"] = st["goal_streak"] + 1 if st["last_goal_day"] == yday else 1
+        st["last_goal_day"] = day
+        st["goal_days"] += 1
+        st["best_goal_streak"] = max(st["best_goal_streak"], st["goal_streak"])
+    # 2.36.0: daily missions and daily achievements
+    out += _record_daily(d, g, day)
     # the mission
     cur = g["mission"]
     if cur:
@@ -645,7 +923,10 @@ def summary(d):
     g = ensure(d)
     dl = _daily(d, g)
     done = sum(dl["done"])
+    roll_day(d)
     return (f"Achievements: {len(g['unlocked'])} of {len(ACHIEVEMENTS)} unlocked. Today's goals: {done} of {DAILY_COUNT} done. "
+            f"Daily missions: {sum(g['dmissions']['done'])} of {DAILY_MISSION_COUNT} done. "
+            f"Daily achievements: {sum(g['dach']['done'])} of {DAILY_ACH_COUNT} earned. "
             f"Missions finished: {len(g['missions_done'])} of {len(MISSIONS)}. Earned from goals: ${g['earned']:,}.")
 
 

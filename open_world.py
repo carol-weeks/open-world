@@ -504,8 +504,13 @@ Ctrl+H: Server, play together with people on other computers.
 Ctrl+R: Rooms, Front Door and Visitors. When the doorbell rings or someone knocks, Ctrl+R answers the door.
 Ctrl+I: Craft Center, take classes to learn crafts, make things and sell them at the craft fair.
 Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board, and stories to follow or write yourself.
+Ctrl+Shift+G: Daily Goals: today's three goals, your goal streak and the last 7 days.
+Ctrl+Shift+M: Daily Missions: three new missions every day, all running at once.
+Ctrl+Shift+A: Daily Achievements: four new achievements to earn every day.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.36.0: three new tabs. Daily Goals (Ctrl+Shift+G) shows today's three goals, your goal streak (days in a row with every goal done) and the last 7 days. Daily Missions (Ctrl+Shift+M) gives you three new missions every day; they all run at once, so just play, and finishing all three pays a $25,000 bonus. Daily Achievements (Ctrl+Shift+A) gives you four new achievements to earn every day, such as Gym Hero or Jack of All Trades; earning all four pays a $15,000 bonus. Everything starts over at midnight. Also fixed: the first thing you did after midnight did not count for that day's goals.
 
 New in 2.35.1: missions fixed. Road Warrior now counts the Quick drive, not only the full drive. Social Butterfly now counts every new friend: friends who accept your request and friends you add, not only requests you accept. On the phone, a cooking class or dish now counts once for Healthy Life instead of twice.
 
@@ -8403,6 +8408,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("notifications", "_Notifications", self.build_notifications),
             ("streak", "Daily Strea_k", self.build_streak),
             ("goals", "Goals, Missions and Story (Ctrl+D)", self.build_goals),
+            ("dailygoals", "Daily Goals (Ctrl+Shift+G)", self.build_daily_goals),
+            ("dailymissions", "Daily Missions (Ctrl+Shift+M)", self.build_daily_missions),
+            ("dailyach", "Daily Achievements (Ctrl+Shift+A)", self.build_daily_ach),
             ("pregnancy", "Pregnanc_y", self.build_pregnancy),
             ("build", "Build Your O_wn Home or Farm", self.build_build),
             ("pets", "Pets, Shelter & _Vet", self.build_pets),
@@ -12472,7 +12480,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
 
     def build_goals(self):
         sc_win, box = self._page_box("goals_title", "goals_info")
-        self._heading(box, "Today's goals (three new ones every day):")
+        self._heading(box, "Today's goals (three new ones every day; also on the Daily Goals tab, Ctrl+Shift+G):")
         self.goals_daily = self._list(box, "Today's goals", "Three goals for today and how far along you are", 90)
         self._heading(box, "Missions (one at a time):")
         self.goals_mission_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
@@ -12504,7 +12512,50 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.goals_ach = self._list(box, "Achievement board", "Every achievement, unlocked or locked, with its reward", 220)
         return sc_win
 
+    # ---- 2.36.0: Daily Goals, Daily Missions and Daily Achievements tabs ---------
+    def build_daily_goals(self):
+        sc_win, box = self._page_box("dgoals_title", "dgoals_info")
+        self._heading(box, "Today's goals:")
+        self.dgoals_list = self._list(box, "Today's goals", "Three goals for today and how far along you are", 90)
+        self._button_row(box, [("Hear today's goals", "Read every goal for today out loud",
+                                lambda: self.say(" ".join(t for t, _d in goals_story.daily_rows(self.data))))])
+        self._heading(box, "The last 7 days:")
+        self.dgoals_hist = self._list(box, "The last 7 days", "Goals, daily missions and daily achievements done each day", 150)
+        return sc_win
+
+    def build_daily_missions(self):
+        sc_win, box = self._page_box("dmissions_title", "dmissions_info")
+        self._heading(box, "Today's missions (all three run at once):")
+        self.dmissions_list = self._list(box, "Today's missions", "Three missions for today and how far along you are", 120)
+        self._button_row(box, [("Hear today's missions", "Read every mission for today out loud",
+                                lambda: self.say(" ".join(goals_story.daily_mission_rows(self.data))))])
+        return sc_win
+
+    def build_daily_ach(self):
+        sc_win, box = self._page_box("dach_title", "dach_info")
+        self._heading(box, "Today's achievements:")
+        self.dach_list = self._list(box, "Today's achievements", "Four achievements to earn today", 120)
+        self._button_row(box, [("Hear today's achievements", "Read every achievement for today out loud",
+                                lambda: self.say(" ".join(goals_story.daily_ach_rows(self.data))))])
+        return sc_win
+
+    def refresh_daily_tabs(self):
+        if not hasattr(self, "dach_title"):
+            return
+        cash = money(self.data["money"])
+        self.dgoals_title.set_text(f"Daily Goals  -  {cash}")
+        self.dgoals_info.set_text(goals_story.daily_goals_info(self.data))
+        self._fill_list(self.dgoals_list, [t for t, _d in goals_story.daily_rows(self.data)])
+        self._fill_list(self.dgoals_hist, goals_story.history_rows(self.data))
+        self.dmissions_title.set_text(f"Daily Missions  -  {cash}")
+        self.dmissions_info.set_text(goals_story.daily_missions_info(self.data))
+        self._fill_list(self.dmissions_list, goals_story.daily_mission_rows(self.data))
+        self.dach_title.set_text(f"Daily Achievements  -  {cash}")
+        self.dach_info.set_text(goals_story.daily_ach_info(self.data))
+        self._fill_list(self.dach_list, goals_story.daily_ach_rows(self.data))
+
     def refresh_goals(self):
+        self.refresh_daily_tabs()
         if not hasattr(self, "goals_title"):
             return
         goals_story.check_achievements(self.data)
@@ -14192,6 +14243,12 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             return True
         if k == Gdk.KEY_F2 or (ctrl and k in (Gdk.KEY_t, Gdk.KEY_T)):
             self.say_clock()
+            return True
+        shift = bool(ev.state & Gdk.ModifierType.SHIFT_MASK)
+        if ctrl and shift and k in (Gdk.KEY_g, Gdk.KEY_G, Gdk.KEY_m, Gdk.KEY_M, Gdk.KEY_a, Gdk.KEY_A):
+            # 2.36.0: Ctrl+Shift+G Daily Goals, Ctrl+Shift+M Daily Missions, Ctrl+Shift+A Daily Achievements
+            tab = {"g": "dailygoals", "m": "dailymissions", "a": "dailyach"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
+            self.notebook.set_current_page(self.notebook.page_num(self.pages[tab]))
             return True
         if ctrl and k in (Gdk.KEY_o, Gdk.KEY_O):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["office"]))

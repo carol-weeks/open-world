@@ -38,6 +38,14 @@ Or, in a copy of this repo: `bash scripts/build-linux.sh`. With Nix (Sona, NixOS
 - Over 160 spatial stereo sound effects (including modern 2021–2026 CC0/Public Domain recordings): engines, gear changes, indicators, horn, air brakes, crashes, camera flash,
   low-fuel alarm, refuelling, seamless constant building interiors, home rooms, weather, and town natural scapes, biometric fingerprint smart door locks, Mall & grocery checkout, Coffee Pot & Fridge, Plane startup/takeoff/cruise/landing, Combat Arena punches/kicks/blocks/whooshes/bell/cheer, page transitions, and delivery tunes.
 
+## New in 2.36.0: Daily Goals, Daily Missions and Daily Achievements
+
+- Daily Goals tab (Ctrl+Shift+G on the computer): today's three goals, your goal streak (days in a row with every goal done) and the last 7 days.
+- Daily Missions tab (Ctrl+Shift+M): three new missions every day, such as Gig Hustle, Healthy Day or Dinner Guest. They all run at once, so there is nothing to start: just play. Finish all three in one day for a $25,000 bonus.
+- Daily Achievements tab (Ctrl+Shift+A): four new achievements to earn every day, such as Gym Hero, Master Chef or Jack of All Trades. Earn all four in one day for a $15,000 bonus.
+- Everything starts over at midnight. The phone gets the same goals, missions and achievements as the computer on the same day.
+- Fixed: the first thing you did after midnight did not count for that day's goals.
+
 ## New in 2.35.1: missions fixed
 
 - Road Warrior: the Quick drive now counts as a drive. Before, only the full drive counted.
