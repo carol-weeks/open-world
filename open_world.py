@@ -53,6 +53,8 @@ import music_world  # noqa: E402
 import family_work  # noqa: E402
 import home_life  # noqa: E402
 import home_buying  # noqa: E402
+import elevators  # noqa: E402
+import door_visitors  # noqa: E402
 import mall_world
 import christmas
 import holidays  # noqa: E402
@@ -513,6 +515,8 @@ Ctrl+Shift+D: Must Do Today: the everyday things you must do each day, the same 
 Ctrl+Shift+B: Bowling Alley: bowl ten frames alone or against a friend, play pinball and laser tag, sing karaoke and visit the snack bar. On that tab: 1 to 6 aim, S, M or H rolls soft, medium or hard, N starts a game, R tells the score. Arrows flip the pinball flippers or fire in laser tag.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.40.0: elevators and visitors at your door. The Starter Apartment, the Ironport Loft and the Granite City Penthouse are in buildings with an elevator: when you go home you ride it up to your floor, and you hear the doors, the ride and the ding. On the Home tab (Alt+O), step outside your front door and ride the elevator to the other floors, such as the lobby, the laundry room, the rooftop garden or the penthouse's fitness center and sky lounge. The Ocean Bay Mansion has a private elevator from the garage to the rooftop terrace. And while you are home, now and then someone knocks or rings the doorbell: neighbors and people from town who offer food (pizza, tacos, groceries, a latte, free cookies or soup), work (a moving job, babysitting, handing out flyers, or a recruiter with a job, no interview needed) and services (cleaning, repairs, lawn care, a dog walker, a massage, window washing). On the Home tab, Answer the door to hear them, then Take the offer or Say no thanks. Visitors go away after three minutes. Turn them off in Settings with Visitors at your door.
 
 New in 2.39.0: buy your first apartment. On the Home tab (Alt+O) you can still rent the Starter Apartment in Maple Ridge for $350 a month, or now buy it outright for $25,000, with no more rent after that. The apartment and every house can also be bought with a payment plan: pay 10 percent down and move in at once, then 24 monthly payments with a 6 percent finance charge. Payments come out by themselves when they are due, from checking or else cash, and you can pay early or pay off the rest at any time on the Home tab, or with Make a Home Payment on the Bank and Phone tab.
 
@@ -1677,7 +1681,7 @@ def _new_save():
                      "engine": True, "large": False, "contrast": False,
                      "autobrake": True, "traffic": 2, "chatty": True, "everyday": True,
                      "captions": False, "online_alerts": True, "music": True, "music_volume": 30,
-                     "greetings": True, "mall_holiday": "auto"},
+                     "greetings": True, "mall_holiday": "auto", "door_visitors": True},
         "school": {"lessons": [], "written": False, "cdl": False},
         "home": {
             "owned": [], "active": "apt", "inside": False, "locked": True,
@@ -5680,6 +5684,7 @@ class DailyLifePages:
             GLib.timeout_add(6800, lambda: (self.track("trip"), self._arrive(job, 0, 0)) and False)
             return True
         self.trip = Trip(job, self.truck_stats(), self.data["settings"], self.data["fuel"])
+        self._leave_building()
         self.trip.rain = False if random.random() < 0.7 else self.trip.rain
         self.paused = False
         self.notebook.set_current_page(0)
@@ -9449,6 +9454,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             GLib.timeout_add(6800, done)
             return True
         self.trip = Trip(job, self.truck_stats(), self.data["settings"], self.data["fuel"])
+        self._leave_building()
         self.trip.rain = False if random.random() < 0.7 else self.trip.rain
         self.paused = False
         self.notebook.set_current_page(0)
@@ -9763,6 +9769,21 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         door_row.pack_start(self.home_door_btn, False, False, 0)
         door_row.pack_start(big_button("_Walk rooms", "Walk between rooms inside your home", self.walk_home_room), False, False, 0)
         box.pack_start(door_row, False, False, 0)
+        # 2.40.0: visitors at your door
+        self.door_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.door_label, False, False, 0)
+        visit_row = Gtk.Box(spacing=8)
+        self.door_answer_btn = big_button("Answer the door", "Open the door and hear what the visitor offers", self.door_answer)
+        self.door_yes_btn = big_button("Take the offer", "Say yes to what the visitor at your door offers", self.door_accept)
+        self.door_no_btn = big_button("Say no thanks", "Politely send the visitor away", self.door_decline)
+        for b in (self.door_answer_btn, self.door_yes_btn, self.door_no_btn):
+            visit_row.pack_start(b, False, False, 0)
+        box.pack_start(visit_row, False, False, 0)
+        # 2.40.0: the elevator in apartment buildings and the mansion
+        self.elev_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.elev_label, False, False, 0)
+        self.elev_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        box.pack_start(self.elev_box, False, False, 0)
         item_row = Gtk.Box(spacing=8)
         self.couch_btn = big_button("Sit on Cou_ch", "Relax on your couch", lambda: self.use_furniture("couch"))
         self.tv_btn = big_button("Watch T_V", "Turn on your 4K Smart TV", lambda: self.use_furniture("tv"))
@@ -9844,6 +9865,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.routine_label.set_text(f"Daily routine: {len(r['done'])} of {len(DAILY_ROUTINE)} done today."
                                     + (f" Still to do: {', '.join(left)}." if left else " All done. Great day!"))
         self.home_door_btn.set_label("Step _outside" if h.get("inside") else "Enter _home")
+        self.refresh_elevator()
+        self.refresh_door()
         for c in self.houses_box.get_children():
             self.houses_box.remove(c)
         def add(lab, tip, cb, *args, sensitive=True):
@@ -9910,6 +9933,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             h["owned"].append("apt")
         h["active"] = "apt"
         h["inside"] = True
+        h.setdefault("elev_floor", {})["apt"] = elevators.building("apt")["home"]   # 2.40.0
         h["locked"] = True
         h["fingerprint_enrolled"] = True
         h["room"] = 0
@@ -9924,6 +9948,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
     # ---- 2.39.0: buying the apartment, and payment plans -------------------------
     def _move_in(self, hid):
         h = self.data["home"]
+        if elevators.has_elevator(hid):
+            h.setdefault("elev_floor", {})[hid] = elevators.building(hid)["home"]
         hs = next(x for x in all_homes(self.data) if x["id"] == hid)
         h["active"] = hid
         h["inside"] = True
@@ -10057,9 +10083,14 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             if self.snd():
                 self.sound.fingerprint_denied()
             return self.say("Access denied! Front door fingerprint lock is engaged. Scan your fingerprint to unlock first.")
+        hid = h.get("active", "apt")
+        ride_secs, ride_msg = (elevators.ride_home(self.data, hid) if not h.get("inside", True)
+                               else (0, ""))                          # 2.40.0: up in the elevator first
         h["inside"] = not h.get("inside", True)
         h["room"] = 0
-        if self.snd():
+        if ride_secs:
+            self.play_elevator(ride_secs)
+        if self.snd() and not ride_secs:
             self.room_sound(1700)
             self.sound.door_open()
             self.sound.later(700, self.sound.indoor_step if h["inside"] else self.sound.footstep)
@@ -10072,10 +10103,145 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.refresh_home()
         if h["inside"]:
             h["room"] = 0
-            self.say(f"You step inside {self._active_home()['name']} and close the door.")
+            self.say((ride_msg + " " if ride_msg else "") + f"You step inside {self._active_home()['name']} and close the door.")
+        elif elevators.has_elevator(hid) and not elevators.building(hid).get("private"):
+            b = elevators.building(hid)
+            self.say(f"You step out into the hallway of {b['name']}, on your floor. Lock your fingerprint smart door, "
+                     "then take the elevator down to the lobby on the Home tab, or just go: the elevator takes you down.")
         else:
             self.say("You step outside onto the porch. Lock your fingerprint smart door before leaving to drive!")
         return True
+
+    # ---- 2.40.0: elevators ----------------------------------------------------------------
+    def _leave_building(self):
+        """Driving away: you are down in the lobby (or the street) when you come back."""
+        hid = self.data["home"].get("active", "apt")
+        b = elevators.building(hid)
+        if b and not b.get("private") and not self.data["home"].get("inside"):
+            self.data["home"].setdefault("elev_floor", {})[hid] = b["lobby"]
+
+    def play_elevator(self, secs):
+        """The elevator: doors close, the ride, the ding and the doors opening, then your door."""
+        if not self.snd():
+            return
+        ms = int(secs * 1000)
+        self.sound.hush()
+        self.sound.effect_named("elevator_doors", 0.7)
+        self.sound.later(1500, lambda: self.sound.effect_named("elevator_ride_short" if secs < 5 else "elevator_ride", 0.6))
+        self.sound.later(1500 + ms, lambda: self.sound.effect_named("ding", 0.6))
+        self.sound.later(1700 + ms, lambda: self.sound.effect_named("elevator_arrive", 0.55))
+        if self.data["home"].get("inside"):
+            self.sound.later(3200 + ms, self.sound.door_open)
+            self.sound.later(4100 + ms, self.sound.door_close)
+            self.room_sound(4600 + ms)
+
+    def ride_elevator(self, floor):
+        h = self.data["home"]
+        hid = h.get("active", "apt")
+        b = elevators.building(hid)
+        if not b:
+            return self.say("Your home has no elevator.")
+        if self.trip:
+            return self.say("Finish your drive first.")
+        if h.get("inside") and not b.get("private"):
+            return self.say("Step outside your front door first, then take the elevator.")
+        secs, msg = elevators.ride(self.data, hid, floor)
+        if not secs:
+            return self.say(msg)
+        self.play_elevator(secs)
+        self.save()
+        self.refresh_home()
+        self.say(msg)
+        return True
+
+    def refresh_elevator(self):
+        if not hasattr(self, "elev_box"):
+            return
+        for c in self.elev_box.get_children():
+            self.elev_box.remove(c)
+        hid = self.data["home"].get("active", "apt")
+        b = elevators.building(hid)
+        if not b:
+            self.elev_label.set_text("Elevator: your home has no elevator. Apartments, the loft, the penthouse and the mansion have one.")
+            return
+        here = elevators.where(self.data, hid)
+        self.elev_label.set_text(f"Elevator in {b['name']}: you are at {elevators.stop_name(hid, here)}. Choose a floor:")
+        for f, name in elevators.stops(hid):
+            btn = big_button(f"Ride the elevator to {name}", f"Take the elevator to {name}", self.ride_elevator, f)
+            btn.set_halign(Gtk.Align.START)
+            btn.set_sensitive(f != here)
+            self.elev_box.pack_start(btn, False, False, 0)
+        self.elev_box.show_all()
+
+    # ---- 2.40.0: visitors at your door --------------------------------------------------------
+    def _at_home_now(self):
+        h = self.data["home"]
+        return bool(h.get("inside")) and not self.trip and bool(h.get("apt_rented") or h.get("owned"))
+
+    def check_door_visitors(self):
+        hid = self.data["home"].get("active", "apt")
+        is_house = not elevators.has_elevator(hid) or bool((elevators.building(hid) or {}).get("private"))
+        v = door_visitors.maybe_arrive(self.data, self._at_home_now(), is_house=is_house,
+                                       has_pets=bool(self.data.get("pets")))
+        if v:
+            if self.snd():
+                self.sound.effect_named(v["sound"], 0.75)
+            self.notify(door_visitors.arrival_words(v), sound=None)
+            self.refresh_door()
+
+    def refresh_door(self):
+        if not hasattr(self, "door_label"):
+            return
+        v = door_visitors.current(self.data)
+        st = door_visitors.state(self.data)
+        if not v:
+            self.door_label.set_text("Your door: nobody is there right now. Neighbors and people from town come by "
+                                     "now and then while you are home, offering food, jobs and services.")
+        elif st.get("answered"):
+            self.door_label.set_text(f"At your door: {v['who']}, offering {v['offer']}. Take the offer or say no thanks.")
+        else:
+            self.door_label.set_text(f"Someone is at your door: {v['who']}. Answer the door to hear what they offer.")
+        for b in (self.door_answer_btn, self.door_yes_btn, self.door_no_btn):
+            b.set_sensitive(bool(v))
+
+    def door_answer(self):
+        v, msg = door_visitors.answer(self.data)
+        if v and self.snd():
+            self.sound.door_open()
+        self.save()
+        self.refresh_door()
+        return self.say(msg)
+
+    def _door_hire(self, data):
+        roles = [r for r in EMPLOYMENT_ROLES if not r.get("degree")]
+        if not roles:
+            return False, "There is no job to offer right now."
+        role = random.choice(roles)
+        ok, msg = hire_career_role(data, role)
+        return ok, f"Alex says: \"I'd like to offer you a job as {role['title']} at {role['employer']}.\" " + msg
+
+    def door_accept(self):
+        if not door_visitors.current(self.data):
+            return self.say("Nobody is at the door anymore.")
+        if not door_visitors.state(self.data).get("answered"):
+            self.door_answer()
+        ok, msg = door_visitors.accept(self.data, hire=self._door_hire)
+        if ok and self.snd():
+            self.sound.cash()
+        if ok and self.snd():
+            self.sound.later(900, self.sound.door_close)
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return ok
+
+    def door_decline(self):
+        msg = door_visitors.decline(self.data)
+        if self.snd():
+            self.sound.door_close()
+        self.save()
+        self.refresh_door()
+        return self.say(msg)
 
     def room_sound(self, delay):
         """Start the constant looping soundscape of where you are: a home room or town natural scape."""
@@ -10241,6 +10407,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             msg = ""
         h["active"] = hid
         h["inside"] = True
+        if elevators.has_elevator(hid):                       # 2.40.0: you arrive on your own floor
+            h.setdefault("elev_floor", {})[hid] = elevators.building(hid)["home"]
         h["locked"] = True
         h["fingerprint_enrolled"] = True
         h["room"] = 0
@@ -11926,6 +12094,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
               "Every sound effect, background sound and traffic beep. Uncheck to turn them all off")
         check("Greetings when you walk into a tab", "greetings",
               "A short, funny welcome a moment after you open a tab. Uncheck to turn greetings off")
+        check("Visitors at your door", "door_visitors",
+              "Neighbors and people from town knock or ring while you are home, offering food, jobs and services")
         self.music_check = Gtk.CheckButton.new_with_label("Music: on or off (Ctrl+M)")
         self.music_check.set_active(s.get("music", True))
         name_widget(self.music_check, "Music: on or off (Ctrl+M)",
@@ -14534,6 +14704,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         msg = self.check_daily_streak(announce=announce)
         for line in home_buying.autopay(self.data, today_str()):   # 2.39.0: payment plans
             self.notify(line)
+        self.check_door_visitors()                                    # 2.40.0
         self.check_pregnancy_updates()
         self.check_player_texts()
         sick = [p for p in self.data.get("pets", []) if (decay_pet(p) or True) and p["health"] < 40]
