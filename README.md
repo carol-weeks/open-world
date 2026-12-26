@@ -1,5 +1,11 @@
 # Open World
 
+## New in 2.39.0: buy your first apartment, and payment plans
+
+- Rent the Starter Apartment as before, or buy it outright for $25,000, with no more rent.
+- Buy the apartment or any house with a payment plan: 10 percent down, move in at once, then 24 monthly payments with a 6 percent finance charge.
+- Payments come out by themselves when due, from checking or else cash. Pay early or pay off the rest on the Home tab, or with Make a Home Payment on the Bank and Phone tab.
+
 ## New: church, family and joint banking
 
 - Visit a church in your town to worship and pray. Worship plays the church bells and improves mental health.
@@ -9,7 +15,7 @@
 Primary owners: Carol Weeks and Joshua Hildebrand.
 
 An accessible open-world driving and life game for Linux (NixOS) written in Python and GTK3.
-Start with $50,000 minimum starting cash ($50,467.49 after starter grant) and your own SkyRunner Prop Plane right away, rent your Starter Apartment ($350) or buy any of 14 houses (every home includes a full-size kitchen with a Coffee Pot and Fridge, plus a Biometric Fingerprint Smart Lock on every front door), shop and buy groceries at the Mall, train and battle opponents in the Combat Arena & Gym, get hired at a job on the Job Board before opening a Municipal Bank Account, buy in-game flip phones and smartphones to call/text/use mobile banking, scan your fingerprint to unlock and lock your front door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, fly between towns or run Air Cargo flights, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, furnish your homes from the Store, smoke and drink, make friends, buy a marriage license, and get married to in-game players.
+Start with $50,000 minimum starting cash ($50,467.49 after starter grant) and your own SkyRunner Prop Plane right away, rent your Starter Apartment ($350 a month) or buy it ($25,000), buy any of 14 houses, or buy the apartment or a house with a payment plan (10 percent down, then 24 monthly payments that come out by themselves) (every home includes a full-size kitchen with a Coffee Pot and Fridge, plus a Biometric Fingerprint Smart Lock on every front door), shop and buy groceries at the Mall, train and battle opponents in the Combat Arena & Gym, get hired at a job on the Job Board before opening a Municipal Bank Account, buy in-game flip phones and smartphones to call/text/use mobile banking, scan your fingerprint to unlock and lock your front door before heading out, drive trucks, Chevy Camaro, Ford F-150, and Corvette Stingray, fly between towns or run Air Cargo flights, pass slower traffic cleanly, break into, hotwire, and steal street vehicles, face police chases with handcuffs, serve time or pay bail in Jail, stand trial before a judge in the Courthouse, furnish your homes from the Store, smoke and drink, make friends, buy a marriage license, and get married to in-game players.
 
 Made for **blind and sighted players**:
 

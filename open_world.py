@@ -52,6 +52,7 @@ import daily_life  # noqa: E402
 import music_world  # noqa: E402
 import family_work  # noqa: E402
 import home_life  # noqa: E402
+import home_buying  # noqa: E402
 import mall_world
 import christmas
 import holidays  # noqa: E402
@@ -512,6 +513,8 @@ Ctrl+Shift+D: Must Do Today: the everyday things you must do each day, the same 
 Ctrl+Shift+B: Bowling Alley: bowl ten frames alone or against a friend, play pinball and laser tag, sing karaoke and visit the snack bar. On that tab: 1 to 6 aim, S, M or H rolls soft, medium or hard, N starts a game, R tells the score. Arrows flip the pinball flippers or fire in laser tag.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.39.0: buy your first apartment. On the Home tab (Alt+O) you can still rent the Starter Apartment in Maple Ridge for $350 a month, or now buy it outright for $25,000, with no more rent after that. The apartment and every house can also be bought with a payment plan: pay 10 percent down and move in at once, then 24 monthly payments with a 6 percent finance charge. Payments come out by themselves when they are due, from checking or else cash, and you can pay early or pay off the rest at any time on the Home tab, or with Make a Home Payment on the Bank and Phone tab.
 
 New in 2.38.0: a new tab, Must Do Today (Ctrl+Shift+D). It lists the everyday things you must do each day, the same six every day: collect your Daily Streak reward, eat a meal, go to work, get some exercise, get out of the house and spend time with someone. Each one pays $3,000, doing all six pays a $15,000 bonus, and your Must Do streak counts the days in a row you did everything. The Hear what is left button says what you still have to do today. Also new: every developer of the game gets $800,000,000, once, also when they already had a game going.
 
@@ -9808,7 +9811,10 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         h = self.data["home"]
         inv = self.data["inventory"]
         cur = self._active_home()
-        lease_txt = "Apartment lease active" if h.get("apt_rented") else "NO APARTMENT RENTED YET ($350 lease)"
+        if home_buying.apartment_owned(self.data):
+            lease_txt = "You own the Starter Apartment, no rent to pay"
+        else:
+            lease_txt = "Apartment lease active" if h.get("apt_rented") else "NO APARTMENT RENTED YET ($350 lease)"
         lock_txt = "Locked (Biometric Fingerprint)" if h.get("locked") else "Unlocked (Fingerprint Verified)"
         fp_txt = "Enrolled" if h.get("fingerprint_enrolled") else "Not enrolled yet"
         where = f"Inside ({self._room()['name']})" if h.get("inside") else "Outside in hallway / porch"
@@ -9823,7 +9829,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             f"Full-Size Kitchen: Coffee Pot ({inv.get('coffee', 0)} coffee left) and Full-Size Fridge ({inv.get('groceries', 0)} groceries, {inv.get('drinks', 0)} cold drinks). "
             f"Furniture: {furn_txt}. " + (f"Vape: {vape_shop.device_name(self.data)}, {self.data['vape_shop']['puffs']} puffs left."
                                            if vape_shop.vaping(self.data) else f"Smokes left: {inv.get('smokes', 0)}.")
-            + f"{mall_txt}{spouse_txt}")
+            + f"{mall_txt}{spouse_txt}" + (" " + home_buying.summary(self.data) if home_buying.summary(self.data) else ""))
         if vape_shop.vaping(self.data):
             self.smoke_btn.set_label("Have a Va_pe")
             self.smoke_btn.set_tooltip_text("Take a vape hit (K)")
@@ -9831,7 +9837,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             self.smoke_btn.set_label("Have a Smo_ke")
             self.smoke_btn.set_tooltip_text("Light a cigarette (K)")
         if hasattr(self, "rent_apt_btn"):
-            self.rent_apt_btn.set_sensitive(not h.get("apt_rented"))
+            self.rent_apt_btn.set_sensitive(not h.get("apt_rented") and not home_buying.apartment_owned(self.data))
         self.home_lock_btn.set_label("Scan _Fingerprint to Unlock" if h.get("locked") else "_Lock Door (Fingerprint)")
         r = self._routine_today()
         left = [x["name"].lower() for x in DAILY_ROUTINE if x["id"] not in r["done"]]
@@ -9840,32 +9846,57 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.home_door_btn.set_label("Step _outside" if h.get("inside") else "Enter _home")
         for c in self.houses_box.get_children():
             self.houses_box.remove(c)
+        def add(lab, tip, cb, *args, sensitive=True):
+            b = big_button(lab, tip, cb, *args)
+            b.set_halign(Gtk.Align.START)
+            b.set_sensitive(sensitive)
+            self.houses_box.pack_start(b, False, False, 0)
+        plans = home_buying.plans(self.data)
         for hs in all_homes(self.data):
+            plan_txt = f" (payment plan: {money(plans[hs['id']]['owed'])} owed)" if hs["id"] in plans else ""
             if hs["id"] == "apt":
-                lab = "Starter Apartment in Maple Ridge (rented - current lease)" if h.get("apt_rented") else "Rent Starter Apartment in Maple Ridge ($350/mo)"
-                b = big_button(lab, hs["desc"], (lambda _id=None: self.rent_apartment()) if not h.get("apt_rented") else self.buy_or_switch_home, hs["id"])
-                b.set_halign(Gtk.Align.START)
-                b.set_sensitive(not (hs["id"] == cur["id"] and h.get("apt_rented")))
-                self.houses_box.pack_start(b, False, False, 0)
+                # 2.39.0: rent it, buy it outright, or buy it with a payment plan
+                apt_price = money(home_buying.APARTMENT_PRICE)
+                if home_buying.apartment_owned(self.data):
+                    lab = ("Starter Apartment in Maple Ridge (current home, you own it)" if cur["id"] == "apt"
+                           else "Move to Starter Apartment in Maple Ridge (you own it)") + plan_txt
+                    add(lab, hs["desc"], self.buy_or_switch_home, "apt", sensitive=cur["id"] != "apt")
+                    continue
+                if h.get("apt_rented"):
+                    add("Starter Apartment in Maple Ridge (rented - current lease)", hs["desc"], self.buy_or_switch_home, "apt",
+                        sensitive=cur["id"] != "apt")
+                else:
+                    add("Rent Starter Apartment in Maple Ridge ($350/mo)", hs["desc"], lambda _id=None: self.rent_apartment())
+                add(f"Buy Starter Apartment in Maple Ridge for {apt_price}", "Buy your apartment outright: no more rent",
+                    self.buy_apartment, False)
+                add(f"Buy Starter Apartment with a payment plan: {home_buying.terms_text(home_buying.APARTMENT_PRICE)}",
+                    "Pay part now and move in, then the rest monthly", self.buy_apartment, True)
                 continue
             owned = hs["id"] in h.get("owned", [])
             active = hs["id"] == cur["id"]
             if active:
-                lab = f"{hs['name']} in {hs['city']} (current home)"
+                lab = f"{hs['name']} in {hs['city']} (current home)" + plan_txt
             elif owned:
-                lab = f"Move to {hs['name']} in {hs['city']}" + (" (you built it)" if hs.get("built") else "")
+                lab = f"Move to {hs['name']} in {hs['city']}" + (" (you built it)" if hs.get("built") else "") + plan_txt
             else:
                 lab = f"Buy {hs['name']} in {hs['city']} for {money(hs['price'])}"
-            b = big_button(lab, hs["desc"], self.buy_or_switch_home, hs["id"])
-            b.set_halign(Gtk.Align.START)
-            b.set_sensitive(not active)
-            self.houses_box.pack_start(b, False, False, 0)
+            add(lab, hs["desc"], self.buy_or_switch_home, hs["id"], sensitive=not active)
+            if not owned and hs.get("price", 0) > 0 and not hs.get("built"):
+                add(f"Buy {hs['name']} with a payment plan: {home_buying.terms_text(hs['price'])}",
+                    "Pay part now and move in, then the rest monthly", self.buy_home_with_plan, hs["id"])
+        for hid, pl in plans.items():
+            add(f"Make a payment on {pl['name']}: {money(pl['payment'])}, {pl['payments_left']} left, next due {pl['next_due']}",
+                "Pay the next monthly payment now from checking or cash", self.home_plan_pay, hid)
+            add(f"Pay off {pl['name']}: {money(pl['owed'])}", "Pay everything still owed at once", self.home_plan_pay_off, hid)
         self.houses_box.show_all()
 
     def rent_apartment(self):
         if not self.check_not_handcuffed():
             return False
         h = self.data["home"]
+        if home_buying.apartment_owned(self.data):
+            self.say("You own the Starter Apartment, so there is no rent to pay.")
+            return False
         if h.get("apt_rented"):
             self.say("Your Starter Apartment lease is already active in Maple Ridge.")
             return False
@@ -9889,6 +9920,100 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.refresh_all()
         self.say(f"Signed apartment lease for {money(rent)} and enrolled your Biometric Fingerprint Smart Lock! You are inside Starter Apartment with the door locked.")
         return True
+
+    # ---- 2.39.0: buying the apartment, and payment plans -------------------------
+    def _move_in(self, hid):
+        h = self.data["home"]
+        hs = next(x for x in all_homes(self.data) if x["id"] == hid)
+        h["active"] = hid
+        h["inside"] = True
+        h["locked"] = True
+        h["fingerprint_enrolled"] = True
+        h["room"] = 0
+        if self.data.get("city") != hs["city"]:
+            self.data["city"] = hs["city"]
+            self.new_jobs()
+        self.room_sound(1200)
+        return hs
+
+    def buy_apartment(self, with_plan):
+        if self.trip:
+            return self.say("Finish your drive before buying a home.")
+        if not self.check_not_handcuffed():
+            return False
+        if home_buying.apartment_owned(self.data):
+            return self.say("You already own the Starter Apartment.")
+        price = home_buying.APARTMENT_PRICE
+        pay_now = home_buying.terms(price)["down"] if with_plan else price
+        what = "the down payment on the Starter Apartment" if with_plan else "the Starter Apartment"
+        if not self._checkout(pay_now, what):
+            return False
+        if with_plan:
+            home_buying.open_plan(self.data, "apt", "Starter Apartment", price, today_str())
+        else:
+            home_buying.own(self.data, "apt")
+        self._move_in("apt")
+        if self.snd():
+            self.sound.lease_sign()
+            self.sound.later(900, lambda: self.sound.effect_named("keys_jingle", 0.6))
+        self.save()
+        self.refresh_all()
+        if with_plan:
+            p = home_buying.plans(self.data).get("apt")
+            self.say(f"The Starter Apartment is yours! You paid {money(pay_now)} down. "
+                     f"{p['payments_left']} monthly payments of {money(p['payment'])} come out by themselves, the first on {p['next_due']}. "
+                     "No more rent. You are inside with the fingerprint door locked." + self._paid_note())
+        else:
+            self.say(f"You bought the Starter Apartment for {money(price)}! No more rent. "
+                     "You are inside with the fingerprint door locked." + self._paid_note())
+        return True
+
+    def buy_home_with_plan(self, hid):
+        if self.trip:
+            return self.say("Finish your drive before buying a home.")
+        if not self.check_not_handcuffed():
+            return False
+        hs = next(x for x in all_homes(self.data) if x["id"] == hid)
+        if hid in self.data["home"].get("owned", []):
+            return self.say(f"You already own {hs['name']}.")
+        t = home_buying.terms(hs["price"])
+        if not self._checkout(t["down"], f"the down payment on {hs['name']}"):
+            return False
+        home_buying.open_plan(self.data, hid, hs["name"], hs["price"], today_str())
+        gift = self._home_corvette_gift()
+        self._move_in(hid)
+        if self.snd():
+            self.sound.cash()
+        self.save()
+        self.refresh_all()
+        p = home_buying.plans(self.data).get(hid)
+        self.say(f"Congratulations! {hs['name']} in {hs['city']} is yours with a payment plan. You paid {money(t['down'])} down. "
+                 f"{p['payments_left']} monthly payments of {money(p['payment'])} come out by themselves, the first on {p['next_due']}. "
+                 + gift + f"You are now inside {hs['name']} with the fingerprint door locked." + self._paid_note())
+        return True
+
+    def home_plan_pay(self, hid=None):
+        ps = home_buying.plans(self.data)
+        if hid is None:
+            hid = self.data["home"].get("active") if self.data["home"].get("active") in ps else next(iter(ps), None)
+        if hid is None:
+            return self.say("You have no payment plans. Buy a home with a payment plan on the Home tab (Alt+O).")
+        ok, msg = home_buying.pay(self.data, hid)
+        if ok and self.snd():
+            self.sound.bank_atm()
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return ok
+
+    def home_plan_pay_off(self, hid):
+        ok, msg = home_buying.pay_off(self.data, hid)
+        if ok and self.snd():
+            self.sound.cash()
+        self.save()
+        self.refresh_all()
+        self.say(msg)
+        return ok
 
     def toggle_home_lock(self):
         h = self.data["home"]
@@ -11450,6 +11575,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         b_row.pack_start(big_button("Wit_hdraw $100", "Withdraw $100 cash from checking", lambda: self.bank_withdraw(100)), False, False, 0)
         b_row.pack_start(big_button("Save $100", "Transfer $100 checking to savings", lambda: self.bank_to_savings(100)), False, False, 0)
         b_row.pack_start(big_button("Pay _Rent ($350)", "Pay monthly apartment rent", self.bank_pay_rent), False, False, 0)
+        b_row.pack_start(big_button("Make a Home Payment", "Pay the next payment on a home payment plan", self.home_plan_pay), False, False, 0)
         box.pack_start(b_row, False, False, 0)
 
         box.pack_start(Gtk.Label(label="In-Game Phone Shop & Smartphone Dialer:", xalign=0), False, False, 4)
@@ -11594,6 +11720,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
 
     def bank_pay_rent(self):
         h = self.data["home"]
+        if home_buying.apartment_owned(self.data):
+            return self.say("You own the Starter Apartment, so there is no rent to pay.")
         if not h.get("apt_rented"):
             return self.rent_apartment()
         rent = int(h.get("rent_due", 350))
@@ -14404,6 +14532,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.finish_pending_requests()
         self.check_new_players()
         msg = self.check_daily_streak(announce=announce)
+        for line in home_buying.autopay(self.data, today_str()):   # 2.39.0: payment plans
+            self.notify(line)
         self.check_pregnancy_updates()
         self.check_player_texts()
         sick = [p for p in self.data.get("pets", []) if (decay_pet(p) or True) and p["health"] < 40]

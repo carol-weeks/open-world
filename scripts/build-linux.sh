@@ -52,6 +52,34 @@ if command -v nix-build >/dev/null; then
 fi
 
 say "Checking what the game needs."
+# 2.39.0: on Arch, Debian, Ubuntu and Fedora, install what is missing with the system's own package manager
+# (sudo only when something is missing).
+needs_packages() {
+  command -v python3 >/dev/null || return 0
+  python3 -c 'import gi; gi.require_version("Gtk", "3.0"); gi.require_version("Gst", "1.0"); from gi.repository import Gtk, Gst; import numpy' 2>/dev/null && return 1
+  return 0
+}
+if needs_packages; then
+  family=$( [ -r /etc/os-release ] && . /etc/os-release; echo " ${ID:-} ${ID_LIKE:-} " )
+  pm=""; extra=""
+  case $family in
+    *" arch "*) pm="pacman -Sy --needed --noconfirm"; pkgs="python python-gobject gtk3 gst-plugins-base gst-plugins-good python-numpy espeak-ng"; extra="gst-libav" ;;
+    *" debian "*|*" ubuntu "*) pm="apt-get install -y"; pkgs="python3 python3-gi gir1.2-gtk-3.0 gir1.2-gstreamer-1.0 gstreamer1.0-plugins-base gstreamer1.0-plugins-good python3-numpy espeak-ng"; extra="gstreamer1.0-libav" ;;
+    *" fedora "*|*" rhel "*) pm="dnf install -y"; pkgs="python3 python3-gobject gtk3 gstreamer1-plugins-base gstreamer1-plugins-good python3-numpy espeak-ng"; extra="gstreamer1-plugin-libav" ;;
+  esac
+  if [ -n "$pm" ]; then
+    say "Open World needs some programs. Installing them with the system's package manager:"
+    say "  $pkgs $extra"
+    if [ "$(id -u)" = 0 ]; then SUDO=""
+    elif { : </dev/tty; } 2>/dev/null; then SUDO="sudo"; say "It may ask for your password."
+    else SUDO="sudo -n"; fi
+    case $pm in apt-get*) $SUDO apt-get update -qq || true ;; esac
+    # shellcheck disable=SC2086
+    $SUDO $pm $pkgs || say "Some programs could not be installed."
+    # shellcheck disable=SC2086
+    [ -n "$extra" ] && { $SUDO $pm $extra >/dev/null 2>&1 || say "Note: $extra was not installed; a few sounds may not play."; }
+  fi
+fi
 command -v python3 >/dev/null || die "python3 is missing."
 missing=()
 python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' 2>/dev/null || missing+=("GTK 3 for Python")
