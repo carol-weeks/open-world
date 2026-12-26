@@ -1,5 +1,10 @@
 # Open World
 
+## New in 2.40.0: elevators and visitors at your door
+
+- The Starter Apartment, the Ironport Loft and the Granite City Penthouse have elevators. Going home, you ride up to your floor, with the real sounds of the doors, the ride and the ding. On the Home tab, ride to the other floors: the lobby, the laundry room, the rooftop garden, the fitness center and more. The Ocean Bay Mansion has a private elevator.
+- While you are home, neighbors and people from town knock or ring the doorbell, offering food, work and services: pizza, tacos, groceries, a moving job, babysitting, a recruiter with a job, cleaning, repairs, lawn care and more. Answer the door, then take the offer or say no thanks. Turn visitors off in Settings.
+
 ## New in 2.39.0: buy your first apartment, and payment plans
 
 - Rent the Starter Apartment as before, or buy it outright for $25,000, with no more rent.

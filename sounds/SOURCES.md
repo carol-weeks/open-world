@@ -400,3 +400,13 @@ Real recordings from BigSoundBank.com by Joseph Sardin (CC0 1.0), uncompressed 4
 
 All BigSoundBank sounds are by Joseph Sardin, CC0 1.0. Uncompressed WAV, kept at the rate and bit depth of the
 recording (48 kHz 24-bit, or 44.1 kHz 16-bit where the recording is 16-bit); mixes are 48 kHz 24-bit stereo.
+
+## 2.40.0: elevators
+
+Real recordings by stephan on Wikimedia Commons, Public Domain, cut and saved as uncompressed 48 kHz 24-bit stereo WAV:
+
+- `elevator_doors.wav`: `File:Elevator door closing.ogg` (the doors sliding shut).
+- `elevator_ride.wav`, `elevator_ride_short.wav`: `File:Elevator ride.ogg` (the hum of the ride, 8 and 3 seconds).
+- `elevator_arrive.wav`: `File:Elevator ride.ogg` (stopping at the floor and the doors).
+
+The doorbell and the knock for visitors at your door are the game's own `door_bell.wav` and `door_knock.wav`, and the floor chime is `ding.wav`.
