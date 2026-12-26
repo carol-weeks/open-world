@@ -28,6 +28,7 @@ pkgs.python3Packages.buildPythonApplication {
     install -Dm644 music_world.py $out/share/open-world/music_world.py
     install -Dm644 family_work.py $out/share/open-world/family_work.py
     install -Dm644 home_life.py $out/share/open-world/home_life.py
+    install -Dm644 home_buying.py $out/share/open-world/home_buying.py
     install -Dm644 mall_world.py $out/share/open-world/mall_world.py
     install -Dm644 mall_catalog.py $out/share/open-world/mall_catalog.py
     install -Dm644 christmas.py $out/share/open-world/christmas.py
