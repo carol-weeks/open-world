@@ -58,6 +58,7 @@ import door_visitors  # noqa: E402
 import self_voice  # noqa: E402
 import bots  # noqa: E402
 import ai_garage  # noqa: E402
+import ai_missions  # noqa: E402
 import mall_world
 import christmas
 import holidays  # noqa: E402
@@ -508,8 +509,8 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Flea Markets and Antique Stores.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 Ctrl+H: Server, play together with people on other computers.
-Ctrl+Shift+H: AI Helicopters and Vehicle Delivery: buy helicopters that fly themselves, and buy, try, pick up or return vehicles that Sona AI delivers.
-Ctrl+Y: Worker Bots and Cleaner Bots: hire or buy bots that earn money for you, and bots that clean your apartment or houses.
+Ctrl+Shift+H: AI Helicopters, on the AI Work tab: buy helicopters that fly themselves, and buy, try, pick up or return vehicles that Sona AI delivers.
+Ctrl+Y: AI Work: Worker Bots, Cleaner Bots, AI Helicopters, Vehicle Delivery, and Missions and Achievements, each on a tab of its own.
 Ctrl+R: Rooms, Front Door and Visitors. When the doorbell rings or someone knocks, Ctrl+R answers the door.
 Ctrl+I: Craft Center, take classes to learn crafts, make things and sell them at the craft fair.
 Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board, and stories to follow or write yourself.
@@ -523,13 +524,15 @@ New in 2.28.1: no more freezing. After almost every action the game used to rebu
 
 Developers: Carol and Josh (jhdrummer3). Copyright (C) 2026 Carol and Josh (jhdrummer3).
 
+New in 2.42.0: AI Work (Ctrl+Y), one tab for everything the bots and Sona AI do. It has five tabs inside: Worker Bots, Cleaner Bots, AI Helicopters (Ctrl+Shift+H), Vehicle Delivery, and Missions and Achievements. Under Missions and Achievements, send a worker bot to do your daily missions, your daily achievements, or the mission you started. It does one thing every five minutes, also while the game is closed (up to 12 things), and you get the rewards. While it does this it earns no shift pay. Only you can make friends and collect your Daily Streak. An energy meter is now at the top of the screen, and the game reads it whenever you are too tired.
+
 Self-voicing and touchscreen, new in 2.41.0. The whole game can speak for itself, with no screen reader: every button, list, check box, number, tab and message. F7 turns self-voicing on or off, F3 reads the words on the screen, F4 repeats the last message, and Control stops the voice. On the Settings tab (Alt+T) you find these switches: Self-voicing; Screen reader speech, which gives the game's messages to your screen reader; Speak game messages when self-voicing is off; Robots talk with their own voices; and Touch reading. With a touchscreen, tap with three fingers to turn touch reading on or off. When it is on, slide one finger to hear what is under it and double tap to press it. Swipe right or left for the next or previous thing, up or down to change a value or scroll, swipe with two fingers for the next or previous tab, and tap with two fingers to stop the voice. When it is off, a tap presses a button right away and you scroll with a finger.
 
 Every robot has a voice of its own: the six worker bots, the three cleaner bots, the AI helicopters, the vehicles that drive to you, and the robot car, the drone and the helicopter that bring your food.
 
-AI helicopters and vehicle delivery, new in 2.41.0, on their own tab (Ctrl+Shift+H). Buy one of four AI helicopters: Hopper, Skye, Atlas or Nova. They fly themselves to any city, and you can take cargo along for pay. Charge them when the battery is low. Sona AI also delivers 48 vehicles. Buy one, or try it for three days for 2 percent of its price. Choose how you get it: it drives itself to you, a cargo helicopter brings it, or you pick it up. You can return a bought vehicle within seven days and get all of its price back, or return the one you try, or buy it for the rest of the price. Sona AI can also send your food by helicopter.
+AI helicopters and vehicle delivery, new in 2.41.0, on the AI Work tab (Ctrl+Shift+H). Buy one of four AI helicopters: Hopper, Skye, Atlas or Nova. They fly themselves to any city, and you can take cargo along for pay. Charge them when the battery is low. Sona AI also delivers 48 vehicles. Buy one, or try it for three days for 2 percent of its price. Choose how you get it: it drives itself to you, a cargo helicopter brings it, or you pick it up. You can return a bought vehicle within seven days and get all of its price back, or return the one you try, or buy it for the rest of the price. Sona AI can also send your food by helicopter.
 
-New in 2.41.0: worker bots and cleaner bots, on a new tab (Ctrl+Y). Worker bots earn money for you: Dash delivers, Penny runs a shop, Sprout farms, Lifty loads trucks, Byte does office work and Rivet builds. Hire one for a day or buy it to keep. A shift takes 15 minutes, and bots work while the game is closed too. After 8 shifts the battery is empty and the bot waits: collect the pay and it goes out again. Cleaner bots look after your apartment or houses: Dusty does the floors, Suds the kitchen and bathroom, and Polly cleans every room in all of your homes. Homes now slowly get dusty, and the Home tab (Alt+O) says how clean yours is. Choose which home each cleaner bot looks after, or have it clean right now.
+New in 2.41.0: worker bots and cleaner bots, on the AI Work tab (Ctrl+Y). Worker bots earn money for you: Dash delivers, Penny runs a shop, Sprout farms, Lifty loads trucks, Byte does office work and Rivet builds. Hire one for a day or buy it to keep. A shift takes 15 minutes, and bots work while the game is closed too. After 8 shifts the battery is empty and the bot waits: collect the pay and it goes out again. Cleaner bots look after your apartment or houses: Dusty does the floors, Suds the kitchen and bathroom, and Polly cleans every room in all of your homes. Homes now slowly get dusty, and the Home tab (Alt+O) says how clean yours is. Choose which home each cleaner bot looks after, or have it clean right now.
 
 New in 2.40.0: elevators and visitors at your door. The Starter Apartment, the Ironport Loft and the Granite City Penthouse are in buildings with an elevator: when you go home you ride it up to your floor, and you hear the doors, the ride and the ding. On the Home tab (Alt+O), step outside your front door and ride the elevator to the other floors, such as the lobby, the laundry room, the rooftop garden or the penthouse's fitness center and sky lounge. The Ocean Bay Mansion has a private elevator from the garage to the rooftop terrace. And while you are home, now and then someone knocks or rings the doorbell: neighbors and people from town who offer food (pizza, tacos, groceries, a latte, free cookies or soup), work (a moving job, babysitting, handing out flyers, or a recruiter with a job, no interview needed) and services (cleaning, repairs, lawn care, a dog walker, a massage, window washing). On the Home tab, Answer the door to hear them, then Take the offer or Say no thanks. Visitors go away after three minutes. Turn them off in Settings with Visitors at your door.
 
@@ -6270,14 +6273,102 @@ class DailyLifePages:
         self.say(getattr(self, "_interview_note", "") + msg)
         return ok
 
-    # ---- 2.41.0: Worker Bots and Cleaner Bots tab (Ctrl+Y) -----------------------
+    # ---- 2.42.0: the AI Work tab (Ctrl+Y): everything the bots and Sona AI do, each on a tab of its own ----
     def my_homes(self):
         """[(id, name)] of the homes you rent or own."""
         h = self.data["home"]
         return [(x["id"], x["name"]) for x in all_homes(self.data)
                 if x["id"] in h.get("owned", []) or (x["id"] == "apt" and h.get("apt_rented"))]
 
-    def build_bots(self):
+    AI_PARTS = (("workers", "Worker Bots", "computer_on_2"), ("cleaners", "Cleaner Bots", "vacuum"),
+                ("helis", "AI Helicopters", "heli_land"), ("vehicles", "Vehicle Delivery", "dealer_lock"),
+                ("missions", "Missions and Achievements", "arcade_win"))
+
+    def build_ai_work(self):
+        self.ai_nb = Gtk.Notebook()
+        name_widget(self.ai_nb, "AI Work tabs", ", ".join(title for _k, title, _s in self.AI_PARTS))
+        builders = (self.build_worker_bots, self.build_cleaner_bots, self.build_ai_helis, self.build_ai_vehicles,
+                    self.build_ai_missions)
+        self.ai_pages = {}
+        for (key, title, _sound), builder in zip(self.AI_PARTS, builders):
+            self.ai_pages[key] = builder()
+            self.ai_nb.append_page(self.ai_pages[key], Gtk.Label(label=title))
+        self.ai_nb.connect("switch-page", self._ai_part_switched)
+        return self.ai_nb
+
+    def _ai_part_switched(self, _nb, _page, num):
+        if hasattr(self, "data") and self.snd():
+            self.sound.effect_named(self.AI_PARTS[num][2], 0.5)
+
+    def open_ai_work(self, key):
+        self.notebook.set_current_page(self.notebook.page_num(self.pages["aiwork"]))
+        num = [p[0] for p in self.AI_PARTS].index(key)
+        self.ai_nb.set_current_page(num)
+        self.say(f"AI Work. {self.AI_PARTS[num][1]}.")
+
+    # ---- the bots do your missions (ai_missions.py)
+    def build_ai_missions(self):
+        sc_win, box = self._page_box("aim_title", "aim_info")
+        self.aim_bots = self._list(box, "Worker bots for missions", "Choose a bot. Enter sends it, or calls it back", 190,
+                                   self.aim_enter)
+        self.aim_job_combo, _ = self._combo(box, "What it should do:", [n for _i, n in ai_missions.JOBS],
+                                            "Which list the chosen bot works on")
+        self._button_row(box, [
+            ("Send this bot", "The chosen bot does things from your list, one every five minutes", self.aim_send),
+            ("Call this bot back", "The chosen bot goes back to its own work for pay", self.aim_back),
+        ])
+        self._heading(box, "Today's missions:")
+        self.aim_missions = self._list(box, "Today's missions", "Three missions for today and how far along they are", 100)
+        self._heading(box, "Today's achievements:")
+        self.aim_ach = self._list(box, "Today's achievements", "Four achievements to earn today", 110)
+        self._heading(box, "The mission you started:")
+        self.aim_mission = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.aim_mission, False, False, 0)
+        return sc_win
+
+    def refresh_ai_missions(self):
+        if not hasattr(self, "aim_mission"):
+            return
+        self.aim_title.set_text("Missions and Achievements")
+        self.aim_info.set_text(ai_missions.summary(self.data))
+        self._fill_list(self.aim_bots, [ai_missions.line(self.data, b) for b in bots.WORKERS])
+        self._fill_list(self.aim_missions, goals_story.daily_mission_rows(self.data))
+        self._fill_list(self.aim_ach, goals_story.daily_ach_rows(self.data))
+        self.aim_mission.set_text(goals_story.mission_status(self.data) if self.data["goals"]["mission"] else
+                                  "No mission running. Start one on the Goals, Missions and Story tab, Control D.")
+
+    def _aim_bot(self):
+        row = self.aim_bots.get_selected_row()
+        return bots.WORKERS[row.get_index()] if row is not None else None
+
+    def aim_enter(self):
+        b = self._aim_bot()
+        return self.aim_back() if b and (bots.have(self.data, b["id"]) or {}).get("job") else self.aim_send()
+
+    def aim_send(self):
+        b = self._aim_bot()
+        if b is None:
+            return self.say("Choose a worker bot in the list first.")
+        ok, msg = ai_missions.send(self.data, b["id"], ai_missions.JOBS[max(0, self.aim_job_combo.get_active())][0])
+        return self._bot_done(ok, msg, b["sound"], voice=bots.voice(b["id"], "hi") if ok else None)
+
+    def aim_back(self):
+        b = self._aim_bot()
+        if b is None:
+            return self.say("Choose a worker bot in the list first.")
+        return self._bot_done(*ai_missions.call_back(self.data, b["id"]), "computer_on")
+
+    def check_ai_missions(self):
+        voices = []
+        lines, rewards = ai_missions.update(self.data, voices=voices)
+        for text in lines:
+            self.notify(text)
+            self.say(text, urgent=False)
+        for text in voices[:1]:
+            self.bot_say(text)
+        self._tell_goals(rewards)
+
+    def build_worker_bots(self):
         sc_win, box = self._page_box("bots_title", "bots_info")
         self.worker_bots = self._list(box, "Worker bots", "Choose a bot. Enter collects its pay, or hires it", 190,
                                       self.worker_bot_enter)
@@ -6287,6 +6378,10 @@ class DailyLifePages:
             ("Collect pay", "Take the pay of the chosen bot and send it out again", self.bot_collect),
             ("Collect pay from all bots", "Take the pay of all your worker bots", self.bot_collect_all),
         ])
+        return sc_win
+
+    def build_cleaner_bots(self):
+        sc_win, box = self._page_box("cleaners_title", "cleaners_info")
         self.cleaner_bots = self._list(box, "Cleaner bots", "Choose a bot. Enter has it clean now, or hires it", 120,
                                        self.cleaner_bot_enter)
         self._button_row(box, [
@@ -6305,13 +6400,16 @@ class DailyLifePages:
         if not hasattr(self, "bot_homes"):
             return
         homes = self.my_homes()
-        self.bots_title.set_text(bots.TAB_TITLE)
+        self.bots_title.set_text("Worker Bots")
+        self.cleaners_title.set_text("Cleaner Bots")
+        self.cleaners_info.set_text(bots.CLEANER_INFO)
         self.bots_info.set_text(bots.summary(self.data, []))
         self._fill_list(self.worker_bots, [bots.line(self.data, b, homes) for b in bots.WORKERS])
         self._fill_list(self.cleaner_bots, [bots.line(self.data, b, homes) for b in bots.CLEANERS])
         self._fill_list(self.bot_homes, [bots.home_text(self.data, h, n) for h, n in homes]
                         or ["You have no home yet. Rent the apartment or buy a home on the Home tab."])
         self.refresh_home_clean()
+        self.refresh_ai_missions()
 
     def _chosen_bot(self, kind):
         lst, all_bots = ((self.worker_bots, bots.WORKERS) if kind == "worker" else (self.cleaner_bots, bots.CLEANERS))
@@ -6372,10 +6470,9 @@ class DailyLifePages:
         ok, msg = bots.assign(self.data, b["id"], homes[row.get_index()][0], homes)
         return self._bot_done(ok, msg, "computer_on", voice=bots.voice_for(self.data, b["id"], "assign", ok))
 
-    # ---- 2.41.0: AI Helicopters and Vehicle Delivery tab (Ctrl+Shift+H) ------------
-    def build_aigarage(self):
-        sc_win, box = self._page_box("aig_title", "aig_info")
-        self._heading(box, "AI helicopters. They fly themselves:")
+    # ---- 2.41.0: AI helicopters (Ctrl+Shift+H) and vehicle delivery ------------
+    def build_ai_helis(self):
+        sc_win, box = self._page_box("heli_title", "heli_info")
         self.heli_list = self._list(box, "AI helicopters", "Choose one. Enter flies yours to the chosen city, or buys it", 150,
                                     self.heli_enter)
         self.heli_city_combo, _ = self._combo(box, "Fly to:", sorted(CITIES), "The city your helicopter takes you to")
@@ -6386,6 +6483,10 @@ class DailyLifePages:
             ("Charge this helicopter", f"{money(ai_garage.CHARGE_PRICE)} for each percent of battery", self.heli_charge),
             ("Sell this helicopter", "Sell it for 60 percent of its price", self.heli_sell),
         ])
+        return sc_win
+
+    def build_ai_vehicles(self):
+        sc_win, box = self._page_box("aig_title", "aig_info")
         self._heading(box, "Order a vehicle, delivered by Sona AI:")
         self.aig_cars = self._list(box, "Vehicles Sona AI can bring", "Choose a vehicle. Enter orders it", 200, self.aig_order)
         self.aig_deal_combo, _ = self._combo(box, "Buy or try:", [n for _i, n in ai_garage.DEALS],
@@ -6415,8 +6516,10 @@ class DailyLifePages:
         if not hasattr(self, "aig_mine"):
             return
         cars, trucks = self._aig_cars()
-        self.aig_title.set_text(ai_garage.TAB_TITLE)
-        self.aig_info.set_text(ai_garage.summary(self.data) + f" You are in {self.data['city']}.")
+        self.heli_title.set_text("AI Helicopters")
+        self.heli_info.set_text(ai_garage.summary(self.data) + f" You are in {self.data['city']}.")
+        self.aig_title.set_text("Vehicle Delivery")
+        self.aig_info.set_text(ai_garage.VEHICLE_INFO + f" Cash {money(self.data['money'])}.")
         self._fill_list(self.heli_list, [ai_garage.heli_line(self.data, h) for h in ai_garage.HELIS])
         orders = ai_garage.state(self.data)["orders"]
         self._aig_shown = [c for c in cars if not ai_garage.owns(self.data, trucks, c[0]) and c[0] not in orders]
@@ -6477,7 +6580,7 @@ class DailyLifePages:
             self.new_jobs()
             if self.snd():
                 self.sound.hush()
-                self.sound.later(11000, lambda d=dest: self._tab_key() == "aigarage" and not self.trip and
+                self.sound.later(11000, lambda d=dest: self._tab_key() == "aiwork" and not self.trip and
                                  self.sound.scene(PLACE_SOUNDS.get(d, "outdoors"), 0.26, loop=True))
         return self._aig_done(ok, msg, [("heli_start", 0), ("heli_fly", 3000), ("heli_land", 7500)] + ([("cash", 9500)] if cargo else []),
                               bots.voice(h["id"], "work" if ok else "wait") if mine and dest != here else None)
@@ -6567,7 +6670,7 @@ class DailyLifePages:
         hid = self.data["home"].get("active", "apt")
         mine = bots.cleaners_of(self.data, hid)
         if not mine:
-            return self.say("No cleaner bot looks after this home. Hire or buy one on the Worker Bots and Cleaner Bots tab, Control Y.")
+            return self.say("No cleaner bot looks after this home. Hire or buy one on the AI Work tab, Control Y.")
         return self.bot_clean(mine[-1])         # the strongest one
 
     # ---- 2.29.0: Aqua Sona and Sona Cleaning Services tab (Ctrl+U) ---------------
@@ -8743,8 +8846,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("rooms", "Rooms, Front Door and Visitors (Ctrl+R)", self.build_rooms),
             ("office", "Home Office (Ctrl+O)", self.build_office),
             ("cleaning", "Aqua Sona and Sona Cleaning Services (Ctrl+U)", self.build_cleaning),
-            ("bots", "Worker Bots and Cleaner Bots (Ctrl+Y)", self.build_bots),
-            ("aigarage", "AI Helicopters and Vehicle Delivery (Ctrl+Shift+H)", self.build_aigarage),
+            ("aiwork", "AI Work (Ctrl+Y)", self.build_ai_work),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
             ("store", "Stor_e", self.build_store),
             ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
@@ -13231,7 +13333,10 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
     # ---- 2.33.0: Goals, Missions and Story ----------------------------------
     def track(self, event, n=1):
         """Count something you did for daily goals, missions, achievements and the story."""
-        msgs = goals_story.record(self.data, event, n)
+        self._tell_goals(goals_story.record(self.data, event, n))
+
+    def _tell_goals(self, msgs):
+        """Say what was finished or unlocked, one message at a time."""
         if not msgs:
             return
         self.save()
@@ -15162,6 +15267,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         for line in home_buying.autopay(self.data, today_str()):   # 2.39.0: payment plans
             self.notify(line)
         self.check_door_visitors()                                    # 2.40.0
+        self.check_ai_missions()                                      # 2.42.0: before the hired bots leave
         voices = []
         for line in bots.update(self.data, self.my_homes(), voices=voices):   # 2.41.0: worker and cleaner bots
             self.notify(line)
@@ -15331,8 +15437,11 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
                                     Gdk.KEY_d, Gdk.KEY_D, Gdk.KEY_h, Gdk.KEY_H):
             # 2.36.0: Ctrl+Shift+G Daily Goals, Ctrl+Shift+M Daily Missions, Ctrl+Shift+A Daily Achievements
             # 2.37.0: Ctrl+Shift+B Bowling Alley; 2.38.0: Ctrl+Shift+D Must Do Today
+            if k in (Gdk.KEY_h, Gdk.KEY_H):
+                self.open_ai_work("helis")
+                return True
             tab = {"g": "dailygoals", "m": "dailymissions", "a": "dailyach",
-                   "b": "bowling", "d": "mustdo", "h": "aigarage"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
+                   "b": "bowling", "d": "mustdo"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
             self.notebook.set_current_page(self.notebook.page_num(self.pages[tab]))
             return True
         if ctrl and k in (Gdk.KEY_o, Gdk.KEY_O):
@@ -15342,7 +15451,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             self.notebook.set_current_page(self.notebook.page_num(self.pages["cleaning"]))
             return True
         if ctrl and k in (Gdk.KEY_y, Gdk.KEY_Y):
-            self.notebook.set_current_page(self.notebook.page_num(self.pages["bots"]))
+            self.open_ai_work("workers")
             return True
         if ctrl and k in (Gdk.KEY_w, Gdk.KEY_W):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["workday"]))

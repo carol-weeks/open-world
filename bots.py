@@ -7,7 +7,7 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 Primary owners: Carol Weeks and Joshua Hildebrand. GNU AGPL v3 or later."""
 import time
 
-TAB_TITLE = "Worker Bots and Cleaner Bots"
+TAB_TITLE = "AI Work"              # 2.42.0: one tab for everything the bots and Sona AI do
 DAY = 86400                 # a hired bot stays this long, in real seconds
 SHIFT = 900                 # one bot shift is 15 real minutes
 BATTERY = 8                 # shifts a worker bot does before it waits for you to collect the pay
@@ -207,6 +207,8 @@ def voice_for(data, bid, did, ok):
 
 # ---- worker bots ----------------------------------------------------------------------------------
 def shifts_done(rec, now):
+    if rec.get("job"):
+        return 0                                    # 2.42.0: doing missions, not shifts
     end = min(now, rec["until"]) if rec["until"] else now
     return max(0, min(BATTERY, int((end - rec["sent"]) // SHIFT)))
 
@@ -234,6 +236,10 @@ def _shifts(n):
     return f"{n} shift" + ("" if n == 1 else "s")
 
 
+def things(n):
+    return f"{n} thing" + ("" if n == 1 else "s")
+
+
 def collect(data, bid, now=None):
     now = now or time.time()
     b, rec = find(bid), have(data, bid)
@@ -241,6 +247,9 @@ def collect(data, bid, now=None):
         return False, "Only worker bots earn pay."
     if not rec:
         return False, f"{b['name']} does not work for you yet. Hire or buy it first."
+    if rec.get("job"):                              # 2.42.0: see ai_missions.py
+        return False, (f"{b['name']} is doing missions for you, so it has no pay to collect. "
+                       "Call it back under Missions and Achievements if you want it to earn pay.")
     if not shifts_done(rec, now):
         left = max(1, int((rec["sent"] + SHIFT - now + 59) // 60))
         return False, f"{b['name']} is still on its first shift. Pay is ready in {left} minute{'' if left == 1 else 's'}."
@@ -260,6 +269,8 @@ def collect_all(data, now=None):
         if shifts_done(have(data, b["id"]), now):
             n, pay = _bank_pay(data, b["id"], now)
             shifts, total = shifts + n, total + pay
+    if not shifts and all(have(data, b["id"]).get("job") for b in mine):
+        return False, "Your worker bots are doing missions for you, so they have no pay to collect."
     if not shifts:
         return False, "Your worker bots are still on their first shift. A shift takes 15 minutes."
     return True, f"Your worker bots did {_shifts(shifts)} and brought you {money(total)}. They go back to work."
@@ -373,14 +384,14 @@ def update(data, homes, now=None, voices=None):
             rec["told"] = True
             voices.append(voice(b["id"], "wait"))
             out.append(f"{b['name']} has an empty battery and {money(BATTERY * b['pay'])} for you. "
-                       "Collect the pay on the Worker Bots and Cleaner Bots tab to send it out again.")
+                       "Collect the pay on the AI Work tab to send it out again.")
     for b in WORKERS + CLEANERS:
         rec = mine.get(b["id"])
         if rec and rec["until"] and rec["until"] <= now:
             brought = ""
             if not is_cleaner(b["id"]):
                 n, pay = _bank_pay(data, b["id"], now)
-                brought = f" It worked {_shifts(n)} and brought you {money(pay)}."
+                brought = "" if rec.get("job") else f" It worked {_shifts(n)} and brought you {money(pay)}."
             del mine[b["id"]]
             voices.append(voice(b["id"], "bye"))
             out.append(f"Your day with {b['name']} is over.{brought} Hire it again any time.")
@@ -388,7 +399,7 @@ def update(data, homes, now=None, voices=None):
         c = _clean_rec(data, hid, now)
         if level(data, hid, now) < MESSY and not c["told"]:
             c["told"] = True
-            out.append(f"{name} is very messy. A cleaner bot can clean it: see the Worker Bots and Cleaner Bots tab.")
+            out.append(f"{name} is very messy. A cleaner bot can clean it: see the AI Work tab.")
     return out
 
 
@@ -408,6 +419,8 @@ def line(data, b, homes, now=None):
     if is_cleaner(b["id"]):
         where = "all of your homes" if b.get("everywhere") else names.get(rec.get("home"), "no home")
         return f"{b['name']}. {whose}. Looks after {where}."
+    if rec.get("job"):
+        return f"{b['name']}. {whose}. Doing missions for you, {things(rec['job']['done'])} done."
     n = shifts_done(rec, now)
     if n >= BATTERY:
         return f"{b['name']}. {whose}. Battery empty, {money(n * b['pay'])} ready to collect."
@@ -420,11 +433,15 @@ def home_text(data, hid, name, now=None):
             + (f"{' and '.join(who)} look{'s' if len(who) == 1 else ''} after it." if who else "No cleaner bot looks after it."))
 
 
+CLEANER_INFO = ("Cleaner bots keep your apartment and houses clean. Homes slowly get dusty. Hire a bot for a day or buy it, and "
+                "choose which home it looks after.")
+
+
 def summary(data, homes, now=None):
     now = now or time.time()
     st = state(data)
     ready = sum(waiting_pay(data, b["id"], now) for b in WORKERS)
     head = ("Worker bots earn money for you, also while the game is closed. A shift takes 15 minutes, and after "
-            f"{BATTERY} shifts the bot waits until you collect the pay. Cleaner bots keep your apartment and houses clean. ")
+            f"{BATTERY} shifts the bot waits until you collect the pay. ")
     head += f"Pay ready to collect: {money(ready)}. Earned by your bots so far: {money(st['earned'])}."
     return " ".join([head] + [home_text(data, h, n, now) for h, n in homes])

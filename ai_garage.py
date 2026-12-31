@@ -9,7 +9,7 @@ Copyright (C) 2026 Carol and Josh (jhdrummer3).
 Primary owners: Carol Weeks and Joshua Hildebrand. GNU AGPL v3 or later."""
 import time
 
-TAB_TITLE = "AI Helicopters and Vehicle Delivery"
+TAB_TITLE = "AI Work"
 DAY = 86400
 RETURN_DAYS = 7             # a bought vehicle can go back this long
 TRY_DAYS = 3                # how long you can try one
@@ -342,8 +342,11 @@ def my_rows(data, trucks, now=None):
     return rows
 
 
+VEHICLE_INFO = "Sona AI brings vehicles to buy or to try, and takes them back."
+
+
 def summary(data):
     st = state(data)
-    return (f"AI helicopters fly themselves to any city. Sona AI also brings vehicles to buy or to try, and takes them back. "
+    return (f"AI helicopters fly themselves to any city, also with cargo for pay. "
             f"Cash {money(data.get('money', 0))}. Your helicopters: {len(st['helis'])}. Flights: {st['flights']}, "
             f"{st['air_km']:g} km.")

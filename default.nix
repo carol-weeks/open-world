@@ -33,6 +33,7 @@ pkgs.python3Packages.buildPythonApplication {
     install -Dm644 door_visitors.py $out/share/open-world/door_visitors.py
     install -Dm644 bots.py $out/share/open-world/bots.py
     install -Dm644 ai_garage.py $out/share/open-world/ai_garage.py
+    install -Dm644 ai_missions.py $out/share/open-world/ai_missions.py
     install -Dm644 self_voice.py $out/share/open-world/self_voice.py
     install -Dm644 touch_gestures.py $out/share/open-world/touch_gestures.py
     install -Dm644 mall_world.py $out/share/open-world/mall_world.py
