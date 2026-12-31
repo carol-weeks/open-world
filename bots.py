@@ -128,6 +128,70 @@ def get_bot(data, bid, buy, homes, active, now=None):
     return True, said + ("" if again else " " + _starts_words(b, names.get(rec.get("home"), "your home")))
 
 
+# ---- voices: every robot talks (2.41.0) -----------------------------------------------------------
+# hi: hired, or sent to another home. mine: bought. work: pay collected, or a home cleaned. wait: not ready yet, or an
+# empty battery. bye: its day is over. The recordings are sounds/bot_NAME_WHAT.wav, made by tools/make_bot_voices.py.
+VOICES = {
+    "dash": {"hi": "My name is Dash! My boxes are loaded. Let's roll!", "mine": "Yours for good? Best boss ever! Vroom!",
+             "work": "Delivered with a smile. Here is your cash!", "wait": "Hey boss, my battery needs a quick charge.",
+             "bye": "My day is done. Call me any time!"},
+    "penny": {"hi": "Hi there! My name is Penny, and the shop is open.", "mine": "How lovely! I will polish the register every day.",
+              "work": "The till is full. Here is your share!", "wait": "One moment, dear. I am still counting.",
+              "bye": "Closing time! It was a pleasure."},
+    "sprout": {"hi": "Howdy! Sprout is off to feed the chickens.", "mine": "Well, shucks! I have a home on your farm.",
+               "work": "Good harvest today. Here is your pay!", "wait": "Hold your horses. Things take time to grow.",
+               "bye": "The sun is setting. So long, partner!"},
+    "lifty": {"hi": "My name is Lifty. Give me something heavy.", "mine": "I am yours. I will carry everything.",
+              "work": "Heavy boxes. Heavy wallet. Here.", "wait": "Lifty must rest. Arms are tired.",
+              "bye": "My work is done. Goodbye."},
+    "byte": {"hi": "Byte online. Your inbox is already empty.", "mine": "Ownership confirmed. I have made a spreadsheet about it.",
+             "work": "Report finished. Payment attached.", "wait": "Please wait. Loading. Still loading.",
+             "bye": "Logging off. Have a productive evening."},
+    "rivet": {"hi": "Rivet here! My hammer is ready, and so am I.", "mine": "You just bought the best builder in town!",
+              "work": "Nailed it! Here is what I built for you.", "wait": "Measure twice, cut once. Not done yet!",
+              "bye": "Tools down. See you on the next job!"},
+    "dusty": {"hi": "Dusty here! I can smell the crumbs already.", "mine": "My very own floors! I am so happy!",
+              "work": "All finished! The floors are clean.", "wait": "There is no dust left for me here.",
+              "bye": "The cleaning is done. Bye bye!"},
+    "suds": {"hi": "My name is Suds! I love bubbles, bubbles, bubbles!", "mine": "Wonderful! Your kitchen and I will be great friends.",
+             "work": "Splish, splash! Everything sparkles.", "wait": "It already sparkles. Nothing to scrub!",
+             "bye": "Drying my hands now. Goodbye!"},
+    "polly": {"hi": "Good day. Polly will look after every room.", "mine": "I am honored. Your homes are in good hands.",
+              "work": "Every room is spotless. Do take your shoes off.", "wait": "It is already perfect. I checked twice.",
+              "bye": "My work here is finished. Farewell."},
+    # The robots that bring food ordered with Sona AI (home_visits.py).
+    "car": {"hi": "Beep beep! Your food is here. Please open the door.", "work": "The door is open. Enjoy your meal!"},
+    "drone": {"hi": "Delivery drone, at your door. Mind the wind!", "work": "Package released. Flying home now!"},
+}
+COURIERS = {"car": "The robot car", "drone": "The drone"}
+
+
+def courier(order):
+    """Which food robot brings a Sona AI order."""
+    return "drone" if order.get("courier") == "drone" else "car"
+
+
+def voice(bid, what):
+    """What a robot says: (sound name, words for Recent messages, the words alone), or None."""
+    words = VOICES.get(bid, {}).get(what)
+    if not words:
+        return None
+    b = find(bid)
+    return f"bot_{bid}_{what}", f"{short(b) if b else COURIERS[bid]} says: {words}", words
+
+
+def voice_for(data, bid, did, ok):
+    """The line that fits what you just did. did: get, collect, clean or assign."""
+    rec = have(data, bid)
+    if not rec:
+        return None                                 # it does not work for you, so it says nothing
+    if did == "get":
+        return voice(bid, "mine" if rec["own"] else "hi") if ok else None
+    if did == "assign":
+        return voice(bid, "hi") if ok else None
+    return voice(bid, "work" if ok else "wait")
+
+
 # ---- worker bots ----------------------------------------------------------------------------------
 def shifts_done(rec, now):
     end = min(now, rec["until"]) if rec["until"] else now
@@ -264,8 +328,10 @@ def clean_now(data, bid, homes, active, now=None):
 
 
 # ---- once a minute, and when the game starts -----------------------------------------------------------
-def update(data, homes, now=None):
-    """Cleaner bots go round, hired bots leave when their day is over. Returns sentences to tell the player."""
+def update(data, homes, now=None, voices=None):
+    """Cleaner bots go round, hired bots leave when their day is over. Returns sentences to tell the player.
+    voices: a list that gets what the bots themselves say about it (see voice)."""
+    voices = [] if voices is None else voices
     now = now or time.time()
     out, names, mine = [], dict(homes), state(data)["mine"]
     for b in CLEANERS:                              # a home that is no longer yours needs no bot
@@ -292,6 +358,7 @@ def update(data, homes, now=None):
         rec = mine.get(b["id"])
         if rec and not rec["until"] and shifts_done(rec, now) >= BATTERY and not rec["told"]:
             rec["told"] = True
+            voices.append(voice(b["id"], "wait"))
             out.append(f"{b['name']} has an empty battery and {money(BATTERY * b['pay'])} for you. "
                        "Collect the pay on the Worker Bots and Cleaner Bots tab to send it out again.")
     for b in WORKERS + CLEANERS:
@@ -302,6 +369,7 @@ def update(data, homes, now=None):
                 n, pay = _bank_pay(data, b["id"], now)
                 brought = f" It worked {_shifts(n)} and brought you {money(pay)}."
             del mine[b["id"]]
+            voices.append(voice(b["id"], "bye"))
             out.append(f"Your day with {b['name']} is over.{brought} Hire it again any time.")
     for hid, name in homes:
         c = _clean_rec(data, hid, now)

@@ -1,5 +1,14 @@
 # Open World
 
+Developers: Carol and Josh (jhdrummer3). Copyright (C) 2026 Carol and Josh (jhdrummer3).
+
+## New in 2.41.0: the game speaks for itself, touch reading, and robot voices
+
+- Self-voicing: the game reads every button, list, box, tab and message with its own voice, with no screen reader. Turn it on or off in Settings, or with F7. F3 reads the words on the screen, F4 repeats the last message, and Control stops the voice.
+- Screen reader speech: a separate switch in Settings that sends the game's messages to your screen reader (Orca or Linda) or not. Speak game messages when self-voicing is off is a third switch, for messages only.
+- Touch reading, for blind players on a touchscreen without a screen reader: tap with three fingers to turn it on or off. Slide a finger to hear what is under it, double tap to press it, swipe right or left for the next or previous thing, up or down to change a value or scroll, and with two fingers for the next or previous tab. Tap with two fingers to stop the voice.
+- Every robot talks in a voice of its own: the worker bots, the cleaner bots, and the robot car and drone that bring your food. The recordings are made with Piper: Kristin and LJSpeech (LibriVox recordings, public domain) and Joe (CC0).
+
 ## New in 2.41.0: worker bots and cleaner bots
 
 - New tab Worker Bots and Cleaner Bots (Ctrl+Y on the computer). Six worker bots earn money for you: hire one for a day, or buy it to keep. A shift takes 15 minutes, also while the game is closed. After 8 shifts the bot waits: collect the pay and it goes out again.
@@ -402,7 +411,9 @@ Your vehicle drives itself (since 2.23.0), so these keys are for listening and d
 | 1–7 | speed, fuel, distance, traffic around you, time left, next sign, damage and money |
 | 8 | list all keys |
 | F | where you are going |
-| M / E / V | sound effects, engine sound, voice on or off |
+| M / E / V | sound effects, engine sound, spoken game messages on or off |
+| F7 / F3 / F4 | self-voicing on or off, read the screen, repeat the last message |
+| Control | stop the voice |
 | S | save |
 | P or Esc | pause |
 | F1 | help, F6 focus the road |
