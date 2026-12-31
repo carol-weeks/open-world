@@ -22,6 +22,8 @@ CAST = {
     "dash": ("joe", 1.0, 350, METAL), "penny": ("kristin", 1.0, 250, HOLLOW), "sprout": ("joe", 1.1, 150, BUZZ),
     "lifty": ("joe", 1.2, -400, HOLLOW), "byte": ("ljspeech", 1.0, -250, BUZZ), "rivet": ("joe", 1.1, -200, METAL),
     "dusty": ("kristin", 1.05, 450, BUZZ), "suds": ("ljspeech", 0.95, 500, METAL), "polly": ("ljspeech", 1.1, 0, HOLLOW),
+    "heli": ("joe", 1.05, 200, HOLLOW), "hopper": ("kristin", 1.0, 350, METAL), "skye": ("ljspeech", 1.05, 150, HOLLOW),
+    "atlas": ("joe", 1.15, -350, METAL), "nova": ("kristin", 1.1, -150, HOLLOW), "valet": ("joe", 1.0, 100, HOLLOW),
     "car": ("joe", 1.0, 0, BUZZ), "drone": ("kristin", 1.0, -300, METAL),
 }
 

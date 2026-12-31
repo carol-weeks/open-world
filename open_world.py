@@ -57,6 +57,7 @@ import elevators  # noqa: E402
 import door_visitors  # noqa: E402
 import self_voice  # noqa: E402
 import bots  # noqa: E402
+import ai_garage  # noqa: E402
 import mall_world
 import christmas
 import holidays  # noqa: E402
@@ -507,6 +508,7 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Flea Markets and Antique Stores.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 Ctrl+H: Server, play together with people on other computers.
+Ctrl+Shift+H: AI Helicopters and Vehicle Delivery: buy helicopters that fly themselves, and buy, try, pick up or return vehicles that Sona AI delivers.
 Ctrl+Y: Worker Bots and Cleaner Bots: hire or buy bots that earn money for you, and bots that clean your apartment or houses.
 Ctrl+R: Rooms, Front Door and Visitors. When the doorbell rings or someone knocks, Ctrl+R answers the door.
 Ctrl+I: Craft Center, take classes to learn crafts, make things and sell them at the craft fair.
@@ -523,7 +525,9 @@ Developers: Carol and Josh (jhdrummer3). Copyright (C) 2026 Carol and Josh (jhdr
 
 Self-voicing and touchscreen, new in 2.41.0. The whole game can speak for itself, with no screen reader: every button, list, check box, number, tab and message. F7 turns self-voicing on or off, F3 reads the words on the screen, F4 repeats the last message, and Control stops the voice. On the Settings tab (Alt+T) you find these switches: Self-voicing; Screen reader speech, which gives the game's messages to your screen reader; Speak game messages when self-voicing is off; Robots talk with their own voices; and Touch reading. With a touchscreen, tap with three fingers to turn touch reading on or off. When it is on, slide one finger to hear what is under it and double tap to press it. Swipe right or left for the next or previous thing, up or down to change a value or scroll, swipe with two fingers for the next or previous tab, and tap with two fingers to stop the voice. When it is off, a tap presses a button right away and you scroll with a finger.
 
-Every robot has a voice of its own: the six worker bots, the three cleaner bots, and the robot car and the drone that bring your food.
+Every robot has a voice of its own: the six worker bots, the three cleaner bots, the AI helicopters, the vehicles that drive to you, and the robot car, the drone and the helicopter that bring your food.
+
+AI helicopters and vehicle delivery, new in 2.41.0, on their own tab (Ctrl+Shift+H). Buy one of four AI helicopters: Hopper, Skye, Atlas or Nova. They fly themselves to any city, and you can take cargo along for pay. Charge them when the battery is low. Sona AI also delivers 48 vehicles. Buy one, or try it for three days for 2 percent of its price. Choose how you get it: it drives itself to you, a cargo helicopter brings it, or you pick it up. You can return a bought vehicle within seven days and get all of its price back, or return the one you try, or buy it for the rest of the price. Sona AI can also send your food by helicopter.
 
 New in 2.41.0: worker bots and cleaner bots, on a new tab (Ctrl+Y). Worker bots earn money for you: Dash delivers, Penny runs a shop, Sprout farms, Lifty loads trucks, Byte does office work and Rivet builds. Hire one for a day or buy it to keep. A shift takes 15 minutes, and bots work while the game is closed too. After 8 shifts the battery is empty and the bot waits: collect the pay and it goes out again. Cleaner bots look after your apartment or houses: Dusty does the floors, Suds the kitchen and bathroom, and Polly cleans every room in all of your homes. Homes now slowly get dusty, and the Home tab (Alt+O) says how clean yours is. Choose which home each cleaner bot looks after, or have it clean right now.
 
@@ -6366,6 +6370,188 @@ class DailyLifePages:
         ok, msg = bots.assign(self.data, b["id"], homes[row.get_index()][0], homes)
         return self._bot_done(ok, msg, "computer_on", voice=bots.voice_for(self.data, b["id"], "assign", ok))
 
+    # ---- 2.41.0: AI Helicopters and Vehicle Delivery tab (Ctrl+Shift+H) ------------
+    def build_aigarage(self):
+        sc_win, box = self._page_box("aig_title", "aig_info")
+        self._heading(box, "AI helicopters. They fly themselves:")
+        self.heli_list = self._list(box, "AI helicopters", "Choose one. Enter flies yours to the chosen city, or buys it", 150,
+                                    self.heli_enter)
+        self.heli_city_combo, _ = self._combo(box, "Fly to:", sorted(CITIES), "The city your helicopter takes you to")
+        self._button_row(box, [
+            ("Buy this helicopter", "Pay for the chosen helicopter with cash", self.heli_buy),
+            ("Fly there", "The chosen helicopter flies you to the chosen city", self.heli_fly),
+            ("Fly there with cargo", "Take a delivery along and get paid", lambda: self.heli_fly(True)),
+            ("Charge this helicopter", f"{money(ai_garage.CHARGE_PRICE)} for each percent of battery", self.heli_charge),
+            ("Sell this helicopter", "Sell it for 60 percent of its price", self.heli_sell),
+        ])
+        self._heading(box, "Order a vehicle, delivered by Sona AI:")
+        self.aig_cars = self._list(box, "Vehicles Sona AI can bring", "Choose a vehicle. Enter orders it", 200, self.aig_order)
+        self.aig_deal_combo, _ = self._combo(box, "Buy or try:", [n for _i, n in ai_garage.DEALS],
+                                             "Buy it, or try it for three days and then return it or buy it")
+        self.aig_way_combo, _ = self._combo(
+            box, "How you get it:", [w["name"] + (f", {money(w['fee'])}" if w["fee"] else "") for w in ai_garage.WAYS],
+            "It drives itself to you, a cargo helicopter brings it, or you pick it up")
+        self._button_row(box, [("Order this vehicle", "Pay, and Sona AI sends it or gets it ready", self.aig_order)])
+        self._heading(box, "Your vehicles from Sona AI:")
+        self.aig_mine = self._list(box, "Your vehicles from Sona AI", "On their way, on trial, or bought in the last seven days", 110,
+                                   self.aig_drive)
+        self._button_row(box, [
+            ("Pick up my vehicle", "Get every vehicle that is ready for you", self.aig_pick_up),
+            ("Return this vehicle", "It drives itself back. Bought ones give all of the price back. Also cancels an order",
+             self.aig_return),
+            ("Buy the one I am trying", "Pay the rest of the price and keep it", self.aig_keep),
+            ("Drive it now", "Make it your active vehicle", self.aig_drive),
+        ])
+        return sc_win
+
+    def _aig_cars(self):
+        """What Sona AI can bring: the dealership's vehicles and the electric ones, without those you have."""
+        cars = [(v[1], v[3]) for v in world_more.VEHICLES] + [(e[1], e[2]) for e in market.EVS]
+        return cars, [t[0] for t in TRUCKS]
+
+    def refresh_aigarage(self):
+        if not hasattr(self, "aig_mine"):
+            return
+        cars, trucks = self._aig_cars()
+        self.aig_title.set_text(ai_garage.TAB_TITLE)
+        self.aig_info.set_text(ai_garage.summary(self.data) + f" You are in {self.data['city']}.")
+        self._fill_list(self.heli_list, [ai_garage.heli_line(self.data, h) for h in ai_garage.HELIS])
+        orders = ai_garage.state(self.data)["orders"]
+        self._aig_shown = [c for c in cars if not ai_garage.owns(self.data, trucks, c[0]) and c[0] not in orders]
+        self._fill_list(self.aig_cars, [ai_garage.car_line(*c) for c in self._aig_shown] or ["You have every vehicle there is."])
+        self._aig_rows = ai_garage.my_rows(self.data, trucks)
+        self._fill_list(self.aig_mine, [r[1] for r in self._aig_rows] or ["No vehicles from Sona AI right now."])
+
+    def _aig_done(self, ok, msg, sounds=(), voice=None):
+        if ok:
+            self._play_seq(list(sounds))
+            self.data["fuel"] = min(self.data.get("fuel", 0), self.tank_size()) if not self.trip else self.data["fuel"]
+            self.save()
+            self.refresh_all()
+        self.say(msg)
+        self.bot_say(voice, msg)
+        return ok
+
+    def _heli(self):
+        row = self.heli_list.get_selected_row()
+        return ai_garage.HELIS[row.get_index()] if row is not None else None
+
+    def heli_enter(self):
+        h = self._heli()
+        return self.heli_fly() if h and h["id"] in ai_garage.state(self.data)["helis"] else self.heli_buy()
+
+    def heli_buy(self):
+        h = self._heli()
+        if h is None:
+            return self.say("Choose a helicopter in the list first.")
+        ok, msg = ai_garage.buy_heli(self.data, h["id"])
+        return self._aig_done(ok, msg, [("cash", 0), ("heli_land", 1000)], bots.voice(h["id"], "mine") if ok else None)
+
+    def heli_sell(self):
+        h = self._heli()
+        if h is None:
+            return self.say("Choose a helicopter in the list first.")
+        return self._aig_done(*ai_garage.sell_heli(self.data, h["id"]), [("cash", 0)])
+
+    def heli_charge(self):
+        h = self._heli()
+        if h is None:
+            return self.say("Choose a helicopter in the list first.")
+        return self._aig_done(*ai_garage.charge_heli(self.data, h["id"]), [("computer_on", 0), ("cash", 900)])
+
+    def heli_fly(self, cargo=False):
+        h, dest, here = self._heli(), self.heli_city_combo.get_active_text(), self.data["city"]
+        if h is None:
+            return self.say("Choose a helicopter in the list first.")
+        if self.trip:
+            return self.say("Finish your drive before you fly.")
+        if not self.check_not_handcuffed():
+            return False
+        mine = h["id"] in ai_garage.state(self.data)["helis"]
+        ok, msg = ai_garage.fly_heli(self.data, h["id"], dest, city_distance(here, dest) if dest != here else 0, cargo)
+        if ok:
+            if self.data["home"].get("inside") and self._active_home()["city"] != dest:
+                self.data["home"].update({"inside": False, "room": 0})
+            self.new_jobs()
+            if self.snd():
+                self.sound.hush()
+                self.sound.later(11000, lambda d=dest: self._tab_key() == "aigarage" and not self.trip and
+                                 self.sound.scene(PLACE_SOUNDS.get(d, "outdoors"), 0.26, loop=True))
+        return self._aig_done(ok, msg, [("heli_start", 0), ("heli_fly", 3000), ("heli_land", 7500)] + ([("cash", 9500)] if cargo else []),
+                              bots.voice(h["id"], "work" if ok else "wait") if mine and dest != here else None)
+
+    def aig_order(self):
+        row = self.aig_cars.get_selected_row()
+        if row is None or row.get_index() >= len(self._aig_shown):
+            return self.say("Choose a vehicle in the list first.")
+        cars, trucks = self._aig_cars()
+        name = self._aig_shown[row.get_index()][0]
+        ok, msg = ai_garage.order(self.data, cars, trucks, name, ai_garage.DEALS[max(0, self.aig_deal_combo.get_active())][0],
+                                  ai_garage.WAYS[max(0, self.aig_way_combo.get_active())]["id"])
+        self._aig_done(ok, msg, [("cash", 0), ("computer_on", 900)])
+        if ok:
+            self._aig_wait()
+        return ok
+
+    def _aig_wait(self):
+        """Look again when the next vehicle is due (also once a minute, in life_checks)."""
+        due = ai_garage.next_due(self.data)
+        if due is not None:
+            GLib.timeout_add(max(200, int((due - time.time()) * 1000) + 200), self.check_aigarage)
+
+    def check_aigarage(self):
+        news = ai_garage.update(self.data, self._aig_cars()[1], busy=bool(self.trip))
+        for text, what in news:
+            self._play_seq({"arrived": [("veh_ev_bolt", 0), ("dealer_lock", 2500)], "heli": [("heli_land", 0), ("dealer_lock", 4000)],
+                            "ready": [("phone_text", 0)], "gone": [("veh_ev_bolt", 0)]}[what])
+            self.notify(text, None)
+            self.say(text, urgent=False)
+            self.bot_say(bots.voice(*{"arrived": ("valet", "hi"), "heli": ("heli", "work"), "ready": ("valet", "ready"),
+                                      "gone": ("valet", "bye")}[what]), text)
+        if news:
+            self.save()
+            self.refresh_all()
+            self._aig_wait()
+        return False
+
+    def _aig_mine(self):
+        row = self.aig_mine.get_selected_row()
+        rows = getattr(self, "_aig_rows", [])
+        return rows[row.get_index()][0] if row is not None and row.get_index() < len(rows) else None
+
+    def aig_pick_up(self):
+        ok, msg = ai_garage.pick_up(self.data, self._aig_cars()[1])
+        return self._aig_done(ok, msg, [("dealer_door", 0), ("keys_jingle", 1500)])
+
+    def aig_return(self):
+        name = self._aig_mine()
+        if name is None:
+            return self.say("Choose one of your vehicles from Sona AI first.")
+        if self.trip:
+            return self.say("Finish your drive first.")
+        had = ai_garage.owns(self.data, self._aig_cars()[1], name)
+        ok, msg = ai_garage.give_back(self.data, self._aig_cars()[1], name)
+        return self._aig_done(ok, msg, [("veh_ev_bolt", 0), ("cash", 2500)] if had else [("cash", 0)],
+                              bots.voice("valet", "bye") if ok and had else None)
+
+    def aig_keep(self):
+        name = self._aig_mine()
+        if name is None:
+            return self.say("Choose the vehicle that you are trying first.")
+        return self._aig_done(*ai_garage.keep(self.data, *self._aig_cars(), name), [("cash", 0), ("dealer_lock", 1000)])
+
+    def aig_drive(self):
+        name, trucks = self._aig_mine(), self._aig_cars()[1]
+        if name is None or not ai_garage.owns(self.data, trucks, name):
+            return self.say("Choose a vehicle that has already come to you.")
+        if self.trip:
+            return self.say("Finish your drive first.")
+        i = trucks.index(name)
+        self.data["truck"] = i
+        self.data["fuel"] = min(self.data.get("fuel", 0), TRUCKS[i][5]) or TRUCKS[i][5]
+        return self._aig_done(True, f"The {name} is now your active vehicle. It is ready on the Drive tab.",
+                              [(vehicle_sound_kind(i), 0)])
+
     def refresh_home_clean(self):
         if not hasattr(self, "home_clean_label"):
             return
@@ -8551,6 +8737,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("office", "Home Office (Ctrl+O)", self.build_office),
             ("cleaning", "Aqua Sona and Sona Cleaning Services (Ctrl+U)", self.build_cleaning),
             ("bots", "Worker Bots and Cleaner Bots (Ctrl+Y)", self.build_bots),
+            ("aigarage", "AI Helicopters and Vehicle Delivery (Ctrl+Shift+H)", self.build_aigarage),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
             ("store", "Stor_e", self.build_store),
             ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
@@ -9432,7 +9619,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
                                               "The most the food itself may cost")
         self.ai_courier_combo, _ = self._combo(
             box, "Delivered by:", [f"{c['name']}" + (f", ${c['fee']:.2f} extra" if c["fee"] else "") for c in goals_story.AI_COURIERS],
-            "A self-driving robot car, or a faster delivery drone")
+            "A self-driving robot car, a faster delivery drone, or the fastest, an AI helicopter")
         self.ai_courier_combo.connect("changed", lambda _c: self._section_sound(
             goals_story.AI_COURIERS[max(0, self.ai_courier_combo.get_active())]["sound"]))
         self.ai_label = Gtk.Label(label="Sona AI is ready. Type what you feel like, then press Ask Sona AI.",
@@ -9440,7 +9627,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         box.pack_start(self.ai_label, False, False, 0)
         self._button_row(box, [
             ("Ask Sona _AI", "Sona AI picks a meal and tells you why", self.ai_suggest),
-            ("Order what Sona AI picked", "Pay, and a robot car or drone brings it", self.ai_order),
+            ("Order what Sona AI picked", "Pay, and a robot car, drone or helicopter brings it", self.ai_order),
             ("Surprise me", "Sona AI picks and orders right away", lambda: self.ai_order(surprise=True)),
             ("Sona AI orders when I am very hungry: on or off", "Let Sona AI feed you by itself", self.ai_auto_toggle),
         ])
@@ -12496,6 +12683,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.refresh_office()
         self.refresh_cleaning()
         self.refresh_bots()
+        self.refresh_aigarage()
         self.refresh_journal()
         self.refresh_family()
         self.refresh_children()
@@ -14973,6 +15161,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         for line in voices[:2]:
             self.bot_say(line)
         self.refresh_bots()
+        self.check_aigarage()
         self.check_pregnancy_updates()
         self.check_player_texts()
         sick = [p for p in self.data.get("pets", []) if (decay_pet(p) or True) and p["health"] < 40]
@@ -15132,11 +15321,11 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             return True
         shift = bool(ev.state & Gdk.ModifierType.SHIFT_MASK)
         if ctrl and shift and k in (Gdk.KEY_g, Gdk.KEY_G, Gdk.KEY_m, Gdk.KEY_M, Gdk.KEY_a, Gdk.KEY_A, Gdk.KEY_b, Gdk.KEY_B,
-                                    Gdk.KEY_d, Gdk.KEY_D):
+                                    Gdk.KEY_d, Gdk.KEY_D, Gdk.KEY_h, Gdk.KEY_H):
             # 2.36.0: Ctrl+Shift+G Daily Goals, Ctrl+Shift+M Daily Missions, Ctrl+Shift+A Daily Achievements
             # 2.37.0: Ctrl+Shift+B Bowling Alley; 2.38.0: Ctrl+Shift+D Must Do Today
             tab = {"g": "dailygoals", "m": "dailymissions", "a": "dailyach",
-                   "b": "bowling", "d": "mustdo"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
+                   "b": "bowling", "d": "mustdo", "h": "aigarage"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
             self.notebook.set_current_page(self.notebook.page_num(self.pages[tab]))
             return True
         if ctrl and k in (Gdk.KEY_o, Gdk.KEY_O):

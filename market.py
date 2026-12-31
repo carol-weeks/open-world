@@ -82,6 +82,8 @@ def sellables(d, g):
     for i in sorted(set(d.get("owned", []))):
         if i == d.get("truck") or not 0 <= i < len(trucks):
             continue
+        if d.get("ai_garage", {}).get("deals", {}).get(trucks[i][0], {}).get("deal") == "try":
+            continue                    # 2.41.0: you are only trying it, so it is not yours to sell
         price = trucks[i][2] or (g.CORVETTE_VALUE if trucks[i][0] == g.CORVETTE_NAME else STARTER_VALUE)
         kind = "Electric vehicle" if is_ev_name(trucks[i][0]) else "Vehicle"
         out.append({"key": f"veh:{i}", "kind": kind, "name": trucks[i][0], "value": _value(price, SELL_BIG)})

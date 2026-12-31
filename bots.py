@@ -160,15 +160,28 @@ VOICES = {
               "work": "Every room is spotless. Do take your shoes off.", "wait": "It is already perfect. I checked twice.",
               "bye": "My work here is finished. Farewell."},
     # The robots that bring food ordered with Sona AI (home_visits.py).
+    "heli": {"hi": "Helicopter at your door! Hold on to your hat!", "work": "Special delivery from the sky. Have a good day!"},
+    # The AI helicopters you can buy, and the vehicles that drive themselves to you (ai_garage.py).
+    "hopper": {"mine": "Hi! My name is Hopper. Small helicopter, big adventures!", "work": "We have landed. That was fun!",
+               "wait": "I can not fly there yet. Please charge my battery."},
+    "skye": {"mine": "Welcome aboard. My name is Skye, your family pilot.", "work": "We have landed safely. Please watch your step.",
+             "wait": "I need more power before we can take off."},
+    "atlas": {"mine": "My name is Atlas. I can lift anything.", "work": "The load is on the ground. Good flight.",
+              "wait": "My battery is too low for this trip."},
+    "nova": {"mine": "Good evening. My name is Nova. Your luxury seat is ready.", "work": "We have arrived. It was a pleasure to fly with you.",
+             "wait": "I am sorry, but I must be charged first."},
+    "valet": {"hi": "Hello! I drove here all by myself. My keys are on the seat.", "ready": "I am clean and ready. Come and pick me up!",
+              "bye": "Thank you for the ride. I am driving home now."},
     "car": {"hi": "Beep beep! Your food is here. Please open the door.", "work": "The door is open. Enjoy your meal!"},
     "drone": {"hi": "Delivery drone, at your door. Mind the wind!", "work": "Package released. Flying home now!"},
 }
-COURIERS = {"car": "The robot car", "drone": "The drone"}
+COURIERS = {"car": "The robot car", "drone": "The drone", "heli": "The helicopter", "hopper": "Hopper", "skye": "Skye",
+            "atlas": "Atlas", "nova": "Nova", "valet": "Your vehicle"}
 
 
 def courier(order):
     """Which food robot brings a Sona AI order."""
-    return "drone" if order.get("courier") == "drone" else "car"
+    return order.get("courier") if order.get("courier") in ("drone", "heli") else "car"
 
 
 def voice(bid, what):
