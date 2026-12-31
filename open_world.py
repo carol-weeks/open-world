@@ -55,6 +55,9 @@ import home_life  # noqa: E402
 import home_buying  # noqa: E402
 import elevators  # noqa: E402
 import door_visitors  # noqa: E402
+import self_voice  # noqa: E402
+import bots  # noqa: E402
+import ai_garage  # noqa: E402
 import mall_world
 import christmas
 import holidays  # noqa: E402
@@ -493,7 +496,7 @@ K: have a smoke, or a vape hit once you buy a vape (when stopped or at home).  B
 5: time left.  6: the next road sign or stop.  7: damage and money.
 C: check wanted level and handcuffs.  8: list every key.
 M: sound on or off.  E: engine sound on or off.
-V: built-in voice on or off.  S: save the game.  F: what town you are driving to.
+V: spoken game messages on or off.  S: save the game.  F: what town you are driving to.
 P or Escape: pause.   F1: this help.   F6: put the focus back on the road.
 Alt+D/J/G/P/L/O/E/A/C/F/N/K/Y/W/V/R/Q/Z/I/U/B/M/S/T/H: Drive, Jobs, Garage, Plane, Food Delivery Uber and Lyft, Home, Store, Mall, Combat, Friends, Notifications, Daily Streak, Pregnancy, Build Your Own Home or Farm, Pets Shelter & Vet, Classes, Daily Journal and Life, Town Plaza, Jail, Courthouse, Bank & Phone, Map, Stats, Settings, Help.
 Alt+1: Restaurants, Bars and Clubs.  Alt+2 or Alt+P: Airport, Plane, Train and Bus.  Alt+3: Music and Movies.
@@ -505,6 +508,8 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Flea Markets and Antique Stores.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 Ctrl+H: Server, play together with people on other computers.
+Ctrl+Shift+H: AI Helicopters and Vehicle Delivery: buy helicopters that fly themselves, and buy, try, pick up or return vehicles that Sona AI delivers.
+Ctrl+Y: Worker Bots and Cleaner Bots: hire or buy bots that earn money for you, and bots that clean your apartment or houses.
 Ctrl+R: Rooms, Front Door and Visitors. When the doorbell rings or someone knocks, Ctrl+R answers the door.
 Ctrl+I: Craft Center, take classes to learn crafts, make things and sell them at the craft fair.
 Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board, and stories to follow or write yourself.
@@ -515,6 +520,16 @@ Ctrl+Shift+D: Must Do Today: the everyday things you must do each day, the same 
 Ctrl+Shift+B: Bowling Alley: bowl ten frames alone or against a friend, play pinball and laser tag, sing karaoke and visit the snack bar. On that tab: 1 to 6 aim, S, M or H rolls soft, medium or hard, N starts a game, R tells the score. Arrows flip the pinball flippers or fire in laser tag.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+Developers: Carol and Josh (jhdrummer3). Copyright (C) 2026 Carol and Josh (jhdrummer3).
+
+Self-voicing and touchscreen, new in 2.41.0. The whole game can speak for itself, with no screen reader: every button, list, check box, number, tab and message. F7 turns self-voicing on or off, F3 reads the words on the screen, F4 repeats the last message, and Control stops the voice. On the Settings tab (Alt+T) you find these switches: Self-voicing; Screen reader speech, which gives the game's messages to your screen reader; Speak game messages when self-voicing is off; Robots talk with their own voices; and Touch reading. With a touchscreen, tap with three fingers to turn touch reading on or off. When it is on, slide one finger to hear what is under it and double tap to press it. Swipe right or left for the next or previous thing, up or down to change a value or scroll, swipe with two fingers for the next or previous tab, and tap with two fingers to stop the voice. When it is off, a tap presses a button right away and you scroll with a finger.
+
+Every robot has a voice of its own: the six worker bots, the three cleaner bots, the AI helicopters, the vehicles that drive to you, and the robot car, the drone and the helicopter that bring your food.
+
+AI helicopters and vehicle delivery, new in 2.41.0, on their own tab (Ctrl+Shift+H). Buy one of four AI helicopters: Hopper, Skye, Atlas or Nova. They fly themselves to any city, and you can take cargo along for pay. Charge them when the battery is low. Sona AI also delivers 48 vehicles. Buy one, or try it for three days for 2 percent of its price. Choose how you get it: it drives itself to you, a cargo helicopter brings it, or you pick it up. You can return a bought vehicle within seven days and get all of its price back, or return the one you try, or buy it for the rest of the price. Sona AI can also send your food by helicopter.
+
+New in 2.41.0: worker bots and cleaner bots, on a new tab (Ctrl+Y). Worker bots earn money for you: Dash delivers, Penny runs a shop, Sprout farms, Lifty loads trucks, Byte does office work and Rivet builds. Hire one for a day or buy it to keep. A shift takes 15 minutes, and bots work while the game is closed too. After 8 shifts the battery is empty and the bot waits: collect the pay and it goes out again. Cleaner bots look after your apartment or houses: Dusty does the floors, Suds the kitchen and bathroom, and Polly cleans every room in all of your homes. Homes now slowly get dusty, and the Home tab (Alt+O) says how clean yours is. Choose which home each cleaner bot looks after, or have it clean right now.
 
 New in 2.40.0: elevators and visitors at your door. The Starter Apartment, the Ironport Loft and the Granite City Penthouse are in buildings with an elevator: when you go home you ride it up to your floor, and you hear the doors, the ride and the ding. On the Home tab (Alt+O), step outside your front door and ride the elevator to the other floors, such as the lobby, the laundry room, the rooftop garden or the penthouse's fitness center and sky lounge. The Ocean Bay Mansion has a private elevator from the garage to the rooftop terrace. And while you are home, now and then someone knocks or rings the doorbell: neighbors and people from town who offer food (pizza, tacos, groceries, a latte, free cookies or soup), work (a moving job, babysitting, handing out flyers, or a recruiter with a job, no interview needed) and services (cleaning, repairs, lawn care, a dog walker, a massage, window washing). On the Home tab, Answer the door to hear them, then Take the offer or Say no thanks. Visitors go away after three minutes. Turn them off in Settings with Visitors at your door.
 
@@ -1585,12 +1600,7 @@ class Sound:
                     p.set_state(Gst.State.NULL)
 
 
-def screen_reader_running():
-    try:
-        return subprocess.run(["pgrep", "-x", "orca"], stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL).returncode == 0
-    except OSError:
-        return False
+screen_reader_running = self_voice.screen_reader_running      # 2.41.0: finds Linda too, not only Orca
 
 
 def name_widget(widget, name, description=None):
@@ -1672,12 +1682,14 @@ def new_save():
 
 
 def _new_save():
+    reader = screen_reader_running()
     return {
         "driver": "", "grant": False, "money": STARTING_MONEY, "city": "Maple Ridge", "owned": [0], "truck": 0,
         "fuel": TRUCKS[0][5], "damage": 0.0,
         "upgrades": {"0": {"engine": 0, "tank": 0, "eco": 0}},
         "stats": {"deliveries": 0, "km": 0.0, "earned": 0, "fines": 0, "crashes": 0, "on_time": 0},
-        "settings": {"speech": not screen_reader_running(), "rate": 175, "sounds": True,
+        "settings": {"speech": not reader, "self_voice": not reader, "reader_messages": True, "bot_voices": True,
+                     "touch_reading": False, "rate": 175, "sounds": True,
                      "engine": True, "large": False, "contrast": False,
                      "autobrake": True, "traffic": 2, "chatty": True, "everyday": True,
                      "captions": False, "online_alerts": True, "music": True, "music_volume": 30,
@@ -1741,6 +1753,10 @@ def load_save():
     except (OSError, ValueError):
         return new_save()
     base = new_save()
+    old = data.get("settings")
+    if isinstance(old, dict) and "reader_messages" not in old:
+        # 2.41.0: whoever hears the messages from the game's own voice does not get them twice.
+        old["reader_messages"] = not (old.get("speech") and screen_reader_running())
     for k, v in base.items():
         data.setdefault(k, v)
     for sec in ("settings", "stats", "school", "home", "employment", "bank", "phone", "inventory", "law", "plane",
@@ -6252,6 +6268,306 @@ class DailyLifePages:
         self.say(getattr(self, "_interview_note", "") + msg)
         return ok
 
+    # ---- 2.41.0: Worker Bots and Cleaner Bots tab (Ctrl+Y) -----------------------
+    def my_homes(self):
+        """[(id, name)] of the homes you rent or own."""
+        h = self.data["home"]
+        return [(x["id"], x["name"]) for x in all_homes(self.data)
+                if x["id"] in h.get("owned", []) or (x["id"] == "apt" and h.get("apt_rented"))]
+
+    def build_bots(self):
+        sc_win, box = self._page_box("bots_title", "bots_info")
+        self.worker_bots = self._list(box, "Worker bots", "Choose a bot. Enter collects its pay, or hires it", 190,
+                                      self.worker_bot_enter)
+        self._button_row(box, [
+            ("Hire worker bot for a day", "Pay for one day. Hire again to add a day", lambda: self.bot_get("worker", False)),
+            ("Buy worker bot", "Pay once, and the bot is yours to keep", lambda: self.bot_get("worker", True)),
+            ("Collect pay", "Take the pay of the chosen bot and send it out again", self.bot_collect),
+            ("Collect pay from all bots", "Take the pay of all your worker bots", self.bot_collect_all),
+        ])
+        self.cleaner_bots = self._list(box, "Cleaner bots", "Choose a bot. Enter has it clean now, or hires it", 120,
+                                       self.cleaner_bot_enter)
+        self._button_row(box, [
+            ("Hire cleaner bot for a day", "Pay for one day. Hire again to add a day", lambda: self.bot_get("cleaner", False)),
+            ("Buy cleaner bot", "Pay once, and the bot is yours to keep", lambda: self.bot_get("cleaner", True)),
+            ("Clean now", "The chosen bot cleans right away", self.bot_clean),
+        ])
+        self.bot_homes = self._list(box, "Your homes", "Choose the apartment or house for the chosen cleaner bot", 110,
+                                    self.bot_assign)
+        self._button_row(box, [
+            ("Look after this home", "The chosen cleaner bot looks after the chosen home from now on", self.bot_assign),
+        ])
+        return sc_win
+
+    def refresh_bots(self):
+        if not hasattr(self, "bot_homes"):
+            return
+        homes = self.my_homes()
+        self.bots_title.set_text(bots.TAB_TITLE)
+        self.bots_info.set_text(bots.summary(self.data, []))
+        self._fill_list(self.worker_bots, [bots.line(self.data, b, homes) for b in bots.WORKERS])
+        self._fill_list(self.cleaner_bots, [bots.line(self.data, b, homes) for b in bots.CLEANERS])
+        self._fill_list(self.bot_homes, [bots.home_text(self.data, h, n) for h, n in homes]
+                        or ["You have no home yet. Rent the apartment or buy a home on the Home tab."])
+        self.refresh_home_clean()
+
+    def _chosen_bot(self, kind):
+        lst, all_bots = ((self.worker_bots, bots.WORKERS) if kind == "worker" else (self.cleaner_bots, bots.CLEANERS))
+        row = lst.get_selected_row()
+        return all_bots[row.get_index()] if row is not None else None
+
+    def _bot_done(self, ok, msg, *sounds, voice=None):
+        if ok and self.snd():
+            for i, name in enumerate(sounds):
+                self.sound.later(1 + i * 900, lambda name=name: self.sound.effect_named(name, 0.6))
+        if ok:
+            self.save()
+            self.refresh_all()
+        self.say(msg)
+        self.bot_say(voice, msg)
+        return ok
+
+    def bot_get(self, kind, buy):
+        b = self._chosen_bot(kind)
+        if b is None:
+            return self.say(f"Choose a {kind} bot in the list first.")
+        ok, msg = bots.get_bot(self.data, b["id"], buy, self.my_homes(), self.data["home"].get("active", "apt"))
+        return self._bot_done(ok, msg, "cash", b["sound"], voice=bots.voice_for(self.data, b["id"], "get", ok))
+
+    def worker_bot_enter(self):
+        b = self._chosen_bot("worker")
+        return self.bot_collect() if b and bots.have(self.data, b["id"]) else self.bot_get("worker", False)
+
+    def cleaner_bot_enter(self):
+        b = self._chosen_bot("cleaner")
+        return self.bot_clean() if b and bots.have(self.data, b["id"]) else self.bot_get("cleaner", False)
+
+    def bot_collect(self):
+        b = self._chosen_bot("worker")
+        if b is None:
+            return self.say("Choose a worker bot in the list first.")
+        ok, msg = bots.collect(self.data, b["id"])
+        return self._bot_done(ok, msg, "cash", voice=bots.voice_for(self.data, b["id"], "collect", ok))
+
+    def bot_collect_all(self):
+        mine = [b["id"] for b in bots.WORKERS if bots.waiting_pay(self.data, b["id"])]
+        ok, msg = bots.collect_all(self.data)
+        return self._bot_done(ok, msg, "cash", voice=bots.voice(random.choice(mine), "work") if mine else None)
+
+    def bot_clean(self, b=None):
+        b = b or self._chosen_bot("cleaner")
+        if b is None:
+            return self.say("Choose a cleaner bot in the list first.")
+        ok, msg = bots.clean_now(self.data, b["id"], self.my_homes(), self.data["home"].get("active", "apt"))
+        return self._bot_done(ok, msg, b["sound"], voice=bots.voice_for(self.data, b["id"], "clean", ok))
+
+    def bot_assign(self):
+        b, row, homes = self._chosen_bot("cleaner"), self.bot_homes.get_selected_row(), self.my_homes()
+        if b is None:
+            return self.say("Choose a cleaner bot in the list first.")
+        if row is None or row.get_index() >= len(homes):
+            return self.say("Choose one of your homes first.")
+        ok, msg = bots.assign(self.data, b["id"], homes[row.get_index()][0], homes)
+        return self._bot_done(ok, msg, "computer_on", voice=bots.voice_for(self.data, b["id"], "assign", ok))
+
+    # ---- 2.41.0: AI Helicopters and Vehicle Delivery tab (Ctrl+Shift+H) ------------
+    def build_aigarage(self):
+        sc_win, box = self._page_box("aig_title", "aig_info")
+        self._heading(box, "AI helicopters. They fly themselves:")
+        self.heli_list = self._list(box, "AI helicopters", "Choose one. Enter flies yours to the chosen city, or buys it", 150,
+                                    self.heli_enter)
+        self.heli_city_combo, _ = self._combo(box, "Fly to:", sorted(CITIES), "The city your helicopter takes you to")
+        self._button_row(box, [
+            ("Buy this helicopter", "Pay for the chosen helicopter with cash", self.heli_buy),
+            ("Fly there", "The chosen helicopter flies you to the chosen city", self.heli_fly),
+            ("Fly there with cargo", "Take a delivery along and get paid", lambda: self.heli_fly(True)),
+            ("Charge this helicopter", f"{money(ai_garage.CHARGE_PRICE)} for each percent of battery", self.heli_charge),
+            ("Sell this helicopter", "Sell it for 60 percent of its price", self.heli_sell),
+        ])
+        self._heading(box, "Order a vehicle, delivered by Sona AI:")
+        self.aig_cars = self._list(box, "Vehicles Sona AI can bring", "Choose a vehicle. Enter orders it", 200, self.aig_order)
+        self.aig_deal_combo, _ = self._combo(box, "Buy or try:", [n for _i, n in ai_garage.DEALS],
+                                             "Buy it, or try it for three days and then return it or buy it")
+        self.aig_way_combo, _ = self._combo(
+            box, "How you get it:", [w["name"] + (f", {money(w['fee'])}" if w["fee"] else "") for w in ai_garage.WAYS],
+            "It drives itself to you, a cargo helicopter brings it, or you pick it up")
+        self._button_row(box, [("Order this vehicle", "Pay, and Sona AI sends it or gets it ready", self.aig_order)])
+        self._heading(box, "Your vehicles from Sona AI:")
+        self.aig_mine = self._list(box, "Your vehicles from Sona AI", "On their way, on trial, or bought in the last seven days", 110,
+                                   self.aig_drive)
+        self._button_row(box, [
+            ("Pick up my vehicle", "Get every vehicle that is ready for you", self.aig_pick_up),
+            ("Return this vehicle", "It drives itself back. Bought ones give all of the price back. Also cancels an order",
+             self.aig_return),
+            ("Buy the one I am trying", "Pay the rest of the price and keep it", self.aig_keep),
+            ("Drive it now", "Make it your active vehicle", self.aig_drive),
+        ])
+        return sc_win
+
+    def _aig_cars(self):
+        """What Sona AI can bring: the dealership's vehicles and the electric ones, without those you have."""
+        cars = [(v[1], v[3]) for v in world_more.VEHICLES] + [(e[1], e[2]) for e in market.EVS]
+        return cars, [t[0] for t in TRUCKS]
+
+    def refresh_aigarage(self):
+        if not hasattr(self, "aig_mine"):
+            return
+        cars, trucks = self._aig_cars()
+        self.aig_title.set_text(ai_garage.TAB_TITLE)
+        self.aig_info.set_text(ai_garage.summary(self.data) + f" You are in {self.data['city']}.")
+        self._fill_list(self.heli_list, [ai_garage.heli_line(self.data, h) for h in ai_garage.HELIS])
+        orders = ai_garage.state(self.data)["orders"]
+        self._aig_shown = [c for c in cars if not ai_garage.owns(self.data, trucks, c[0]) and c[0] not in orders]
+        self._fill_list(self.aig_cars, [ai_garage.car_line(*c) for c in self._aig_shown] or ["You have every vehicle there is."])
+        self._aig_rows = ai_garage.my_rows(self.data, trucks)
+        self._fill_list(self.aig_mine, [r[1] for r in self._aig_rows] or ["No vehicles from Sona AI right now."])
+
+    def _aig_done(self, ok, msg, sounds=(), voice=None):
+        if ok:
+            self._play_seq(list(sounds))
+            self.data["fuel"] = min(self.data.get("fuel", 0), self.tank_size()) if not self.trip else self.data["fuel"]
+            self.save()
+            self.refresh_all()
+        self.say(msg)
+        self.bot_say(voice, msg)
+        return ok
+
+    def _heli(self):
+        row = self.heli_list.get_selected_row()
+        return ai_garage.HELIS[row.get_index()] if row is not None else None
+
+    def heli_enter(self):
+        h = self._heli()
+        return self.heli_fly() if h and h["id"] in ai_garage.state(self.data)["helis"] else self.heli_buy()
+
+    def heli_buy(self):
+        h = self._heli()
+        if h is None:
+            return self.say("Choose a helicopter in the list first.")
+        ok, msg = ai_garage.buy_heli(self.data, h["id"])
+        return self._aig_done(ok, msg, [("cash", 0), ("heli_land", 1000)], bots.voice(h["id"], "mine") if ok else None)
+
+    def heli_sell(self):
+        h = self._heli()
+        if h is None:
+            return self.say("Choose a helicopter in the list first.")
+        return self._aig_done(*ai_garage.sell_heli(self.data, h["id"]), [("cash", 0)])
+
+    def heli_charge(self):
+        h = self._heli()
+        if h is None:
+            return self.say("Choose a helicopter in the list first.")
+        return self._aig_done(*ai_garage.charge_heli(self.data, h["id"]), [("computer_on", 0), ("cash", 900)])
+
+    def heli_fly(self, cargo=False):
+        h, dest, here = self._heli(), self.heli_city_combo.get_active_text(), self.data["city"]
+        if h is None:
+            return self.say("Choose a helicopter in the list first.")
+        if self.trip:
+            return self.say("Finish your drive before you fly.")
+        if not self.check_not_handcuffed():
+            return False
+        mine = h["id"] in ai_garage.state(self.data)["helis"]
+        ok, msg = ai_garage.fly_heli(self.data, h["id"], dest, city_distance(here, dest) if dest != here else 0, cargo)
+        if ok:
+            if self.data["home"].get("inside") and self._active_home()["city"] != dest:
+                self.data["home"].update({"inside": False, "room": 0})
+            self.new_jobs()
+            if self.snd():
+                self.sound.hush()
+                self.sound.later(11000, lambda d=dest: self._tab_key() == "aigarage" and not self.trip and
+                                 self.sound.scene(PLACE_SOUNDS.get(d, "outdoors"), 0.26, loop=True))
+        return self._aig_done(ok, msg, [("heli_start", 0), ("heli_fly", 3000), ("heli_land", 7500)] + ([("cash", 9500)] if cargo else []),
+                              bots.voice(h["id"], "work" if ok else "wait") if mine and dest != here else None)
+
+    def aig_order(self):
+        row = self.aig_cars.get_selected_row()
+        if row is None or row.get_index() >= len(self._aig_shown):
+            return self.say("Choose a vehicle in the list first.")
+        cars, trucks = self._aig_cars()
+        name = self._aig_shown[row.get_index()][0]
+        ok, msg = ai_garage.order(self.data, cars, trucks, name, ai_garage.DEALS[max(0, self.aig_deal_combo.get_active())][0],
+                                  ai_garage.WAYS[max(0, self.aig_way_combo.get_active())]["id"])
+        self._aig_done(ok, msg, [("cash", 0), ("computer_on", 900)])
+        if ok:
+            self._aig_wait()
+        return ok
+
+    def _aig_wait(self):
+        """Look again when the next vehicle is due (also once a minute, in life_checks)."""
+        due = ai_garage.next_due(self.data)
+        if due is not None:
+            GLib.timeout_add(max(200, int((due - time.time()) * 1000) + 200), self.check_aigarage)
+
+    def check_aigarage(self):
+        news = ai_garage.update(self.data, self._aig_cars()[1], busy=bool(self.trip))
+        for text, what in news:
+            self._play_seq({"arrived": [("veh_ev_bolt", 0), ("dealer_lock", 2500)], "heli": [("heli_land", 0), ("dealer_lock", 4000)],
+                            "ready": [("phone_text", 0)], "gone": [("veh_ev_bolt", 0)]}[what])
+            self.notify(text, None)
+            self.say(text, urgent=False)
+            self.bot_say(bots.voice(*{"arrived": ("valet", "hi"), "heli": ("heli", "work"), "ready": ("valet", "ready"),
+                                      "gone": ("valet", "bye")}[what]), text)
+        if news:
+            self.save()
+            self.refresh_all()
+            self._aig_wait()
+        return False
+
+    def _aig_mine(self):
+        row = self.aig_mine.get_selected_row()
+        rows = getattr(self, "_aig_rows", [])
+        return rows[row.get_index()][0] if row is not None and row.get_index() < len(rows) else None
+
+    def aig_pick_up(self):
+        ok, msg = ai_garage.pick_up(self.data, self._aig_cars()[1])
+        return self._aig_done(ok, msg, [("dealer_door", 0), ("keys_jingle", 1500)])
+
+    def aig_return(self):
+        name = self._aig_mine()
+        if name is None:
+            return self.say("Choose one of your vehicles from Sona AI first.")
+        if self.trip:
+            return self.say("Finish your drive first.")
+        had = ai_garage.owns(self.data, self._aig_cars()[1], name)
+        ok, msg = ai_garage.give_back(self.data, self._aig_cars()[1], name)
+        return self._aig_done(ok, msg, [("veh_ev_bolt", 0), ("cash", 2500)] if had else [("cash", 0)],
+                              bots.voice("valet", "bye") if ok and had else None)
+
+    def aig_keep(self):
+        name = self._aig_mine()
+        if name is None:
+            return self.say("Choose the vehicle that you are trying first.")
+        return self._aig_done(*ai_garage.keep(self.data, *self._aig_cars(), name), [("cash", 0), ("dealer_lock", 1000)])
+
+    def aig_drive(self):
+        name, trucks = self._aig_mine(), self._aig_cars()[1]
+        if name is None or not ai_garage.owns(self.data, trucks, name):
+            return self.say("Choose a vehicle that has already come to you.")
+        if self.trip:
+            return self.say("Finish your drive first.")
+        i = trucks.index(name)
+        self.data["truck"] = i
+        self.data["fuel"] = min(self.data.get("fuel", 0), TRUCKS[i][5]) or TRUCKS[i][5]
+        return self._aig_done(True, f"The {name} is now your active vehicle. It is ready on the Drive tab.",
+                              [(vehicle_sound_kind(i), 0)])
+
+    def refresh_home_clean(self):
+        if not hasattr(self, "home_clean_label"):
+            return
+        hid = self.data["home"].get("active", "apt")
+        name = dict(self.my_homes()).get(hid)
+        self.home_clean_label.set_text(bots.home_text(self.data, hid, name) if name else
+                                       "Cleaner bots can look after your apartment or house once you have one.")
+        self.home_clean_btn.set_sensitive(bool(name and bots.cleaners_of(self.data, hid)))
+
+    def home_clean_now(self):
+        hid = self.data["home"].get("active", "apt")
+        mine = bots.cleaners_of(self.data, hid)
+        if not mine:
+            return self.say("No cleaner bot looks after this home. Hire or buy one on the Worker Bots and Cleaner Bots tab, Control Y.")
+        return self.bot_clean(mine[-1])         # the strongest one
+
     # ---- 2.29.0: Aqua Sona and Sona Cleaning Services tab (Ctrl+U) ---------------
     def build_cleaning(self):
         sc_win, box = self._page_box("cleaning_title", "cleaning_info")
@@ -8420,6 +8736,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("rooms", "Rooms, Front Door and Visitors (Ctrl+R)", self.build_rooms),
             ("office", "Home Office (Ctrl+O)", self.build_office),
             ("cleaning", "Aqua Sona and Sona Cleaning Services (Ctrl+U)", self.build_cleaning),
+            ("bots", "Worker Bots and Cleaner Bots (Ctrl+Y)", self.build_bots),
+            ("aigarage", "AI Helicopters and Vehicle Delivery (Ctrl+Shift+H)", self.build_aigarage),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
             ("store", "Stor_e", self.build_store),
             ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
@@ -8465,6 +8783,11 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.notebook.connect("switch-page", self.on_switch_page)
         self.connect("key-press-event", self.on_key)
         self.connect("destroy", self.on_destroy)
+        # 2.41.0: self-voicing, touchscreen gestures, and the robots' own voices
+        self.voice = self_voice.SelfVoice(self, self._talk, lambda: self.data["settings"]["self_voice"],
+                                          lambda: self.data["settings"]["touch_reading"], self.toggle_touch_reading)
+        self._bot_says = []
+        Gdk.event_handler_set(self._on_event)
 
         GLib.timeout_add(33, self.tick)
         self.show_all()
@@ -8491,11 +8814,107 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.status.set_text(text)
         self.add_caption(text)
         self.journal_record(text)
-        acc = self.status.get_accessible()
-        if acc is not None:
-            acc.set_description(text)
-        if speak and self.data["settings"]["speech"]:
+        self._tell_reader(text)
+        self.last_message = text
+        if speak and self.voice_on():
             self.speaker.say(text, urgent)
+            self.voice.last_said = time.monotonic()
+
+    # ---- 2.41.0: self-voicing, screen reader messages, touch and the robots' voices ------------------
+    def voice_on(self):
+        """True when the game speaks its messages itself."""
+        s = self.data["settings"]
+        return bool(s["speech"] or s["self_voice"])
+
+    def _talk(self, text, urgent=True):
+        self.speaker.say(text, urgent)
+
+    def _tell_reader(self, text):
+        """Hand a message to Orca or Linda, unless Screen reader speech is off."""
+        acc = self.status.get_accessible()
+        if acc is None:
+            return
+        on = self.data["settings"]["reader_messages"]
+        acc.set_description(text if on else "")
+        if on and text:
+            try:
+                from gi.repository import Atk
+                acc.emit("notification", text, Atk.Live.POLITE)
+            except (ImportError, TypeError):
+                pass                # an older ATK cannot announce; the description is still there
+
+    def _on_event(self, ev, *_a):
+        try:
+            if ev.type in (Gdk.EventType.TOUCH_BEGIN, Gdk.EventType.TOUCH_UPDATE, Gdk.EventType.TOUCH_END,
+                           Gdk.EventType.TOUCH_CANCEL) and self.voice.touch_event(ev):
+                return
+        except Exception as e:      # a gesture must never stop the window from working
+            print("touch:", e, file=sys.stderr)
+        Gtk.main_do_event(ev)
+
+    def switch_setting(self, key, on):
+        """Change a switch from the keyboard or by touch, and show it on the Settings tab too."""
+        box = getattr(self, "setting_checks", {}).get(key)
+        if box is not None and box.get_active() != on:
+            box.set_active(on)      # calls set_setting
+        elif self.data["settings"][key] != on:
+            self.set_setting(key, on)
+
+    def toggle_self_voice(self):
+        self.switch_setting("self_voice", not self.data["settings"]["self_voice"])
+
+    def toggle_touch_reading(self):
+        self.switch_setting("touch_reading", not self.data["settings"]["touch_reading"])
+
+    def _voice_setting_changed(self, key, on):
+        s = self.data["settings"]
+        if key == "self_voice":
+            if on:
+                self.voice.forget()
+                both = " Your screen reader is on too. If you hear things twice, turn one of them off." \
+                    if screen_reader_running() else ""
+                self.say("Self-voicing is on. The game reads everything you move to. F3 reads the screen, F4 repeats "
+                         "the last message, Control stops the voice, and F7 turns self-voicing off." + both)
+            else:
+                text = "Self-voicing is off." + (" Game messages are still spoken." if s["speech"] else "")
+                self.say(text, speak=False)
+                self.speaker.say(text, True)
+        elif key == "speech":
+            if not self.voice_on():
+                self.speaker.stop()
+        elif key == "reader_messages":
+            text = ("Screen reader speech is on. The game gives its messages to your screen reader." if on else
+                    "Screen reader speech is off. Your screen reader still reads what you move to, but not the game's messages.")
+            self.say(text)
+        elif key == "touch_reading":
+            if on:
+                self.switch_setting("self_voice", True)
+                self.say("Touch reading is on. Slide one finger to hear what is under it, and double tap to press it. Swipe "
+                         "right or left for the next or previous thing, up or down to change a value or scroll. Swipe with "
+                         "two fingers for the next tab, tap with two fingers to stop the voice, and tap with three fingers "
+                         "to turn touch reading off.")
+            else:
+                self.voice.gestures.cancel()
+                self.say("Touch reading is off. A tap presses a button right away. Tap with three fingers to turn it on.")
+
+    def bot_say(self, line, after=""):
+        """A robot speaks with its own voice, once the message about it has been read. line: from bots.voice()."""
+        if not line or not self.data["settings"]["bot_voices"]:
+            return
+        self.add_caption(line[1])
+        wait = 1.2
+        if not self.voice_on() and self.data["settings"]["reader_messages"] and screen_reader_running():
+            wait = min(7.0, max(wait, len(after) / 17))     # time for the screen reader to read the message
+        self._bot_says = (self._bot_says + [(time.monotonic() + wait, line)])[-3:]
+
+    def _bot_tick(self):
+        if self._bot_says and time.monotonic() >= self._bot_says[0][0] and not self.speaker.busy():
+            _at, (sound, _caption, words) = self._bot_says.pop(0)
+            self._bot_says = [(max(at, time.monotonic() + 3.5), line) for at, line in self._bot_says]
+            if self.snd():
+                self.sound.effect_named(sound, 0.8)
+            elif self.voice_on():
+                self.speaker.say(words, False)
 
     def save(self):
         if self.trip:
@@ -9200,7 +9619,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
                                               "The most the food itself may cost")
         self.ai_courier_combo, _ = self._combo(
             box, "Delivered by:", [f"{c['name']}" + (f", ${c['fee']:.2f} extra" if c["fee"] else "") for c in goals_story.AI_COURIERS],
-            "A self-driving robot car, or a faster delivery drone")
+            "A self-driving robot car, a faster delivery drone, or the fastest, an AI helicopter")
         self.ai_courier_combo.connect("changed", lambda _c: self._section_sound(
             goals_story.AI_COURIERS[max(0, self.ai_courier_combo.get_active())]["sound"]))
         self.ai_label = Gtk.Label(label="Sona AI is ready. Type what you feel like, then press Ask Sona AI.",
@@ -9208,7 +9627,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         box.pack_start(self.ai_label, False, False, 0)
         self._button_row(box, [
             ("Ask Sona _AI", "Sona AI picks a meal and tells you why", self.ai_suggest),
-            ("Order what Sona AI picked", "Pay, and a robot car or drone brings it", self.ai_order),
+            ("Order what Sona AI picked", "Pay, and a robot car, drone or helicopter brings it", self.ai_order),
             ("Surprise me", "Sona AI picks and orders right away", lambda: self.ai_order(surprise=True)),
             ("Sona AI orders when I am very hungry: on or off", "Let Sona AI feed you by itself", self.ai_auto_toggle),
         ])
@@ -9300,6 +9719,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             self.save()
             self.refresh_all()
             self.say(text)
+            if ai:                      # 2.41.0: the food robot calls you, or hands over the bag
+                self.bot_say(bots.voice(bots.courier(order), "work" if eaten else "hi"), text)
             return False
         GLib.timeout_add(self.FOOD_STEP_MS * (len(steps) + 1), arrive)
 
@@ -9769,6 +10190,13 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         door_row.pack_start(self.home_door_btn, False, False, 0)
         door_row.pack_start(big_button("_Walk rooms", "Walk between rooms inside your home", self.walk_home_room), False, False, 0)
         box.pack_start(door_row, False, False, 0)
+        # 2.41.0: how clean the home is, and the cleaner bots
+        self.home_clean_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.home_clean_label, False, False, 0)
+        self.home_clean_btn = big_button("Have a cleaner bot clean now", "Your cleaner bot cleans this home right away",
+                                         self.home_clean_now)
+        self.home_clean_btn.set_halign(Gtk.Align.START)
+        box.pack_start(self.home_clean_btn, False, False, 0)
         # 2.40.0: visitors at your door
         self.door_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.door_label, False, False, 0)
@@ -9867,6 +10295,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.home_door_btn.set_label("Step _outside" if h.get("inside") else "Enter _home")
         self.refresh_elevator()
         self.refresh_door()
+        self.refresh_home_clean()
         for c in self.houses_box.get_children():
             self.houses_box.remove(c)
         def add(lab, tip, cb, *args, sensitive=True):
@@ -12086,7 +12515,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             name_widget(cb, label.replace("_", ""), tip)
             cb.connect("toggled", lambda b: self.set_setting(key, b.get_active()))
             box.pack_start(cb, False, False, 0)
+            self.setting_checks[key] = cb
 
+        self.setting_checks = {}
         snd_head = Gtk.Label(label="Sound and music (both are on to start):", xalign=0)
         snd_head.get_style_context().add_class("hud")
         box.pack_start(snd_head, False, False, 0)
@@ -12102,8 +12533,19 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
                     "Music in every tab and at concerts. Uncheck to turn all music off")
         self.music_check.connect("toggled", lambda b: self.set_setting("music", b.get_active()))
         box.pack_start(self.music_check, False, False, 0)
-        check("Built-in _voice", "speech",
-              "Speak messages aloud. Best for driving, even with a screen reader.")
+        voice_head = Gtk.Label(label="Speech and touchscreen:", xalign=0)          # 2.41.0
+        voice_head.get_style_context().add_class("hud")
+        box.pack_start(voice_head, False, False, 0)
+        check("Self-_voicing: on or off (F7)", "self_voice",
+              "The game reads everything you move to, and its messages, with its own voice. No screen reader is needed")
+        check("Screen _reader speech: on or off", "reader_messages",
+              "Give the game's messages to your screen reader, such as Orca or Linda. Off: it only reads what you move to")
+        check("Speak game messages when self-voicing is off", "speech",
+              "The game's own voice reads its messages only. Good for driving, also with a screen reader")
+        check("Robots talk with their own voices", "bot_voices",
+              "Worker bots, cleaner bots and the food robots each say something in their own voice")
+        check("Touch reading for blind players: on or off", "touch_reading",
+              "On a touchscreen: slide a finger to hear what is there, double tap to press it. Tap with three fingers to switch")
         check("_Engine sound", "engine", "A hum that rises with your speed")
         check("Speak road _signs and stops", "chatty", "Announce signs, cameras and fuel stations ahead")
         check("_Large text", "large", "Make all text bigger")
@@ -12176,6 +12618,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.data["settings"][key] = value
         if key == "rate":
             self.speaker.rate = value
+        if key in ("self_voice", "speech", "reader_messages", "touch_reading"):
+            self._voice_setting_changed(key, value)
         if key == "captions":
             self.apply_captions()
         if key == "greetings" and not value:
@@ -12238,6 +12682,8 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.refresh_kitchen()
         self.refresh_office()
         self.refresh_cleaning()
+        self.refresh_bots()
+        self.refresh_aigarage()
         self.refresh_journal()
         self.refresh_family()
         self.refresh_children()
@@ -12698,6 +13144,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         return self.say(msg)
 
     def answer_door(self):
+        first = (home_visits.at_door(self.data) or [{}])[0]
         ok, msg, sounds, what = home_visits.answer_door(self.data, self._at_home())
         if ok:
             self._play_seq([(n, i * 1200) for i, n in enumerate(sounds)])
@@ -12706,6 +13153,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             self.notify(msg, None)
             self.save()
             self.refresh_all()
+            if first.get("ai"):         # 2.41.0: the robot that brought the food talks too
+                self.say(msg)
+                return self.bot_say(bots.voice(bots.courier(first["order"]), "work"), msg)
         return self.say(msg)
 
     def invite_friend(self):
@@ -14705,6 +15155,13 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         for line in home_buying.autopay(self.data, today_str()):   # 2.39.0: payment plans
             self.notify(line)
         self.check_door_visitors()                                    # 2.40.0
+        voices = []
+        for line in bots.update(self.data, self.my_homes(), voices=voices):   # 2.41.0: worker and cleaner bots
+            self.notify(line)
+        for line in voices[:2]:
+            self.bot_say(line)
+        self.refresh_bots()
+        self.check_aigarage()
         self.check_pregnancy_updates()
         self.check_player_texts()
         sick = [p for p in self.data.get("pets", []) if (decay_pet(p) or True) and p["health"] < 40]
@@ -14783,6 +15240,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
                 or (self.trip and not self.paused) or not self.data["settings"].get("greetings", True)
                 or not self.greeter.due(tab)):
             return False
+        if self.speaker.busy():         # 2.41.0: self-voicing is still reading the tab
+            self._greet_id = GLib.timeout_add(400, self._greet, tab)
+            return False
         text, path = self.greeter.next(tab)
         if path and self.snd() and self.play_greeting(path):
             self.add_caption(text)      # the voice says it; the words are in Recent messages
@@ -14834,6 +15294,19 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
 
     def on_key(self, _w, ev):
         k = ev.keyval
+        if k in (Gdk.KEY_Control_L, Gdk.KEY_Control_R):     # 2.41.0: Control alone stops the voice
+            if self.speaker.busy():
+                self.speaker.stop()
+            return False
+        if k == Gdk.KEY_F7:
+            self.toggle_self_voice()
+            return True
+        if k == Gdk.KEY_F3:
+            self._talk(self.voice.read_screen())
+            return True
+        if k == Gdk.KEY_F4:
+            self._talk(getattr(self, "last_message", "") or "No message yet.")
+            return True
         ctrl = bool(ev.state & Gdk.ModifierType.CONTROL_MASK)
         if not ctrl and not ev.state & Gdk.ModifierType.MOD1_MASK and self._task_owns_keys():
             if self._task_key(None, ev):
@@ -14848,11 +15321,11 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             return True
         shift = bool(ev.state & Gdk.ModifierType.SHIFT_MASK)
         if ctrl and shift and k in (Gdk.KEY_g, Gdk.KEY_G, Gdk.KEY_m, Gdk.KEY_M, Gdk.KEY_a, Gdk.KEY_A, Gdk.KEY_b, Gdk.KEY_B,
-                                    Gdk.KEY_d, Gdk.KEY_D):
+                                    Gdk.KEY_d, Gdk.KEY_D, Gdk.KEY_h, Gdk.KEY_H):
             # 2.36.0: Ctrl+Shift+G Daily Goals, Ctrl+Shift+M Daily Missions, Ctrl+Shift+A Daily Achievements
             # 2.37.0: Ctrl+Shift+B Bowling Alley; 2.38.0: Ctrl+Shift+D Must Do Today
             tab = {"g": "dailygoals", "m": "dailymissions", "a": "dailyach",
-                   "b": "bowling", "d": "mustdo"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
+                   "b": "bowling", "d": "mustdo", "h": "aigarage"}[Gdk.keyval_name(Gdk.keyval_to_lower(k))]
             self.notebook.set_current_page(self.notebook.page_num(self.pages[tab]))
             return True
         if ctrl and k in (Gdk.KEY_o, Gdk.KEY_O):
@@ -14860,6 +15333,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             return True
         if ctrl and k in (Gdk.KEY_u, Gdk.KEY_U) and not isinstance(self.get_focus(), Gtk.Entry):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["cleaning"]))
+            return True
+        if ctrl and k in (Gdk.KEY_y, Gdk.KEY_Y):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["bots"]))
             return True
         if ctrl and k in (Gdk.KEY_w, Gdk.KEY_W):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["workday"]))
@@ -15027,13 +15503,12 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             self.do_drink()
             return True
         toggles = {Gdk.KEY_m: ("sounds", "Sound effects"), Gdk.KEY_e: ("engine", "Engine sound"),
-                   Gdk.KEY_v: ("speech", "Built-in voice")}
+                   Gdk.KEY_v: ("speech", "Spoken game messages")}
         if k in toggles or k in (Gdk.KEY_M, Gdk.KEY_E, Gdk.KEY_V):
             key, name = toggles[Gdk.keyval_to_lower(k)]
-            self.set_setting(key, not self.data["settings"][key])
+            self.switch_setting(key, not self.data["settings"][key])
             on = self.data["settings"][key]
-            if key == "speech" and not on:
-                self.speaker.stop()
+            if key == "speech" and not self.voice_on():
                 self.status.set_text(f"{name} off.")
             else:
                 self.say(f"{name} {'on' if on else 'off'}.")
@@ -15211,6 +15686,13 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         dt = min(0.1, now - self.last_tick)
         self.last_tick = now
         self.speaker.pump()
+        try:
+            self.voice.tick(now)
+            self._bot_tick()
+        except Exception as e:          # speech must never stop the game's clock
+            if str(e) != getattr(self, "_voice_error", None):
+                self._voice_error = str(e)
+                print("self-voicing:", repr(e), file=sys.stderr)
         self.life_timer = getattr(self, "life_timer", 0.0) + dt
         if self.life_timer >= 60 and self.data.get("driver"):
             self.life_timer = 0.0
