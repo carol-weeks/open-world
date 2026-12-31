@@ -2692,7 +2692,8 @@ def complete_career_shift(d):
     if isinstance(d.get("life"), dict):
         life_world.use_energy(d["life"], 15)
         if d["life"]["energy"] < 20:
-            msg += " You are worn out. Take a nap on the Daily Journal tab (Alt+Q)."
+            msg += (f" You are worn out. {life_world.energy_meter(d['life']['energy'])} "
+                    "Take a nap on the Daily Journal tab (Alt+Q).")
     return {"ok": True, "pay": pay, "deposit": deposit, "task": task, "sound": role_sound, "msg": msg}
 
 
@@ -5908,7 +5909,8 @@ class DailyLifePages:
             return self.say("Choose a machine first.")
         eq = daily_life.GYM_EQUIPMENT[row.get_index()]
         if self.data["life"]["energy"] < 10 and eq["energy"] > 0:
-            return self.say("You are too tired to work out. Eat something or rest first.")
+            return self.say(f"You are too tired to work out. {life_world.energy_meter(self.data['life']['energy'])} "
+                            "Eat something or rest first.")
         if self.snd():
             self.sound.scene("gym_ambience", 0.18, loop=True)
 
@@ -6658,7 +6660,8 @@ class DailyLifePages:
             state, where = "driving", self.trip.job["to"]
         self.topbar.set_text(f"{daily_life.time_words(now)}, {now.strftime('%A')}  |  {money(self.data['money'])} cash  |  "
                              f"{where}, {state}  |  {daily_life.hunger_words(dl['hunger']).capitalize()}  |  "
-                             f"Energy {self.data['life']['energy']}")
+                             f"{life_world.energy_meter(self.data['life']['energy'])}")
+        self.energy_bar.set_value(life_world.clamp(self.data["life"]["energy"]))
 
     def say_clock(self):
         self.say(daily_life.clock_text(self.data))
@@ -8710,6 +8713,10 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.topbar.get_style_context().add_class("hud")
         name_widget(self.topbar, "Time, money and where you are")
         outer.pack_start(self.topbar, False, False, 0)
+        # 2.42.0: the energy meter, drawn. The line above says the same number for a screen reader.
+        self.energy_bar = Gtk.LevelBar(min_value=0, max_value=100)
+        name_widget(self.energy_bar, "Energy meter")
+        outer.pack_start(self.energy_bar, False, False, 0)
         self.notebook = Gtk.Notebook()
         self.notebook.set_scrollable(True)
         outer.pack_start(self.notebook, True, True, 0)
@@ -11415,7 +11422,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
 
         if move == "jab":
             if c["stamina"] < 10:
-                return self.say("Not enough stamina for Jab! Press Block & Recover.")
+                return self.say(f"Not enough stamina for Jab! {life_world.energy_meter(c['stamina'], 'Stamina')} Press Block & Recover.")
             c["stamina"] -= 10
             dmg = 12 + 3 * (lvl - 1) + b["punch"]
             if intent == "guard":
@@ -11430,7 +11437,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
                 self.sound.later(80, self._fight_punch)
         elif move == "kick":
             if c["stamina"] < 22:
-                return self.say("Not enough stamina for Heavy Kick! Press Block & Recover.")
+                return self.say(f"Not enough stamina for Heavy Kick! {life_world.energy_meter(c['stamina'], 'Stamina')} Press Block & Recover.")
             c["stamina"] -= 22
             dmg = 22 + 4 * (lvl - 1) + b["kick"]
             if intent == "guard":
@@ -11447,7 +11454,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             if c.get("combo", 0) < 2:
                 return self.say("Build Combo 2 or higher with Jabs or Kicks before using Combo Finisher!")
             if c["stamina"] < 25:
-                return self.say("Need 25% stamina for Combo Finisher! Block & Recover first.")
+                return self.say(f"Need 25% stamina for Combo Finisher! {life_world.energy_meter(c['stamina'], 'Stamina')} Block & Recover first.")
             c["stamina"] -= 25
             c["combo"] = 0
             dmg = 38 + 6 * (lvl - 1) + b["all"]
@@ -11464,7 +11471,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
                 self.sound.block()
         elif move == "dodge":
             if c["stamina"] < 15:
-                return self.say("Not enough stamina to Dodge! Press Block & Recover.")
+                return self.say(f"Not enough stamina to Dodge! {life_world.energy_meter(c['stamina'], 'Stamina')} Press Block & Recover.")
             c["stamina"] -= 15
             if intent in ("heavy", "jab"):
                 counter = 16 + 3 * (lvl - 1) + b["punch"]
@@ -11567,7 +11574,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         if c.get("active"):
             return self.say("Finish your active fight first.")
         if c["stamina"] < 15:
-            return self.say("Too tired to spar! Brew coffee or Rest & Heal first.")
+            return self.say(f"Too tired to spar! {life_world.energy_meter(c['stamina'], 'Stamina')} Brew coffee or Rest & Heal first.")
         c["stamina"] -= 15
         leveled = self._apply_combat_xp(20)
         if self.snd():

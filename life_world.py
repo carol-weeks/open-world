@@ -411,6 +411,11 @@ def clamp(v, lo=0, hi=100):
     return max(lo, min(hi, v))
 
 
+def energy_meter(value, name="Energy"):
+    """2.42.0: said with every message that you are tired."""
+    return f"{name} meter: {clamp(int(value))} of 100."
+
+
 def use_energy(life, amount):
     life["energy"] = clamp(life["energy"] - amount)
     if life["energy"] < 20:

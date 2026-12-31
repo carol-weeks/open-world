@@ -151,6 +151,16 @@ def run(win):
         check(not win.gym_start(), "gym needs a pass")
         check(win.gym_join(False), "day pass: " + status(win))
         win.gym_list.select_row(win.gym_list.get_row_at_index(0))
+        full = win.data["life"]["energy"]
+        win.data["life"]["energy"] = 7
+        win.refresh_topbar()
+        check(not win.gym_start() and "too tired" in status(win) and "Energy meter: 7 of 100." in status(win), "tired: " + status(win))
+        check("Energy meter: 7 of 100." in win.topbar.get_text() and win.energy_bar.get_value() == 7, "energy meter: " + win.topbar.get_text())
+        win._combat_state()["stamina"] = 4
+        check(not win.train_gym() and "Stamina meter: 4 of 100." in status(win), "tired of sparring: " + status(win))
+        win._combat_state()["stamina"] = 100
+        win.data["life"]["energy"] = full
+        win.refresh_topbar()
         check(win.gym_start(), "treadmill: " + status(win))
         press(win, "     ")
         check(win.data["daily"]["workouts"] == 1, "workout done: " + status(win))
