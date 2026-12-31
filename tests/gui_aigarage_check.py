@@ -61,8 +61,8 @@ def run(win):
         ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
         ev.keyval, ev.state = Gdk.KEY_H, Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK
         win.on_key(None, ev)
-        check(win._tab_key() == "aigarage", "Ctrl+Shift+H opens the tab")
-        names = [w.get_accessible().get_name() for w in widgets(win.pages["aigarage"])
+        check(win._tab_key() == "aiwork" and win.ai_nb.get_current_page() == 2, "Ctrl+Shift+H opens AI Helicopters")
+        names = [w.get_accessible().get_name() for part in ("helis", "vehicles") for w in widgets(win.ai_pages[part])
                  if isinstance(w, (Gtk.Button, Gtk.ListBox, Gtk.ComboBoxText)) and not isinstance(w, Gtk.ToggleButton)]
         check(all(names) and len(names) >= 16, names)
         pick(win.heli_list, 0)

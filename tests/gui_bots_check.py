@@ -58,7 +58,9 @@ def run(win):
         ev = Gdk.Event.new(Gdk.EventType.KEY_PRESS)
         ev.keyval, ev.state = Gdk.KEY_y, Gdk.ModifierType.CONTROL_MASK
         win.on_key(None, ev)
-        check(win.notebook.get_current_page() == win.notebook.page_num(win.pages["bots"]), "Ctrl+Y opens the bots tab")
+        check(win.notebook.get_current_page() == win.notebook.page_num(win.pages["aiwork"]) and win.ai_nb.get_current_page() == 0, "Ctrl+Y opens AI Work")
+        check([win.ai_nb.get_tab_label_text(p) for p in win.ai_nb.get_children()] == [
+            "Worker Bots", "Cleaner Bots", "AI Helicopters", "Vehicle Delivery", "Missions and Achievements"], "five tabs inside")
         check(len(win.worker_bots.get_children()) == 6 and len(win.cleaner_bots.get_children()) == 3, "nine bots listed")
         check(len(win.bot_homes.get_children()) == 2, "two homes listed")
         pick(win.worker_bots, 0)
@@ -85,9 +87,24 @@ def run(win):
         check(not win.home_clean_btn.get_sensitive(), "clean button is off without a bot")
         pick(win.cleaner_bots, 2)
         check(win.bot_get("cleaner", True), "buy Polly: " + said())
+        win.open_ai_work("missions")
+        check("AI Work. Missions and Achievements." in said() and win.ai_nb.get_current_page() == 4, said())
+        win.refresh_ai_missions()
+        pick(win.aim_bots, 0)
+        check(win.aim_enter() and "now does your daily missions" in said(), "send a bot: " + said())
+        check("Doing your daily missions" in win.aim_bots._ow_texts[0] and "Doing missions" in win.worker_bots._ow_texts[0], win.aim_bots._ow_texts[0])
+        money = win.data["money"]
+        bots.have(win.data, "dash")["job"]["last"] -= 12 * 300
+        win.life_checks()
+        check(any("did this for you" in json.dumps(n) for n in win.data["notifications"]) and win.data["money"] > money, "the bot did missions")
+        pick(win.aim_bots, 0)
+        if bots.have(win.data, "dash").get("job"):
+            check(win.aim_enter() and "goes back to its own work" in said(), "call back: " + said())
+        pick(win.aim_bots, 1)
+        check(not win.aim_send() and "Hire or buy it first" in said(), "not your bot: " + said())
         win.data["bots"]["clean"]["apt"]["level"] = 25
         check(win.home_clean_btn.get_sensitive() and win.home_clean_now() and "every room" in said(), "clean from Home: " + said())
-        for w in widgets(win.pages["bots"]):
+        for w in widgets(win.pages["aiwork"]):
             if isinstance(w, (Gtk.Button, Gtk.ListBox, Gtk.ListBoxRow)):
                 check(bool(w.get_accessible().get_name()), f"control without a name: {w}")
         win.save()

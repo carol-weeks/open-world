@@ -968,8 +968,7 @@ TAB_SCENES = {
     "market": ["page_market", 0.24],          # 2.25.0: Electric Vehicles and Marketplace
     "gas": ["page_gas", 0.24],                # 2.26.0: the Gas Station
     "coffee": ["mall_cafe", 0.26], "fleamarket": ["page_town", 0.24],   # 2.28.0
-    "aigarage": ["page_garage", 0.2],         # 2.41.0: AI Helicopters and Vehicle Delivery
-    "bots": ["page_garage", 0.2],             # 2.41.0: Worker Bots and Cleaner Bots
+    "aiwork": ["page_garage", 0.2],           # 2.42.0: AI Work
     "cleaning": ["page_office", 0.24],        # 2.29.0: Aqua Sona and Sona Cleaning Services
     "server": ["page_office", 0.22],
     "goals": ["page_library", 0.2],

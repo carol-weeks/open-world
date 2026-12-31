@@ -134,7 +134,7 @@ def run(win):
         win.xmas_setting_combo.popdown()
         wait(0.3)
 
-        go(win, "bots")
+        go(win, "aiwork")
         said.clear()
         win.worker_bots.get_row_at_index(1).grab_focus()
         check(heard("Penny the Shop Bot"), "a list row")
@@ -182,7 +182,7 @@ def run(win):
         win.setting_checks["reader_messages"].set_active(True)
 
         # robots
-        go(win, "bots")
+        go(win, "aiwork")
         played.clear()
         win.worker_bots.select_row(win.worker_bots.get_row_at_index(0))
         win.bot_get("worker", False)
@@ -201,7 +201,7 @@ def run(win):
         win.voice.gestures.cancel()
         v.gesture("tap", 3, 0, 0)
         check(s["touch_reading"] and heard("Touch reading is on"), "three fingers turn touch reading on")
-        btn = next(w for w in self_voice.items(win.pages["bots"]) if isinstance(w, Gtk.Button) and "Collect pay" == self_voice.name_of(w))
+        btn = next(w for w in self_voice.items(win.ai_pages["workers"]) if isinstance(w, Gtk.Button) and "Collect pay" == self_voice.name_of(w))
         pressed = []
         btn.connect("clicked", lambda _b: pressed.append(1))
         tap(win, btn)

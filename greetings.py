@@ -16,7 +16,7 @@ from greetings_data import GREETINGS, RECORDED
 
 DELAY_MS = 1200          # after arriving, before the greeting
 AGAIN_AFTER = 120.0      # seconds before the same tab greets you again
-TAB_KEYS = {"bank_phone": "bank"}   # the computer's tab names that differ from the phone's
+TAB_KEYS = {"bank_phone": "bank", "aiwork": "bots"}   # the computer's tab names that differ from the phone's
 
 
 def key_for(tab):
