@@ -55,6 +55,7 @@ import home_life  # noqa: E402
 import home_buying  # noqa: E402
 import elevators  # noqa: E402
 import door_visitors  # noqa: E402
+import bots  # noqa: E402
 import mall_world
 import christmas
 import holidays  # noqa: E402
@@ -505,6 +506,7 @@ K drive to work and H drive home, each with every step done for you.
 F2 or Ctrl+T: say the time on the game clock.  Ctrl+F: search for players on the Friends tab.
 Ctrl+W: Work Day tab.  Ctrl+K: Children tab.  Ctrl+J: Coffee Shops.  Ctrl+B: Flea Markets and Antique Stores.  Ctrl+M: music off or on.  Ctrl+L: Closet.  Ctrl+P: Put Things Away.
 Ctrl+H: Server, play together with people on other computers.
+Ctrl+Y: Worker Bots and Cleaner Bots: hire or buy bots that earn money for you, and bots that clean your apartment or houses.
 Ctrl+R: Rooms, Front Door and Visitors. When the doorbell rings or someone knocks, Ctrl+R answers the door.
 Ctrl+I: Craft Center, take classes to learn crafts, make things and sell them at the craft fair.
 Ctrl+D: Goals, Missions and Story: daily goals, missions, the achievement board, and stories to follow or write yourself.
@@ -515,6 +517,8 @@ Ctrl+Shift+D: Must Do Today: the everyday things you must do each day, the same 
 Ctrl+Shift+B: Bowling Alley: bowl ten frames alone or against a friend, play pinball and laser tag, sing karaoke and visit the snack bar. On that tab: 1 to 6 aim, S, M or H rolls soft, medium or hard, N starts a game, R tells the score. Arrows flip the pinball flippers or fire in laser tag.
 
 New in 2.28.1: no more freezing. After almost every action the game used to rebuild every list in the window, over 1,100 lines, and tell the screen reader about each one. That could freeze the game, most often in the Mall. Now only the lines that change are updated, so the game stays quick, and lists keep your place after you buy something.
+
+New in 2.41.0: worker bots and cleaner bots, on a new tab (Ctrl+Y). Worker bots earn money for you: Dash delivers, Penny runs a shop, Sprout farms, Lifty loads trucks, Byte does office work and Rivet builds. Hire one for a day or buy it to keep. A shift takes 15 minutes, and bots work while the game is closed too. After 8 shifts the battery is empty and the bot waits: collect the pay and it goes out again. Cleaner bots look after your apartment or houses: Dusty does the floors, Suds the kitchen and bathroom, and Polly cleans every room in all of your homes. Homes now slowly get dusty, and the Home tab (Alt+O) says how clean yours is. Choose which home each cleaner bot looks after, or have it clean right now.
 
 New in 2.40.0: elevators and visitors at your door. The Starter Apartment, the Ironport Loft and the Granite City Penthouse are in buildings with an elevator: when you go home you ride it up to your floor, and you hear the doors, the ride and the ding. On the Home tab (Alt+O), step outside your front door and ride the elevator to the other floors, such as the lobby, the laundry room, the rooftop garden or the penthouse's fitness center and sky lounge. The Ocean Bay Mansion has a private elevator from the garage to the rooftop terrace. And while you are home, now and then someone knocks or rings the doorbell: neighbors and people from town who offer food (pizza, tacos, groceries, a latte, free cookies or soup), work (a moving job, babysitting, handing out flyers, or a recruiter with a job, no interview needed) and services (cleaning, repairs, lawn care, a dog walker, a massage, window washing). On the Home tab, Answer the door to hear them, then Take the offer or Say no thanks. Visitors go away after three minutes. Turn them off in Settings with Visitors at your door.
 
@@ -6252,6 +6256,119 @@ class DailyLifePages:
         self.say(getattr(self, "_interview_note", "") + msg)
         return ok
 
+    # ---- 2.41.0: Worker Bots and Cleaner Bots tab (Ctrl+Y) -----------------------
+    def my_homes(self):
+        """[(id, name)] of the homes you rent or own."""
+        h = self.data["home"]
+        return [(x["id"], x["name"]) for x in all_homes(self.data)
+                if x["id"] in h.get("owned", []) or (x["id"] == "apt" and h.get("apt_rented"))]
+
+    def build_bots(self):
+        sc_win, box = self._page_box("bots_title", "bots_info")
+        self.worker_bots = self._list(box, "Worker bots", "Choose a bot. Enter collects its pay, or hires it", 190,
+                                      self.worker_bot_enter)
+        self._button_row(box, [
+            ("Hire worker bot for a day", "Pay for one day. Hire again to add a day", lambda: self.bot_get("worker", False)),
+            ("Buy worker bot", "Pay once, and the bot is yours to keep", lambda: self.bot_get("worker", True)),
+            ("Collect pay", "Take the pay of the chosen bot and send it out again", self.bot_collect),
+            ("Collect pay from all bots", "Take the pay of all your worker bots", self.bot_collect_all),
+        ])
+        self.cleaner_bots = self._list(box, "Cleaner bots", "Choose a bot. Enter has it clean now, or hires it", 120,
+                                       self.cleaner_bot_enter)
+        self._button_row(box, [
+            ("Hire cleaner bot for a day", "Pay for one day. Hire again to add a day", lambda: self.bot_get("cleaner", False)),
+            ("Buy cleaner bot", "Pay once, and the bot is yours to keep", lambda: self.bot_get("cleaner", True)),
+            ("Clean now", "The chosen bot cleans right away", self.bot_clean),
+        ])
+        self.bot_homes = self._list(box, "Your homes", "Choose the apartment or house for the chosen cleaner bot", 110,
+                                    self.bot_assign)
+        self._button_row(box, [
+            ("Look after this home", "The chosen cleaner bot looks after the chosen home from now on", self.bot_assign),
+        ])
+        return sc_win
+
+    def refresh_bots(self):
+        if not hasattr(self, "bot_homes"):
+            return
+        homes = self.my_homes()
+        self.bots_title.set_text(bots.TAB_TITLE)
+        self.bots_info.set_text(bots.summary(self.data, []))
+        self._fill_list(self.worker_bots, [bots.line(self.data, b, homes) for b in bots.WORKERS])
+        self._fill_list(self.cleaner_bots, [bots.line(self.data, b, homes) for b in bots.CLEANERS])
+        self._fill_list(self.bot_homes, [bots.home_text(self.data, h, n) for h, n in homes]
+                        or ["You have no home yet. Rent the apartment or buy a home on the Home tab."])
+        self.refresh_home_clean()
+
+    def _chosen_bot(self, kind):
+        lst, all_bots = ((self.worker_bots, bots.WORKERS) if kind == "worker" else (self.cleaner_bots, bots.CLEANERS))
+        row = lst.get_selected_row()
+        return all_bots[row.get_index()] if row is not None else None
+
+    def _bot_done(self, ok, msg, *sounds):
+        if ok and self.snd():
+            for i, name in enumerate(sounds):
+                self.sound.later(1 + i * 900, lambda name=name: self.sound.effect_named(name, 0.6))
+        if ok:
+            self.save()
+            self.refresh_all()
+        self.say(msg)
+        return ok
+
+    def bot_get(self, kind, buy):
+        b = self._chosen_bot(kind)
+        if b is None:
+            return self.say(f"Choose a {kind} bot in the list first.")
+        ok, msg = bots.get_bot(self.data, b["id"], buy, self.my_homes(), self.data["home"].get("active", "apt"))
+        return self._bot_done(ok, msg, "cash", b["sound"])
+
+    def worker_bot_enter(self):
+        b = self._chosen_bot("worker")
+        return self.bot_collect() if b and bots.have(self.data, b["id"]) else self.bot_get("worker", False)
+
+    def cleaner_bot_enter(self):
+        b = self._chosen_bot("cleaner")
+        return self.bot_clean() if b and bots.have(self.data, b["id"]) else self.bot_get("cleaner", False)
+
+    def bot_collect(self):
+        b = self._chosen_bot("worker")
+        if b is None:
+            return self.say("Choose a worker bot in the list first.")
+        return self._bot_done(*bots.collect(self.data, b["id"]), "cash")
+
+    def bot_collect_all(self):
+        return self._bot_done(*bots.collect_all(self.data), "cash")
+
+    def bot_clean(self, b=None):
+        b = b or self._chosen_bot("cleaner")
+        if b is None:
+            return self.say("Choose a cleaner bot in the list first.")
+        ok, msg = bots.clean_now(self.data, b["id"], self.my_homes(), self.data["home"].get("active", "apt"))
+        return self._bot_done(ok, msg, b["sound"])
+
+    def bot_assign(self):
+        b, row, homes = self._chosen_bot("cleaner"), self.bot_homes.get_selected_row(), self.my_homes()
+        if b is None:
+            return self.say("Choose a cleaner bot in the list first.")
+        if row is None or row.get_index() >= len(homes):
+            return self.say("Choose one of your homes first.")
+        return self._bot_done(*bots.assign(self.data, b["id"], homes[row.get_index()][0], homes), "computer_on")
+
+    def refresh_home_clean(self):
+        if not hasattr(self, "home_clean_label"):
+            return
+        hid = self.data["home"].get("active", "apt")
+        name = dict(self.my_homes()).get(hid)
+        self.home_clean_label.set_text(bots.home_text(self.data, hid, name) if name else
+                                       "Cleaner bots can look after your apartment or house once you have one.")
+        self.home_clean_btn.set_sensitive(bool(name and bots.cleaners_of(self.data, hid)))
+
+    def home_clean_now(self):
+        hid = self.data["home"].get("active", "apt")
+        mine = bots.cleaners_of(self.data, hid)
+        if not mine:
+            return self.say("No cleaner bot looks after this home. Hire or buy one on the Worker Bots and Cleaner Bots tab, Control Y.")
+        return self.bot_clean(mine[-1])         # the strongest one
+
     # ---- 2.29.0: Aqua Sona and Sona Cleaning Services tab (Ctrl+U) ---------------
     def build_cleaning(self):
         sc_win, box = self._page_box("cleaning_title", "cleaning_info")
@@ -8420,6 +8537,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             ("rooms", "Rooms, Front Door and Visitors (Ctrl+R)", self.build_rooms),
             ("office", "Home Office (Ctrl+O)", self.build_office),
             ("cleaning", "Aqua Sona and Sona Cleaning Services (Ctrl+U)", self.build_cleaning),
+            ("bots", "Worker Bots and Cleaner Bots (Ctrl+Y)", self.build_bots),
             ("kitchen", "Kitchen (_X)", self.build_kitchen), ("gym", "Gym (_0)", self.build_gym),
             ("store", "Stor_e", self.build_store),
             ("mall", "M_all", self.build_mall), ("combat", "_Combat", self.build_combat),
@@ -9769,6 +9887,13 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         door_row.pack_start(self.home_door_btn, False, False, 0)
         door_row.pack_start(big_button("_Walk rooms", "Walk between rooms inside your home", self.walk_home_room), False, False, 0)
         box.pack_start(door_row, False, False, 0)
+        # 2.41.0: how clean the home is, and the cleaner bots
+        self.home_clean_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
+        box.pack_start(self.home_clean_label, False, False, 0)
+        self.home_clean_btn = big_button("Have a cleaner bot clean now", "Your cleaner bot cleans this home right away",
+                                         self.home_clean_now)
+        self.home_clean_btn.set_halign(Gtk.Align.START)
+        box.pack_start(self.home_clean_btn, False, False, 0)
         # 2.40.0: visitors at your door
         self.door_label = Gtk.Label(xalign=0, wrap=True, selectable=True)
         box.pack_start(self.door_label, False, False, 0)
@@ -9867,6 +9992,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.home_door_btn.set_label("Step _outside" if h.get("inside") else "Enter _home")
         self.refresh_elevator()
         self.refresh_door()
+        self.refresh_home_clean()
         for c in self.houses_box.get_children():
             self.houses_box.remove(c)
         def add(lab, tip, cb, *args, sensitive=True):
@@ -12238,6 +12364,7 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         self.refresh_kitchen()
         self.refresh_office()
         self.refresh_cleaning()
+        self.refresh_bots()
         self.refresh_journal()
         self.refresh_family()
         self.refresh_children()
@@ -14705,6 +14832,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
         for line in home_buying.autopay(self.data, today_str()):   # 2.39.0: payment plans
             self.notify(line)
         self.check_door_visitors()                                    # 2.40.0
+        for line in bots.update(self.data, self.my_homes()):          # 2.41.0: worker and cleaner bots
+            self.notify(line)
+        self.refresh_bots()
         self.check_pregnancy_updates()
         self.check_player_texts()
         sick = [p for p in self.data.get("pets", []) if (decay_pet(p) or True) and p["health"] < 40]
@@ -14860,6 +14990,9 @@ class TruckWindow(ServerPages, CafeMarketPages, MorePages, HomeLifePages, Family
             return True
         if ctrl and k in (Gdk.KEY_u, Gdk.KEY_U) and not isinstance(self.get_focus(), Gtk.Entry):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["cleaning"]))
+            return True
+        if ctrl and k in (Gdk.KEY_y, Gdk.KEY_Y):
+            self.notebook.set_current_page(self.notebook.page_num(self.pages["bots"]))
             return True
         if ctrl and k in (Gdk.KEY_w, Gdk.KEY_W):
             self.notebook.set_current_page(self.notebook.page_num(self.pages["workday"]))

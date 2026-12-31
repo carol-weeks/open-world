@@ -1,5 +1,11 @@
 # Open World
 
+## New in 2.41.0: worker bots and cleaner bots
+
+- New tab Worker Bots and Cleaner Bots (Ctrl+Y on the computer). Six worker bots earn money for you: hire one for a day, or buy it to keep. A shift takes 15 minutes, also while the game is closed. After 8 shifts the bot waits: collect the pay and it goes out again.
+- Three cleaner bots look after your apartment or houses: Dusty the Floor Bot, Suds the Kitchen and Bathroom Bot, and Polly the Whole-Home Bot, who takes care of all of your homes at once. Choose which home each one looks after, or have it clean right now.
+- Homes now slowly get dusty. The Home tab says how clean your home is.
+
 ## New in 2.40.0: elevators and visitors at your door
 
 - The Starter Apartment, the Ironport Loft and the Granite City Penthouse have elevators. Going home, you ride up to your floor, with the real sounds of the doors, the ride and the ding. On the Home tab, ride to the other floors: the lobby, the laundry room, the rooftop garden, the fitness center and more. The Ocean Bay Mansion has a private elevator.

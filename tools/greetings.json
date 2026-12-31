@@ -34,7 +34,12 @@
     "Gas, snacks and lotto tickets. Everything a road trip needs, and nothing a doctor recommends.",
     "Feeling lucky? Scratch a ticket. Feeling hungry? Scratch that, grab some chips."
   ],
-  "cleaning": [
+  "bots": [
+  "Beep boop, boss! Your worker bots are charged up and ready to earn.",
+  "Welcome to the bot garage. Hire a helper, or let a cleaner bot chase the dust bunnies.",
+  "Bots never ask for a day off. They do ask for a fresh battery now and then."
+ ],
+ "cleaning": [
     "Welcome to Aqua Sona and Sona Cleaning Services! Grab a mop, or a water filter. Or both, we will not judge.",
     "Spotless homes and clean, clear water. The work van is gassed up and the vacuum is hungry.",
     "Clean jobs, honest pay. Rule one: never mix bleach and ammonia. Rule two: the customer's snacks are not yours."
