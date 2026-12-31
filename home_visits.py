@@ -138,7 +138,7 @@ def food_steps(order, ai=False, driver=None):
     """What you are told while food is on the way, one line at a time, before the doorbell."""
     item, place = order["item"].lower(), order["place"]
     if ai:
-        courier = "drone" if order.get("courier") == "drone" else "robot car"
+        courier = {"drone": "drone", "heli": "helicopter"}.get(order.get("courier"), "robot car")
         return [f"Sona AI sent your order to {place}. The restaurant accepted it.",
                 f"The kitchen at {place} is cooking your {item}.",
                 f"Your food is packed and loaded into the delivery {courier}. It is on the way.",
@@ -153,7 +153,7 @@ def food_steps(order, ai=False, driver=None):
 def food_arrives(d, order, home, ai=False):
     """The food reaches you. home: True when you are at home. Returns (message, sound, eaten now)."""
     v = ensure(d)
-    who = ("the delivery drone" if order.get("courier") == "drone" else "the robot car") if ai else \
+    who = {"drone": "the delivery drone", "heli": "the AI helicopter"}.get(order.get("courier"), "the robot car") if ai else \
         f"your driver, {order.get('driver', 'the driver')},"
     if home:
         v["door"].append({"kind": "food", "order": order, "ai": ai})
@@ -191,6 +191,8 @@ def answer_door(d, home):
         if who.get("ai"):
             hand = ("The drone lowers a warm bag into your hands on its cable, then hums away."
                     if o.get("courier") == "drone" else
+                    "The AI helicopter waits on the street, and its robot arm holds out a warm bag."
+                    if o.get("courier") == "heli" else
                     "The robot car beeps, its food locker pops open, and you lift out a warm bag.")
         else:
             hand = f"Order for you? asks {o.get('driver', 'the driver')}, and hands you a warm bag. You say thank you."

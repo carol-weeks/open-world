@@ -1044,6 +1044,8 @@ AI_COURIERS = [
      "arrive": "The robot car rolls up to your door and pops open its warm food locker."},
     {"id": "drone", "name": "Delivery drone", "fee": 2.00, "minutes_off": 15, "sound": "ai_drone",
      "arrive": "The drone hums down over your yard and lowers your food on a cable."},
+    {"id": "heli", "name": "AI helicopter", "fee": 6.00, "minutes_off": 20, "sound": "heli_land",      # 2.41.0
+     "arrive": "The AI helicopter lands on your street and holds out your food in its robot arm."},
 ]
 COURIER_BY_ID = {c["id"]: c for c in AI_COURIERS}
 BUDGETS = [("any", "Any price", 0), ("15", "Under $15", 15), ("25", "Under $25", 25), ("40", "Under $40", 40)]
